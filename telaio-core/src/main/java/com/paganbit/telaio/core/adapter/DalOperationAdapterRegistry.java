@@ -9,10 +9,10 @@ import com.paganbit.telaio.core.exception.DalNotFoundException;
  * <p>Populated at startup by the {@link DalOperationAdapterAssembler}: one chain per DAL for every
  * channel that registered a {@link com.paganbit.telaio.core.channel.DalChannelDefinition}, so a context
  * without channel modules holds nothing. A channel resolves the adapter of a DAL from here, under its
- * own channel, instead of reaching the {@link com.paganbit.telaio.core.Dal} bean directly, so the
- * cross-cutting interceptors woven around it always apply — per-operation exposure, enforced by core
- * from the channel definition's answer, among them. A DAL the channel definition exposes nothing of has
- * no chain on that channel, exactly like an internal DAL.</p>
+ * own channel, instead of reaching the {@link com.paganbit.telaio.core.Dal} bean directly. The
+ * cross-cutting interceptors woven around the adapter therefore always apply, exposure included. A
+ * DAL for which the channel definition exposes no operation has no chain on that channel, exactly
+ * like an internal DAL.</p>
  *
  * @author Marco Pagan
  * @since 3.0.0

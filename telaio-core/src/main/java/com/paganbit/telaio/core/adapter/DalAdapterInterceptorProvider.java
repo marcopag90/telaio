@@ -22,29 +22,29 @@ import org.springframework.core.Ordered;
 public interface DalAdapterInterceptorProvider extends Ordered {
 
     /**
-     * Order of the exposure phase — core's own {@link DalExposureInterceptor}, which the assembler
-     * always places outermost so that calls to operations a DAL does not expose on the chain's channel
-     * are rejected without reaching audit, security, or the {@link com.paganbit.telaio.core.Dal}
-     * itself. No provider runs outside it.
+     * Order of the exposure phase: core's own {@link DalExposureInterceptor}, which the assembler
+     * always places outermost. A call to an operation the DAL does not expose on the chain's channel
+     * is therefore rejected before reaching audit, security, or the
+     * {@link com.paganbit.telaio.core.Dal} itself. No provider runs outside it.
      */
     int EXPOSURE_PRECEDENCE = Ordered.HIGHEST_PRECEDENCE;
 
     /**
-     * Order of the audit phase — outermost of the cross-cutting phases, so denied and failed attempts
-     * are observed too.
+     * Order of the audit phase: the outermost of the cross-cutting phases, so that denied and failed
+     * attempts are observed too.
      */
     int AUDIT_PRECEDENCE = Ordered.HIGHEST_PRECEDENCE + 1_000;
 
     /**
-     * Order of the security phase — runs inside audit, outside the base adapter.
+     * Order of the security phase: inside audit, outside the base adapter.
      */
     int SECURITY_PRECEDENCE = Ordered.HIGHEST_PRECEDENCE + 2_000;
 
     /**
-     * Returns the interceptor to apply to the given DAL, or {@code null} if this provider does not
-     * apply to it.
+     * Returns the interceptor to weave into the given chain, or {@code null} if this provider has
+     * nothing to add to it.
      *
-     * @param context the DAL being assembled
+     * @param context the chain being assembled: its DAL, its channel, and the catalog
      * @return the interceptor to apply, or {@code null}
      */
     @Nullable MethodInterceptor getInterceptor(DalAdapterContext context);

@@ -15,13 +15,13 @@ import java.util.Set;
  * <p>Each operation is identified through its {@link DalOperation} annotation and checked against the
  * exposed-operation set the channel's {@link com.paganbit.telaio.core.channel.DalChannelDefinition}
  * declared at assembly time. An exposed operation passes through; a non-exposed one raises a
- * {@link DalOperationNotExposedException} carrying the DAL, the operation and the channel. Methods
- * without a {@link DalOperation} annotation pass through unchanged, unless they belong to
+ * {@link DalOperationNotExposedException} carrying the DAL, the operation, and the channel. A method
+ * without a {@link DalOperation} annotation passes through unchanged, unless it belongs to
  * {@link DalOperationAdapter}, where a missing annotation is a programming error.</p>
  *
  * <p>The {@link DalOperationAdapterAssembler} places this interceptor outermost in every chain
  * ({@link DalAdapterInterceptorProvider#EXPOSURE_PRECEDENCE}), so a rejected call never reaches audit,
- * security or the {@link com.paganbit.telaio.core.Dal} itself.</p>
+ * security, or the {@link com.paganbit.telaio.core.Dal} itself.</p>
  *
  * @author Marco Pagan
  * @since 3.0.0
@@ -37,7 +37,7 @@ public class DalExposureInterceptor implements MethodInterceptor {
      *
      * @param dalName           the registration name of the DAL
      * @param channel           the channel of the adapter chain this interceptor guards
-     * @param exposedOperations the operations the DAL exposes on that channel; copied
+     * @param exposedOperations the operations the DAL exposes on that channel; the set is copied
      */
     public DalExposureInterceptor(String dalName, DalChannel channel, Set<DalOperationType> exposedOperations) {
         this.dalName = dalName;
@@ -47,6 +47,14 @@ public class DalExposureInterceptor implements MethodInterceptor {
             : EnumSet.copyOf(exposedOperations);
     }
 
+    /**
+     * Lets the call proceed when its operation is exposed, or when the method carries no
+     * {@link DalOperation} and is not a {@link DalOperationAdapter} method.
+     *
+     * @throws DalOperationNotExposedException if the operation is not exposed on this chain's channel
+     * @throws IllegalStateException           if a {@link DalOperationAdapter} method lacks
+     *                                         {@link DalOperation}
+     */
     @Override
     public @Nullable Object invoke(MethodInvocation invocation) throws Throwable {
         DalOperation op = invocation.getMethod().getAnnotation(DalOperation.class);
@@ -54,7 +62,7 @@ public class DalExposureInterceptor implements MethodInterceptor {
             if (DalOperationAdapter.class.isAssignableFrom(invocation.getMethod().getDeclaringClass())) {
                 throw new IllegalStateException(
                     "Method '" + invocation.getMethod().getName() + "' on DalOperationAdapter " +
-                        "is missing @DalOperation — add the annotation so the exposure interceptor can apply");
+                        "is missing @DalOperation: add the annotation so the exposure interceptor can apply");
             }
             return invocation.proceed();
         }

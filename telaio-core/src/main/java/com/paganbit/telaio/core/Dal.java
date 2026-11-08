@@ -23,7 +23,7 @@ import java.util.Optional;
  *
  * <p><strong>Visibility.</strong> An implementation may restrict the set of entities it works on. An
  * entity outside that set is <em>not visible</em> and behaves exactly like a missing one in every
- * operation: reads do not return it, while an update or a delete fails as if it did not exist.
+ * operation. Reads do not return it, while an update or a delete fails as if it did not exist.
  * Callers cannot tell the two cases apart, by design.</p>
  *
  * <p>The exceptions named below are unchecked. They are part of the contract: the layers built on

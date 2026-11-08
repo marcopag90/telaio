@@ -359,10 +359,10 @@ public abstract class AbstractDal<E, I> implements Dal<E, I>, InitializingBean {
      * <p>This is how the pipeline implements the visibility rule of the {@link Dal} contract: an
      * entity the filter excludes is not visible, and every operation treats it as missing.</p>
      *
-     * <p>The default filter constrains <strong>every operation</strong>: list reads (an entity must
-     * match it and the caller's own filter, see {@link #combineWithDefaultFilter(FilterNode)}), by-id
-     * reads (via {@link #executeReadOne(Object)}), and therefore also {@link #update(Object, Map)}
-     * and {@link #delete(Object)}, which load the entity through the filtered by-id lookup. In every
+     * <p>The default filter constrains <strong>every operation</strong>. List reads apply it together
+     * with the caller's own filter, see {@link #combineWithDefaultFilter(FilterNode)}. By-id reads
+     * apply it through {@link #executeReadOne(Object)}, and so do {@link #update(Object, Map)} and
+     * {@link #delete(Object)}, which load the entity through that filtered lookup. In every
      * case a hidden entity behaves exactly like a missing one. The filter is evaluated on every call,
      * so it may depend on request-scoped state such as the current tenant.</p>
      *
@@ -428,9 +428,9 @@ public abstract class AbstractDal<E, I> implements Dal<E, I>, InitializingBean {
     /**
      * {@inheritDoc}
      *
-     * <p>Narrows the filter with the {@linkplain #defaultFilter() default filter}, translates the
-     * sort from JSON names to Java names (or applies {@link #defaultSort()} when unsorted), then opens the
-     * {@linkplain DalTransactionPolicy#forRead() read transaction} and runs {@link #executeRead}
+     * <p>Narrows the filter with the {@linkplain #defaultFilter() default filter} and translates the
+     * sort from JSON names to Java names, or applies {@link #defaultSort()} when unsorted. Then opens
+     * the {@linkplain DalTransactionPolicy#forRead() read transaction} and runs {@link #executeRead},
      * followed by {@link #finalizeAfterRead} on each entity of the page.</p>
      */
     @Override
@@ -699,10 +699,10 @@ public abstract class AbstractDal<E, I> implements Dal<E, I>, InitializingBean {
      *
      * <p>The entity is the instance just loaded through {@link #executeReadOne(Object)} within
      * the same transaction, so the filtered visibility check and the removal share one transactional
-     * snapshot. Implementations must delete <em>that instance</em> (for ORM-style backends: remove
-     * the managed instance rather than issuing a by-id delete), so that an optimistic version
-     * attribute, when the entity declares one, is honored and a concurrent modification fails
-     * instead of deleting stale state. For backends without instance-identity deletes, the
+     * snapshot. Implementations must delete <em>that instance</em>; an ORM-style backend removes the
+     * managed instance rather than issuing a by-id delete. An optimistic version attribute, when the
+     * entity declares one, is then honored, and a concurrent modification fails instead of deleting
+     * stale state. For backends without instance-identity deletes, the
      * residual race window for unversioned entities is backend- and isolation-dependent.</p>
      *
      * @param entity the entity to delete, as loaded through the filtered by-id lookup

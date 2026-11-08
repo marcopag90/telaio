@@ -35,8 +35,9 @@ public record DalAdapterContext(DalDefinitionEntry definition, DalChannel channe
     }
 
     /**
-     * The registration name of the DAL.
+     * Returns the registration name of the DAL.
      *
+     * @return the DAL name
      * @since 3.0.0
      */
     public String dalName() {
@@ -44,8 +45,10 @@ public record DalAdapterContext(DalDefinitionEntry definition, DalChannel channe
     }
 
     /**
-     * The user-declared class of the {@link Dal} bean (never a proxy class).
+     * Returns the user-declared class of the {@link Dal} bean, never a proxy class, so that a provider
+     * can read the annotations the developer put on it.
      *
+     * @return the DAL bean class
      * @since 3.0.0
      */
     public Class<? extends Dal<?, ?>> dalBeanClass() {

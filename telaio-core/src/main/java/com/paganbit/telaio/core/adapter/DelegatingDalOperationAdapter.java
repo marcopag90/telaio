@@ -15,8 +15,8 @@ import java.util.Optional;
  *
  * <p>Every operation delegates to the corresponding {@code Dal} method and returns its result as is:
  * the entity, untouched. A {@link #readOne(Object)} that finds nothing raises a
- * {@link DalEntityNotFoundException}, the same failure {@link com.paganbit.telaio.core.AbstractDal}
- * raises on update and delete, so a missing entity is reported identically on every operation.</p>
+ * {@link DalEntityNotFoundException}, the same failure the {@code Dal} raises on update and delete, so
+ * a missing or hidden entity is reported identically on every operation.</p>
  *
  * @param <I> the entity identifier type
  * @author Marco Pagan
@@ -24,37 +24,41 @@ import java.util.Optional;
  */
 public class DelegatingDalOperationAdapter<I> implements DalOperationAdapter<I> {
 
-    private final Dal<?, I> dal;
+    private final Dal<?, I> delegate;
 
-    public DelegatingDalOperationAdapter(Dal<?, I> dal) {
-        this.dal = dal;
+    /**
+     * Creates the adapter over the given DAL.
+     *
+     * @param delegate the DAL every operation delegates to
+     */
+    public DelegatingDalOperationAdapter(Dal<?, I> delegate) {
+        this.delegate = delegate;
     }
 
     @Override
     public Object create(Map<String, Object> input) {
-        return dal.create(input);
+        return delegate.create(input);
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public Page<Object> read(@Nullable FilterNode filter, Pageable pageable) {
-        // The page is handed back as is; widening its element type costs no copy.
-        return (Page<Object>) dal.read(filter, pageable);
+        return (Page<Object>) delegate.read(filter, pageable);
     }
 
     @Override
     public Object readOne(I id) {
-        return dal.readOne(id).orElseThrow(() -> new DalEntityNotFoundException(dal.getEntityClass(), id));
+        return delegate.readOne(id).orElseThrow(() -> new DalEntityNotFoundException(delegate.getEntityClass(), id));
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public Optional<Object> update(I id, Map<String, Object> patch) {
-        return (Optional<Object>) dal.update(id, patch);
+        return (Optional<Object>) delegate.update(id, patch);
     }
 
     @Override
     public void delete(I id) {
-        dal.delete(id);
+        delegate.delete(id);
     }
 }

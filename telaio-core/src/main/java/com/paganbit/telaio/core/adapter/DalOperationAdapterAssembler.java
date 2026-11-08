@@ -22,13 +22,13 @@ import java.util.Set;
  * Assembles one {@link DalOperationAdapter} per (channel, DAL) and publishes it to the
  * {@link DalOperationAdapterRegistry}.
  *
- * <p>For every {@link DalChannelDefinition} present and every non-internal DAL, the base adapter (a
- * {@link DelegatingDalOperationAdapter} over the {@link Dal} itself) is wrapped with core's
- * {@link DalExposureInterceptor}, parameterized by the operations the definition exposes for that DAL,
- * and then with the interceptors supplied by the available {@link DalAdapterInterceptorProvider}s in
- * {@code Ordered} order, lowest value outermost. The exposure interceptor is always the outermost one.
- * Internal DALs are skipped, as are DALs a definition exposes nothing of: neither gets a chain on that
- * channel. Two channels never share a chain, so a provider's interceptor is created once per channel.</p>
+ * <p>A chain is built for every {@link DalChannelDefinition} present and every non-internal DAL. Its
+ * base is a {@link DelegatingDalOperationAdapter} over the {@link Dal} itself. Outermost is core's
+ * {@link DalExposureInterceptor}, parameterized by the operations the definition exposes for that DAL.
+ * Inside it run the interceptors supplied by the available {@link DalAdapterInterceptorProvider}s, in
+ * {@code Ordered} order with the lowest value outermost. Internal DALs are skipped, as are DALs for
+ * which the definition exposes no operation: neither gets a chain on that channel. Two channels never
+ * share a chain, so a provider is asked for an interceptor once per channel.</p>
  *
  * <p>Assembly runs once every singleton exists, so definitions and providers contributed by any module
  * are collected regardless of the order in which their auto-configurations were processed.</p>
@@ -46,6 +46,8 @@ public class DalOperationAdapterAssembler implements SmartInitializingSingleton 
     private final List<DalAdapterInterceptorProvider> interceptorProviders;
 
     /**
+     * Creates the assembler; the providers are sorted by {@code Ordered} value once, here.
+     *
      * @param catalog              the registry of DALs and their definitions
      * @param registry             where the assembled adapters are published
      * @param channelDefinitions   one definition per channel module present; empty when none is
@@ -64,10 +66,17 @@ public class DalOperationAdapterAssembler implements SmartInitializingSingleton 
         AnnotationAwareOrderComparator.sort(this.interceptorProviders);
     }
 
+    /**
+     * Validates the channel definitions, then assembles and registers one chain per (channel, DAL).
+     * Does nothing when no channel definition is present.
+     *
+     * @throws DalDefinitionException if two definitions declare the same channel, or one declares the
+     *                                in-process channel
+     */
     @Override
     public void afterSingletonsInstantiated() {
         if (channelDefinitions.isEmpty()) {
-            log.debug("No channel definition present — no operation adapter is assembled");
+            log.debug("No channel definition present: no operation adapter is assembled");
             return;
         }
         validateChannels();
@@ -101,12 +110,12 @@ public class DalOperationAdapterAssembler implements SmartInitializingSingleton 
     private void assembleIfExposed(DalChannelDefinition channelDefinition, DalDefinitionEntry entry) {
         DalChannel channel = channelDefinition.channel();
         if (entry.internal()) {
-            log.debug("DAL '{}' is internal — not on channel '{}'", entry.name(), channel);
+            log.debug("DAL '{}' is internal: not on channel '{}'", entry.name(), channel);
             return;
         }
         Set<DalOperationType> exposed = channelDefinition.exposedOperations(entry.dalClass());
         if (exposed.isEmpty()) {
-            log.debug("DAL '{}' exposes no operation on channel '{}' — no adapter assembled", entry.name(), channel);
+            log.debug("DAL '{}' exposes no operation on channel '{}': no adapter assembled", entry.name(), channel);
             return;
         }
         log.debug("Assembling operation adapter for DAL '{}' on channel '{}' (operations={})",

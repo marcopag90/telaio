@@ -6,7 +6,9 @@ import com.paganbit.telaio.core.exception.DalNotFoundException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * In-memory {@link DalOperationAdapterRegistry}. The first registration for a given (channel, name) wins.
+ * In-memory, thread-safe {@link DalOperationAdapterRegistry}.
+ * The first registration for a given (channel, name) pair wins;
+ * a later one for the same pair is ignored.
  *
  * @author Marco Pagan
  * @since 3.0.0
