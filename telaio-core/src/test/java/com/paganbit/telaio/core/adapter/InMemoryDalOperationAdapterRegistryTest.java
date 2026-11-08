@@ -8,6 +8,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Unit tests for {@link InMemoryDalOperationAdapterRegistry}: adapters are keyed by (channel, name),
+ * the first registration wins, equal channel instances share a key, and a miss throws
+ * {@link DalNotFoundException}.
+ */
 class InMemoryDalOperationAdapterRegistryTest {
 
     private static final DalChannel REST = DalChannel.of("rest");
@@ -21,7 +26,7 @@ class InMemoryDalOperationAdapterRegistryTest {
     }
 
     @Test
-    void register_andGet_shouldReturnStoredAdapter() {
+    void get_afterRegister_returnsTheStoredAdapter() {
         DalOperationAdapter<?> adapter = mock(DalOperationAdapter.class);
 
         registry.register(REST, "myDal", adapter);
@@ -30,7 +35,7 @@ class InMemoryDalOperationAdapterRegistryTest {
     }
 
     @Test
-    void get_withUnknownName_shouldThrowDalNotFoundException() {
+    void get_withUnknownName_throwsDalNotFoundException() {
         DalNotFoundException ex = assertThrows(
             DalNotFoundException.class,
             () -> registry.get(REST, "unknown")
@@ -39,7 +44,7 @@ class InMemoryDalOperationAdapterRegistryTest {
     }
 
     @Test
-    void get_onAChannelTheDalIsNotRegisteredOn_shouldThrowDalNotFoundException() {
+    void get_onAChannelTheDalIsNotRegisteredOn_throwsDalNotFoundException() {
         DalOperationAdapter<?> adapter = mock(DalOperationAdapter.class);
         registry.register(REST, "myDal", adapter);
 
@@ -47,7 +52,7 @@ class InMemoryDalOperationAdapterRegistryTest {
     }
 
     @Test
-    void sameName_onTwoChannels_shouldHoldTwoIndependentAdapters() {
+    void register_withTheSameNameOnTwoChannels_holdsTwoIndependentAdapters() {
         DalOperationAdapter<?> restAdapter = mock(DalOperationAdapter.class);
         DalOperationAdapter<?> agentAdapter = mock(DalOperationAdapter.class);
 
@@ -70,7 +75,7 @@ class InMemoryDalOperationAdapterRegistryTest {
     }
 
     @Test
-    void channelsWithTheSameId_shouldShareTheRegistration() {
+    void get_withAnotherChannelInstanceOfTheSameId_returnsTheSameAdapter() {
         DalOperationAdapter<?> adapter = mock(DalOperationAdapter.class);
 
         registry.register(DalChannel.of("rest"), "myDal", adapter);

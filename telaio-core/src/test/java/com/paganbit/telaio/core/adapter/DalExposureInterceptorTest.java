@@ -14,13 +14,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalExposureInterceptor}: an exposed operation proceeds, a non-exposed one is
+ * rejected with the DAL, the operation, and the channel, the exposed set is copied, and a method
+ * without {@link DalOperation} passes through unless it belongs to the adapter.
+ */
 class DalExposureInterceptorTest {
 
     private static final DalChannel CHANNEL = DalChannel.of("test");
     private static final Object SENTINEL = new Object();
 
     @Test
-    void shouldProceedForExposedOperation() throws Throwable {
+    void invoke_withExposedOperation_proceeds() throws Throwable {
         DalExposureInterceptor interceptor = interceptor(EnumSet.of(DalOperationType.CREATE, DalOperationType.READ));
         MethodInvocation invocation = invocationOf(DalOperationAdapter.class, "create", Map.class);
         when(invocation.proceed()).thenReturn(SENTINEL);
@@ -29,7 +34,7 @@ class DalExposureInterceptorTest {
     }
 
     @Test
-    void shouldRejectNonExposedOperationWithDalOperationAndChannel() throws Throwable {
+    void invoke_withNonExposedOperation_throwsNotExposedCarryingDalOperationAndChannel() throws Throwable {
         DalExposureInterceptor interceptor = interceptor(EnumSet.of(DalOperationType.READ));
         MethodInvocation invocation = invocationOf(DalOperationAdapter.class, "delete", Object.class);
 
@@ -43,7 +48,7 @@ class DalExposureInterceptorTest {
     }
 
     @Test
-    void emptyExposedSet_shouldRejectEveryOperation() throws Throwable {
+    void invoke_withEmptyExposedSet_rejectsEveryOperation() throws Throwable {
         DalExposureInterceptor interceptor = interceptor(EnumSet.noneOf(DalOperationType.class));
         MethodInvocation invocation = invocationOf(DalOperationAdapter.class, "create", Map.class);
 
@@ -53,7 +58,7 @@ class DalExposureInterceptorTest {
     }
 
     @Test
-    void shouldNotShareTheCallerSet() throws Throwable {
+    void constructor_copiesTheExposedSet() throws Throwable {
         Set<DalOperationType> exposed = EnumSet.of(DalOperationType.CREATE);
         DalExposureInterceptor interceptor = interceptor(exposed);
         exposed.clear();
@@ -64,7 +69,7 @@ class DalExposureInterceptorTest {
     }
 
     @Test
-    void methodWithoutDalOperation_outsideTheAdapter_shouldPassThrough() throws Throwable {
+    void invoke_withUnannotatedMethodOutsideTheAdapter_proceeds() throws Throwable {
         DalExposureInterceptor interceptor = interceptor(EnumSet.noneOf(DalOperationType.class));
         MethodInvocation invocation = invocationOf(Object.class, "toString");
         when(invocation.proceed()).thenReturn(SENTINEL);
@@ -73,7 +78,7 @@ class DalExposureInterceptorTest {
     }
 
     @Test
-    void adapterMethodWithoutDalOperation_shouldFailFast() {
+    void invoke_withUnannotatedAdapterMethod_failsFast() {
         DalExposureInterceptor interceptor = interceptor(EnumSet.allOf(DalOperationType.class));
         MethodInvocation invocation = invocationOf(UnannotatedAdapter.class, "extra");
 

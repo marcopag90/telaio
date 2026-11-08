@@ -26,6 +26,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalOperationAdapterAssembler}: one chain per (channel, DAL), and none for an
+ * internal DAL, for a DAL exposing nothing on a channel, or without channel definitions. Providers
+ * receive one context per channel and are woven in order, inside core's exposure interceptor; a
+ * duplicate or in-process channel definition fails fast before anything is registered.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalOperationAdapterAssemblerTest {
 
@@ -45,7 +51,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void shouldAssembleBaseAdapterDelegatingToDalService() {
+    void assembly_buildsABaseAdapterDelegatingToTheDal() {
         assembler(List.of(exposingAll(REST)), List.of()).afterSingletonsInstantiated();
 
         DalOperationAdapter<Object> adapter = registry.get(REST, "testDal");
@@ -54,7 +60,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void withoutChannelDefinitions_shouldAssembleNothing() {
+    void assembly_withoutChannelDefinitions_registersNothing() {
         assembler(List.of(), List.of()).afterSingletonsInstantiated();
 
         assertThrows(DalNotFoundException.class, () -> registry.get(REST, "testDal"));
@@ -62,7 +68,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void shouldAssembleOneIndependentChainPerChannel() {
+    void assembly_withTwoChannels_buildsOneIndependentChainPerChannel() {
         DalChannelDefinition rest = exposingAll(REST);
         DalChannelDefinition agent = exposing(AGENT, EnumSet.of(DalOperationType.READ, DalOperationType.READ_ONE));
 
@@ -82,7 +88,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void dalExposingNothingOnAChannel_shouldHaveNoChainThere() {
+    void assembly_whenTheDalExposesNothingOnAChannel_buildsNoChainThere() {
         DalChannelDefinition rest = exposingAll(REST);
         DalChannelDefinition agent = exposing(AGENT, EnumSet.noneOf(DalOperationType.class));
 
@@ -93,7 +99,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void duplicateChannelDefinition_shouldFailFastBeforeRegisteringAnything() {
+    void assembly_withDuplicateChannelDefinition_failsFastBeforeRegisteringAnything() {
         DalOperationAdapterAssembler assembler =
             assembler(List.of(exposingAll(REST), exposingAll(DalChannel.of("rest"))), List.of());
 
@@ -103,7 +109,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void inProcessChannelDefinition_shouldBeRejected() {
+    void assembly_withInProcessChannelDefinition_failsFast() {
         DalOperationAdapterAssembler assembler =
             assembler(List.of(exposingAll(DalChannel.IN_PROCESS)), List.of());
 
@@ -113,7 +119,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void shouldHandEachProviderTheContextOfEveryChannel() {
+    void assembly_handsEachProviderTheContextOfEveryChannel() {
         List<DalAdapterContext> seen = new ArrayList<>();
         DalAdapterInterceptorProvider provider = new DalAdapterInterceptorProvider() {
             @Override
@@ -140,7 +146,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void shouldWeaveInterceptorsFromProviders() {
+    void assembly_weavesTheInterceptorsOfEveryProvider() {
         AtomicBoolean intercepted = new AtomicBoolean(false);
         final var provider = new DalAdapterInterceptorProvider() {
             @Override
@@ -165,7 +171,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void shouldApplyProvidersInOrder_lowestOrderOutermost() {
+    void assembly_appliesProvidersInOrder_lowestOrderOutermost() {
         List<String> trace = new ArrayList<>();
         // Declared inner-first, to prove the assembler sorts by order rather than by declaration.
         final var inner = tracingProvider("inner", DalAdapterInterceptorProvider.SECURITY_PRECEDENCE, trace);
@@ -179,7 +185,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void exposureInterceptor_shouldBeOutsideEveryProvider() {
+    void assembly_placesTheExposureInterceptorOutsideEveryProvider() {
         List<String> trace = new ArrayList<>();
         // A provider claiming the highest precedence still runs inside core's exposure check.
         final var provider = tracingProvider("provider", DalAdapterInterceptorProvider.EXPOSURE_PRECEDENCE, trace);
@@ -193,7 +199,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void shouldSkipProvidersThatReturnNoInterceptor() {
+    void assembly_skipsProvidersThatReturnNoInterceptor() {
         final var absent = new DalAdapterInterceptorProvider() {
             @Override
             public @Nullable MethodInterceptor getInterceptor(DalAdapterContext context) {
@@ -212,7 +218,7 @@ class DalOperationAdapterAssemblerTest {
     }
 
     @Test
-    void shouldRegisterEveryNonInternalDalAndSkipTheInternalOnes() {
+    void assembly_registersEveryNonInternalDalAndSkipsTheInternalOnes() {
         when(dalManager.getAllDefinitions()).thenReturn(List.of(
             new DalDefinitionEntry("first", TestDalService.class),
             new DalDefinitionEntry("hidden", TestDalService.class, true),
@@ -273,6 +279,10 @@ class DalOperationAdapterAssemblerTest {
         };
     }
 
+    /**
+     * Minimal {@link Dal} whose {@code create} returns a sentinel, so a test can tell that a call went
+     * through the whole chain down to the DAL.
+     */
     static class TestDalService implements Dal<Object, Long> {
 
         static final Object CREATED = new Object();

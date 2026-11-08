@@ -9,10 +9,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Unit tests for {@link DalAdapterContext}: the factory exposes the record components and the two
+ * accessors derived from the definition.
+ */
 class DalAdapterContextTest {
 
     @Test
-    void of_shouldExposeTheDefinitionAndItsConvenienceAccessors() {
+    void of_exposesTheDefinitionAndItsConvenienceAccessors() {
         DalDefinitionEntry definition = new DalDefinitionEntry("orders", OrdersDal.class);
         DalChannel channel = DalChannel.of("rest");
         DalCatalog catalog = mock(DalCatalog.class);
