@@ -19,7 +19,6 @@ import com.paganbit.telaio.core.version.TelaioVersionProvider;
 import com.paganbit.telaio.introspection.DefaultSimpleTypePredicate;
 import com.paganbit.telaio.introspection.SimpleTypeContributor;
 import com.turkraft.springfilter.parser.node.FilterNode;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -43,6 +42,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Tests for {@link TelaioCoreAutoConfiguration}: every default bean is provided and backs off to a user-defined
+ * one, the context needs an ObjectMapper, simple-type contributions are aggregated, and the adapter assembly
+ * builds one chain per DAL for each channel definition.
+ */
 class TelaioCoreAutoConfigurationTest {
 
     private final ApplicationContextRunner applicationContextRunner = new ApplicationContextRunner()
@@ -53,13 +57,13 @@ class TelaioCoreAutoConfigurationTest {
         .withUserConfiguration(BasicConfig.class);
 
     @Test
-    void shouldProvideTheSharedPathResolver() {
+    void context_providesTheSharedPathResolver() {
         applicationContextRunner.run(context ->
             assertThat(context).hasSingleBean(JsonPropertyPathResolver.class));
     }
 
     @Test
-    void shouldProvideTheSharedDalValidator() {
+    void context_providesTheSharedDalValidator() {
         applicationContextRunner.run(context -> {
             assertThat(context).hasSingleBean(DalValidator.class);
             assertThat(context.getBean(DalValidator.class)).isInstanceOf(DefaultDalValidator.class);
@@ -67,14 +71,14 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void withoutAnObjectMapperBean_theContextFailsToStart() {
+    void context_withoutAnObjectMapperBean_failsToStart() {
         new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(TelaioCoreAutoConfiguration.class))
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void shouldProvideDefaultDalBeans() {
+    void context_providesTheDefaultDalBeans() {
         applicationContextRunner.run(context -> {
             assertEquals(1, context.getBeansOfType(DalPropertyMerger.class).size());
             assertEquals(1, context.getBeansOfType(DalTransactionPolicy.class).size());
@@ -93,13 +97,13 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void shouldProvideDefaultTelaioVersionProvider() {
+    void context_providesTheDefaultTelaioVersionProvider() {
         applicationContextRunner.run(context ->
             assertThat(context).hasSingleBean(TelaioVersionProvider.class));
     }
 
     @Test
-    void shouldBackOffTelaioVersionProviderIfCustomBeanPresent() {
+    void telaioVersionProvider_withCustomBean_backsOff() {
         applicationContextRunner
             .withBean("customVersionProvider", TelaioVersionProvider.class, TelaioVersionProvider::new)
             .run(context -> {
@@ -109,7 +113,7 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void shouldBackOffIfCustomBeansPresent() {
+    void defaultBeans_withCustomBeans_backOff() {
         applicationContextRunner
             .withUserConfiguration(CustomConfiguration.class)
             .run(context -> {
@@ -150,7 +154,7 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void shouldProvideOperationAdapterAssembly() {
+    void context_providesTheOperationAdapterAssembly() {
         applicationContextRunner.run(context -> {
             assertThat(context).hasSingleBean(DalOperationAdapterRegistry.class);
             assertThat(context.getBean(DalOperationAdapterRegistry.class))
@@ -160,7 +164,7 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void customOperationAdapterRegistry_shouldReplaceDefault() {
+    void operationAdapterRegistry_withCustomBean_backsOff() {
         applicationContextRunner
             .withBean(DalOperationAdapterRegistry.class, () -> mock(DalOperationAdapterRegistry.class))
             .run(context -> {
@@ -170,7 +174,7 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void channelDefinitionBean_shouldGetAnAdapterChainPerDal() {
+    void assembly_withChannelDefinitionBean_buildsOneChainPerDal() {
         applicationContextRunner
             .withBean("testChannel", DalChannelDefinition.class, ExposeAllChannel::new)
             .withBean("widgets", WidgetDal.class, WidgetDal::new)
@@ -182,7 +186,7 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void withoutChannelDefinition_shouldAssembleNoChain() {
+    void assembly_withoutChannelDefinition_buildsNoChain() {
         applicationContextRunner
             .withBean("widgets", WidgetDal.class, WidgetDal::new)
             .run(context -> {
@@ -193,7 +197,7 @@ class TelaioCoreAutoConfigurationTest {
     }
 
     @Test
-    void dalCatalog_shouldResolveToTheDalManager() {
+    void dalCatalog_resolvesToTheDalManager() {
         applicationContextRunner.run(context ->
             assertThat(context.getBean(DalCatalog.class)).isSameAs(context.getBean(DalManager.class)));
     }
@@ -203,14 +207,12 @@ class TelaioCoreAutoConfigurationTest {
     static class ExposeAllChannel implements DalChannelDefinition {
 
         @Override
-        @NonNull
         public DalChannel channel() {
             return TEST_CHANNEL;
         }
 
         @Override
-        @NonNull
-        public Set<DalOperationType> exposedOperations(@NonNull Class<?> dalClass) {
+        public Set<DalOperationType> exposedOperations(Class<?> dalClass) {
             return EnumSet.allOf(DalOperationType.class);
         }
     }
@@ -221,42 +223,36 @@ class TelaioCoreAutoConfigurationTest {
         static final Object CREATED = new Object();
 
         @Override
-        @NonNull
-        public Object create(@NonNull Map<String, Object> properties) {
+        public Object create(Map<String, Object> properties) {
             return CREATED;
         }
 
         @Override
-        @NonNull
-        public Page<Object> read(@Nullable FilterNode filter, @NonNull Pageable pageable) {
+        public Page<Object> read(@Nullable FilterNode filter, Pageable pageable) {
             return Page.empty();
         }
 
         @Override
-        @NonNull
-        public Optional<Object> readOne(@NonNull Long id) {
+        public Optional<Object> readOne(Long id) {
             return Optional.empty();
         }
 
         @Override
-        @NonNull
-        public Optional<Object> update(@NonNull Long id, @NonNull Map<String, Object> properties) {
+        public Optional<Object> update(Long id, Map<String, Object> properties) {
             return Optional.empty();
         }
 
         @Override
-        public void delete(@NonNull Long id) {
+        public void delete(Long id) {
             //noop
         }
 
         @Override
-        @NonNull
         public Class<Object> getEntityClass() {
             return Object.class;
         }
 
         @Override
-        @NonNull
         public Class<Long> getIdClass() {
             return Long.class;
         }
