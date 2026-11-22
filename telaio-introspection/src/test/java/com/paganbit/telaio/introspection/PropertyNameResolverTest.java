@@ -7,6 +7,10 @@ import java.io.Serial;
 import static com.paganbit.telaio.introspection.PropertyNameResolver.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link PropertyNameResolver}: names resolved from method references with the get and is
+ * prefixes stripped, paths joined and chained, and references that are not lambdas rejected.
+ */
 class PropertyNameResolverTest {
 
     record AddressDto(String city) {
@@ -49,19 +53,19 @@ class PropertyNameResolverTest {
     }
 
     @Test
-    void propertyNameShouldReturnSimplePropertyName() {
+    void propertyName_returnsTheSimplePropertyName() {
         String name = propertyName(CustomerDto::id);
         assertEquals("id", name, "Expected property name to be 'id'");
     }
 
     @Test
-    void propertyPathShouldConcatenatePropertiesCorrectly() {
+    void propertyPath_joinsTheProperties() {
         String pathStr = propertyPath("address", "city");
         assertEquals("address.city", pathStr, "Expected path to be 'address.city'");
     }
 
     @Test
-    void propertyNameShouldBeIdempotentAcrossRepeatedCalls() {
+    void propertyName_isIdempotentAcrossRepeatedCalls() {
         String first = propertyName(CustomerDto::id);
         String second = propertyName(CustomerDto::id);
         assertEquals("id", first, "Expected property name to be 'id'");
@@ -69,7 +73,7 @@ class PropertyNameResolverTest {
     }
 
     @Test
-    void builderShouldResolveChainedPropertyPath() {
+    void builder_resolvesAChainedPropertyPath() {
         String nested = PropertyPathBuilder.of(CustomerDto::address)
             .then(AddressDto::city)
             .build();
@@ -77,19 +81,19 @@ class PropertyNameResolverTest {
     }
 
     @Test
-    void propertyNameShouldStripGetPrefixFromBeanAccessor() {
+    void propertyName_stripsTheGetPrefix() {
         String name = propertyName(UserDto::getEmail);
         assertEquals("email", name, "Expected 'get' prefix to be stripped and the remainder uncapitalized");
     }
 
     @Test
-    void propertyNameShouldStripIsPrefixFromBooleanAccessor() {
+    void propertyName_stripsTheIsPrefix() {
         String name = propertyName(UserDto::isActive);
         assertEquals("active", name, "Expected 'is' prefix to be stripped and the remainder uncapitalized");
     }
 
     @Test
-    void propertyNameShouldFailWhenRefIsNotALambda() {
+    void propertyName_withAPlainImplementation_throwsIllegalStateException() {
         PlainRef ref = new PlainRef();
         IllegalStateException ex = assertThrows(IllegalStateException.class, () -> propertyName(ref),
             "Expected a plain PropertyRef implementation to be rejected");
@@ -100,7 +104,7 @@ class PropertyNameResolverTest {
     }
 
     @Test
-    void propertyNameShouldFailWhenWriteReplaceIsNotASerializedLambda() {
+    void propertyName_withANonLambdaSerializedForm_throwsIllegalArgumentException() {
         FakeLambdaRef ref = new FakeLambdaRef();
         assertThrows(IllegalArgumentException.class, () -> propertyName(ref),
             "Expected a non-SerializedLambda serialized form to be rejected");
