@@ -5,6 +5,7 @@ import com.paganbit.telaio.core.interceptor.DalInterceptionContext;
 import com.paganbit.telaio.core.interceptor.DalInterceptorProvider;
 import com.paganbit.telaio.metrics.annotation.DalMetrics;
 import org.aopalliance.intercept.MethodInterceptor;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.annotation.AnnotationUtils;
 
@@ -38,7 +39,7 @@ public class DalMetricsInterceptorProvider implements DalInterceptorProvider {
     }
 
     @Override
-    public @Nullable MethodInterceptor getInterceptor(DalInterceptionContext context) {
+    public @Nullable MethodInterceptor getInterceptor(@NonNull DalInterceptionContext context) {
         if (recorders.isEmpty()) {
             return null;
         }

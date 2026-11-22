@@ -7,22 +7,12 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Rewrites a Turkraft {@link FilterNode} tree so that every field reference expressed with its
- * <em>JSON</em> wire name is replaced by the underlying <em>Java</em> property name.
+ * Rewrites a Turkraft {@link FilterNode} tree, replacing every field reference expressed with its JSON
+ * wire name by the Java property name.
  *
- * <p>Turkraft resolves the name carried by each {@link FieldNode} directly against the JPA metamodel
- * (it never consults Jackson), so a client filtering on a {@code @JsonProperty}-renamed field — e.g.
- * {@code cost_price > 100} for a property {@code costPrice} — would otherwise fail to resolve. This
- * rewriter walks the parsed tree and translates only {@code FieldNode} names via
- * {@link JsonPropertyPathResolver#resolveJavaPath}; literals ({@code InputNode}), placeholders, operators,
- * and functions are preserved verbatim, and the tree shape is unchanged.</p>
- *
- * <p>Field paths are checked strictly (since 2.0.0): a field the entity does not expose — checked segment
- * by segment while the path runs through bean types, see {@link JsonPropertyPathResolver#resolveJavaPath} —
- * is rejected with a {@link DalInvalidFilterException}, uniformly on every backend, instead of failing
- * inside the store or silently matching nothing. Both the JSON name and the Java name of a property are
- * accepted (Java names also for fields Jackson does not expose), so a filter already written with Java
- * names — including a DAL's own default filter — keeps working unchanged.</p>
+ * <p>Only {@link FieldNode} names are translated; literals, placeholders, operators, and functions are
+ * preserved, and the tree shape is unchanged. Both the JSON name and the Java name of a property are
+ * accepted. A field the entity does not have is rejected with a {@link DalInvalidFilterException}.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -31,6 +21,11 @@ public class JsonFieldNameFilterRewriter {
 
     private final JsonPropertyPathResolver pathResolver;
 
+    /**
+     * Creates the rewriter.
+     *
+     * @param pathResolver the resolver that translates each field path
+     */
     public JsonFieldNameFilterRewriter(JsonPropertyPathResolver pathResolver) {
         this.pathResolver = pathResolver;
     }
@@ -42,7 +37,7 @@ public class JsonFieldNameFilterRewriter {
      * @param node       the parsed filter tree
      * @param entityType the root entity type the field names are resolved against
      * @return a structurally identical tree with field names rewritten to Java property names
-     * @throws DalInvalidFilterException if a field path references a property the entity does not expose
+     * @throws DalInvalidFilterException if a field path references a property the entity does not have
      */
     public FilterNode rewrite(FilterNode node, Class<?> entityType) {
         return switch (node) {

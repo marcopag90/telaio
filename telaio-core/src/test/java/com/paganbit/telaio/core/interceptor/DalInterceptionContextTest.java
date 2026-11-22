@@ -6,10 +6,13 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalInterceptionContext}: the factory exposes the definition and its accessors.
+ */
 class DalInterceptionContextTest {
 
     @Test
-    void of_shouldExposeTheDefinitionAndItsConvenienceAccessors() {
+    void of_exposesTheDefinitionAndItsAccessors() {
         DalDefinitionEntry definition = new DalDefinitionEntry("orders", OrdersDal.class, true);
 
         DalInterceptionContext context = DalInterceptionContext.of(definition);

@@ -21,12 +21,8 @@ import java.util.Set;
  *   <li>absent keys are left untouched.</li>
  * </ul>
  *
- * <p>The merge runs on a mapper <em>derived from the application {@link ObjectMapper}</em>, so naming
- * strategy, {@code @JsonProperty} renames, formats, and registered modules behave identically to the
- * create path ({@code ObjectMapper.convertValue}). Deep object merge is enabled globally
- * ({@code defaultMergeable}) and disabled for {@link Collection} and {@link Map} types to honor the
- * array-replacement rule of RFC 7396. Strictness on unknown properties is inherited from the source
- * mapper (so it matches the creation path).</p>
+ * <p>Property names, formats, and strictness on unknown properties follow the given
+ * {@link ObjectMapper}.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -35,6 +31,11 @@ public class DefaultDalPropertyMerger implements DalPropertyMerger {
 
     private final ObjectMapper mergeMapper;
 
+    /**
+     * Creates the merger.
+     *
+     * @param objectMapper the mapper whose configuration the merge follows
+     */
     public DefaultDalPropertyMerger(ObjectMapper objectMapper) {
         // Deep-merge POJOs (RFC 7396), but replace containers wholesale. Jackson resolves the per-type
         // merge override by the property's declared raw type and does not cascade from Collection to its
@@ -49,12 +50,9 @@ public class DefaultDalPropertyMerger implements DalPropertyMerger {
     }
 
     /**
-     * Merges the provided properties into the given target bean, in place, with RFC 7396 semantics.
+     * {@inheritDoc}
      *
-     * <p>If {@code properties} is {@code null} or empty, this method performs no action.</p>
-     *
-     * @param properties properties to apply; may include nested maps
-     * @param target     target bean instance to update in place
+     * <p>Does nothing when {@code properties} is empty.</p>
      */
     @Override
     public void merge(Map<String, Object> properties, Object target) {

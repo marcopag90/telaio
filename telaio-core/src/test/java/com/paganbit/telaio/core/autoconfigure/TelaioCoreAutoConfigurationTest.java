@@ -1,24 +1,16 @@
 package com.paganbit.telaio.core.autoconfigure;
 
 import com.paganbit.telaio.core.Dal;
-import com.paganbit.telaio.core.adapter.DalOperationAdapter;
-import com.paganbit.telaio.core.adapter.DalOperationAdapterAssembler;
-import com.paganbit.telaio.core.adapter.DalOperationType;
+import com.paganbit.telaio.core.adapter.*;
 import com.paganbit.telaio.core.annotation.DalService;
+import com.paganbit.telaio.core.beans.DalPropertyMerger;
+import com.paganbit.telaio.core.beans.DefaultDalPropertyMerger;
 import com.paganbit.telaio.core.channel.DalChannel;
 import com.paganbit.telaio.core.channel.DalChannelDefinition;
 import com.paganbit.telaio.core.exception.DalNotFoundException;
+import com.paganbit.telaio.core.json.JsonPropertyPathResolver;
 import com.paganbit.telaio.core.registry.DalCatalog;
 import com.paganbit.telaio.core.registry.DalManager;
-import com.turkraft.springfilter.parser.node.FilterNode;
-import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import com.paganbit.telaio.core.adapter.DalOperationAdapterRegistry;
-import com.paganbit.telaio.core.adapter.InMemoryDalOperationAdapterRegistry;
-import com.paganbit.telaio.core.beans.DalPropertyMerger;
-import com.paganbit.telaio.core.beans.DefaultDalPropertyMerger;
-import com.paganbit.telaio.core.json.JsonPropertyPathResolver;
 import com.paganbit.telaio.core.transaction.DalTransactionPolicy;
 import com.paganbit.telaio.core.transaction.DefaultDalTransactionPolicy;
 import com.paganbit.telaio.core.validation.DalValidator;
@@ -26,6 +18,9 @@ import com.paganbit.telaio.core.validation.DefaultDalValidator;
 import com.paganbit.telaio.core.version.TelaioVersionProvider;
 import com.paganbit.telaio.introspection.DefaultSimpleTypePredicate;
 import com.paganbit.telaio.introspection.SimpleTypeContributor;
+import com.turkraft.springfilter.parser.node.FilterNode;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
@@ -33,6 +28,8 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.core.convert.support.DefaultConversionService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 
 import java.util.EnumSet;
@@ -206,12 +203,14 @@ class TelaioCoreAutoConfigurationTest {
     static class ExposeAllChannel implements DalChannelDefinition {
 
         @Override
+        @NonNull
         public DalChannel channel() {
             return TEST_CHANNEL;
         }
 
         @Override
-        public Set<DalOperationType> exposedOperations(Class<?> dalClass) {
+        @NonNull
+        public Set<DalOperationType> exposedOperations(@NonNull Class<?> dalClass) {
             return EnumSet.allOf(DalOperationType.class);
         }
     }
@@ -222,36 +221,42 @@ class TelaioCoreAutoConfigurationTest {
         static final Object CREATED = new Object();
 
         @Override
-        public Object create(Map<String, Object> properties) {
+        @NonNull
+        public Object create(@NonNull Map<String, Object> properties) {
             return CREATED;
         }
 
         @Override
-        public Page<Object> read(@Nullable FilterNode filter, Pageable pageable) {
+        @NonNull
+        public Page<Object> read(@Nullable FilterNode filter, @NonNull Pageable pageable) {
             return Page.empty();
         }
 
         @Override
-        public Optional<Object> readOne(Long id) {
+        @NonNull
+        public Optional<Object> readOne(@NonNull Long id) {
             return Optional.empty();
         }
 
         @Override
-        public Optional<Object> update(Long id, Map<String, Object> properties) {
+        @NonNull
+        public Optional<Object> update(@NonNull Long id, @NonNull Map<String, Object> properties) {
             return Optional.empty();
         }
 
         @Override
-        public void delete(Long id) {
+        public void delete(@NonNull Long id) {
             //noop
         }
 
         @Override
+        @NonNull
         public Class<Object> getEntityClass() {
             return Object.class;
         }
 
         @Override
+        @NonNull
         public Class<Long> getIdClass() {
             return Long.class;
         }

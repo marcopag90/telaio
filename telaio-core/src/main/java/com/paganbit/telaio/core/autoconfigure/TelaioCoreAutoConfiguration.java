@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio Core
+ * {@link EnableAutoConfiguration Auto-configuration} of telaio-core.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -125,15 +125,6 @@ public class TelaioCoreAutoConfiguration {
         return new InMemoryDalOperationAdapterRegistry();
     }
 
-    /**
-     * Assembles one interceptor-wrapped adapter chain per (channel, DAL) after all singletons exist and
-     * publishes each to the {@link DalOperationAdapterRegistry}.
-     *
-     * <p>Every {@link DalChannelDefinition} bean contributed by a channel module defines one channel and
-     * the operations each DAL exposes on it; internal DALs and DALs exposing nothing on a channel get no
-     * chain there. With no channel module present, no chain is built. Providers from every module (audit,
-     * security, any channel module) are collected regardless of autoconfiguration order.</p>
-     */
     @Bean
     DalOperationAdapterAssembler dalOperationAdapterAssembler(
         DalManager dalManager,

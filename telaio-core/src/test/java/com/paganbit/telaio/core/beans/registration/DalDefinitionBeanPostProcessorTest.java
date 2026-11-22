@@ -22,6 +22,11 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalDefinitionBeanPostProcessor}: an annotated Dal bean is registered with its identity,
+ * other beans pass through, and an annotated non-Dal bean or a failing registration raises
+ * DalDefinitionException.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalDefinitionBeanPostProcessorTest {
 
@@ -36,7 +41,7 @@ class DalDefinitionBeanPostProcessorTest {
     }
 
     @Test
-    void postProcessAfterInitialization_withValidDalService_shouldRegisterIdentity() {
+    void postProcessAfterInitialization_withValidDalService_registersIdentity() {
         TestDalService testDalService = new TestDalService();
 
         Object result = processor.postProcessAfterInitialization(testDalService, "testDalService");
@@ -50,7 +55,7 @@ class DalDefinitionBeanPostProcessorTest {
     }
 
     @Test
-    void postProcessAfterInitialization_withInternalDalService_shouldRegisterAsInternal() {
+    void postProcessAfterInitialization_withInternalDalService_registersAsInternal() {
         InternalDalService internalDalService = new InternalDalService();
 
         processor.postProcessAfterInitialization(internalDalService, "internalDalService");
@@ -62,7 +67,7 @@ class DalDefinitionBeanPostProcessorTest {
     }
 
     @Test
-    void postProcessAfterInitialization_withNonDalService_shouldReturnSameBean() {
+    void postProcessAfterInitialization_withNonDalService_returnsTheSameBean() {
         Object nonDalBean = new Object();
 
         Object result = processor.postProcessAfterInitialization(nonDalBean, "nonDalBean");
@@ -72,7 +77,7 @@ class DalDefinitionBeanPostProcessorTest {
     }
 
     @Test
-    void postProcessAfterInitialization_withDalServiceMissingAnnotation_shouldReturnSameBean() {
+    void postProcessAfterInitialization_withDalServiceMissingAnnotation_returnsTheSameBean() {
         DalServiceWithoutAnnotation dalService = new DalServiceWithoutAnnotation();
 
         Object result = processor.postProcessAfterInitialization(dalService, "dalServiceWithoutAnnotation");
@@ -82,7 +87,7 @@ class DalDefinitionBeanPostProcessorTest {
     }
 
     @Test
-    void postProcessAfterInitialization_withNonDalServiceWithAnnotation_shouldThrowException() {
+    void postProcessAfterInitialization_withNonDalServiceWithAnnotation_throwsDalDefinitionException() {
         NonDalServiceWithAnnotation bean = new NonDalServiceWithAnnotation();
 
         DalDefinitionException exception = assertThrows(
@@ -95,7 +100,7 @@ class DalDefinitionBeanPostProcessorTest {
     }
 
     @Test
-    void postProcessAfterInitialization_whenRegisterFails_shouldWrapInDalDefinitionException() {
+    void postProcessAfterInitialization_whenRegisterFails_wrapsInDalDefinitionException() {
         TestDalService testDalService = new TestDalService();
         doThrow(new RuntimeException("Test exception")).when(dalManager).register(any());
 

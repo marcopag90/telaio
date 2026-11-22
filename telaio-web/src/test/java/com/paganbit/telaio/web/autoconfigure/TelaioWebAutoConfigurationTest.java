@@ -1,23 +1,22 @@
 package com.paganbit.telaio.web.autoconfigure;
 
+import com.paganbit.telaio.core.Dal;
+import com.paganbit.telaio.core.adapter.DalAdapterInterceptorProvider;
+import com.paganbit.telaio.core.adapter.DalOperationAdapter;
 import com.paganbit.telaio.core.adapter.DalOperationAdapterRegistry;
+import com.paganbit.telaio.core.adapter.DalOperationType;
+import com.paganbit.telaio.core.annotation.DalService;
 import com.paganbit.telaio.core.autoconfigure.TelaioCoreAutoConfiguration;
+import com.paganbit.telaio.core.exception.DalNotFoundException;
+import com.paganbit.telaio.core.exception.DalOperationNotExposedException;
 import com.paganbit.telaio.web.annotation.DalIdArgumentResolver;
 import com.paganbit.telaio.web.annotation.DalWeb;
 import com.paganbit.telaio.web.channel.DalChannels;
 import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
-import com.paganbit.telaio.core.Dal;
-import com.paganbit.telaio.core.adapter.DalAdapterInterceptorProvider;
-import com.paganbit.telaio.core.adapter.DalOperationAdapter;
-import com.paganbit.telaio.core.adapter.DalOperationType;
-import com.paganbit.telaio.core.annotation.DalService;
-import com.paganbit.telaio.core.exception.DalNotFoundException;
-import com.paganbit.telaio.core.exception.DalOperationNotExposedException;
-import com.turkraft.springfilter.parser.node.FilterNode;
-import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import com.turkraft.springfilter.converter.FilterStringConverter;
+import com.turkraft.springfilter.parser.node.FilterNode;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
@@ -25,6 +24,8 @@ import org.springframework.boot.test.context.runner.ReactiveWebApplicationContex
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.core.convert.support.DefaultConversionService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 
 import java.util.Map;
@@ -111,36 +112,42 @@ class TelaioWebAutoConfigurationTest {
         static final Object CREATED = new Object();
 
         @Override
-        public Object create(Map<String, Object> properties) {
+        @NonNull
+        public Object create(@NonNull Map<String, Object> properties) {
             return CREATED;
         }
 
         @Override
-        public Page<Object> read(@Nullable FilterNode filter, Pageable pageable) {
+        @NonNull
+        public Page<Object> read(@Nullable FilterNode filter, @NonNull Pageable pageable) {
             return Page.empty();
         }
 
         @Override
-        public Optional<Object> readOne(Long id) {
+        @NonNull
+        public Optional<Object> readOne(@NonNull Long id) {
             return Optional.of(CREATED);
         }
 
         @Override
-        public Optional<Object> update(Long id, Map<String, Object> properties) {
+        @NonNull
+        public Optional<Object> update(@NonNull Long id, @NonNull Map<String, Object> properties) {
             return Optional.empty();
         }
 
         @Override
-        public void delete(Long id) {
+        public void delete(@NonNull Long id) {
             //noop
         }
 
         @Override
+        @NonNull
         public Class<Object> getEntityClass() {
             return Object.class;
         }
 
         @Override
+        @NonNull
         public Class<Long> getIdClass() {
             return Long.class;
         }

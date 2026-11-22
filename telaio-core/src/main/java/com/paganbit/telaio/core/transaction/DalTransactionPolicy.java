@@ -3,15 +3,7 @@ package com.paganbit.telaio.core.transaction;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 /**
- * Strategy for providing transaction definitions per DAL operation type.
- * <p>
- * Implementations can customize settings such as propagation behavior,
- * isolation level, timeout, and read-only flags for each CRUD operation.
- * </p>
- * <p>
- * Returned definitions are used by DAL execution infrastructure to establish
- * operation-specific transaction boundaries.
- * </p>
+ * Supplies the transaction definition of each DAL operation type.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -19,37 +11,37 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 public interface DalTransactionPolicy {
 
     /**
-     * Provides the transaction definition for create operations.
+     * Returns the transaction definition of create operations.
      *
-     * @return the transaction definition to apply to create execution
+     * @return the definition
      */
     DefaultTransactionDefinition forCreate();
 
     /**
-     * Provides the transaction definition for read/list operations.
+     * Returns the transaction definition of read operations.
      *
-     * @return the transaction definition to apply to read/list execution
+     * @return the definition
      */
     DefaultTransactionDefinition forRead();
 
     /**
-     * Provides the transaction definition for read-one operations.
+     * Returns the transaction definition of read-one operations.
      *
-     * @return the transaction definition to apply to single-entity reads
+     * @return the definition
      */
     DefaultTransactionDefinition forReadOne();
 
     /**
-     * Provides the transaction definition for update operations.
+     * Returns the transaction definition of update operations.
      *
-     * @return the transaction definition to apply to update execution
+     * @return the definition
      */
     DefaultTransactionDefinition forUpdate();
 
     /**
-     * Provides the transaction definition for delete operations.
+     * Returns the transaction definition of delete operations.
      *
-     * @return the transaction definition to apply to delete execution
+     * @return the definition
      */
     DefaultTransactionDefinition forDelete();
 }

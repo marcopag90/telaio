@@ -14,7 +14,7 @@ class TelaioVersionProviderTest {
     private final TelaioVersionProvider versionProvider = new TelaioVersionProvider();
 
     @Test
-    void getVersion_shouldReturnTheBuildFilteredVersion() {
+    void getVersion_returnsTheBuildFilteredVersion() {
         // mvn processes (filters) the resource into the test classpath, so the placeholder is gone.
         final var version = versionProvider.getVersion();
         assertThat(version)

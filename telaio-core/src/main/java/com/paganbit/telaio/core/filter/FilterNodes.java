@@ -19,8 +19,8 @@ public final class FilterNodes {
     }
 
     /**
-     * Collects every field reference of a filter tree, in depth-first order — the operands of operators,
-     * the arguments of functions and the items of collections included.
+     * Collects every field reference of a filter tree in depth-first order, including the operands of
+     * operators, the arguments of functions, and the items of collections.
      *
      * @param filter the parsed filter tree
      * @return the {@link FieldNode}s the tree references, possibly empty, never {@code null}

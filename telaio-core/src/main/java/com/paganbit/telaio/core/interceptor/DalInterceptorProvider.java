@@ -9,16 +9,10 @@ import org.springframework.core.Ordered;
  * Supplies a {@link MethodInterceptor} that applies a cross-cutting concern directly to a
  * {@link Dal} bean.
  *
- * <p>Unlike {@link com.paganbit.telaio.core.adapter.DalAdapterInterceptorProvider}, which targets the
- * operation adapter assembled per channel, providers of this type intercept the {@link Dal} bean itself.
- * The resulting interceptor therefore applies to every invocation channel — through a channel module or
- * programmatic — without requiring any other Telaio module. The rule for choosing: an interceptor whose
- * behavior depends on the channel belongs in the adapter chain; one that only observes what happened
- * belongs here.</p>
- *
- * <p>Providers are consulted once per {@link Dal} bean during context startup and applied in
- * {@link Ordered} order, with the lowest order value being the outermost interceptor. Two
- * providers sharing the same order value are applied in bean definition order.</p>
+ * <p>Providers are consulted once per {@link Dal} bean and applied in {@link Ordered} order, lowest
+ * value outermost; providers sharing an order value are applied in bean definition order. A concern
+ * that depends on the channel belongs to
+ * {@link com.paganbit.telaio.core.adapter.DalAdapterInterceptorProvider} instead.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -26,19 +20,18 @@ import org.springframework.core.Ordered;
 public interface DalInterceptorProvider extends Ordered {
 
     /**
-     * Order of the audit phase — outermost, so it observes the outcome of every inner concern.
+     * Order of the audit phase, the outermost.
      */
     int AUDIT_PRECEDENCE = Ordered.HIGHEST_PRECEDENCE + 1_000;
 
     /**
-     * Order of the metrics phase — inside audit, so timings measure the DAL operation itself
-     * rather than the overhead of outer concerns.
+     * Order of the metrics phase, inside audit.
      */
     int METRICS_PRECEDENCE = AUDIT_PRECEDENCE + 1_000;
 
     /**
-     * Returns the interceptor to apply to the given DAL, or {@code null} if this provider does not
-     * apply to it.
+     * Returns the interceptor to weave around the given DAL, or {@code null} if this provider has
+     * nothing to add to it.
      *
      * @param context the DAL being processed
      * @return the interceptor to apply, or {@code null}

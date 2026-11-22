@@ -8,15 +8,11 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Rewrites a {@link Sort}, replacing every <em>JSON</em> wire name with the underlying <em>Java</em>
- * property name. Each {@link Sort.Order} is translated via
- * {@link JsonPropertyPathResolver#resolveJavaPath}; direction, case-sensitivity and null handling
- * are preserved.
+ * Rewrites a {@link Sort}, replacing every JSON wire name with the Java property name.
  *
- * <p>Property paths are checked strictly: a property the entity does not expose is rejected with a
- * {@link DalInvalidSortException}. Both the JSON name and the Java name of a property are accepted —
- * e.g. {@code cost_price} and {@code costPrice} — so a sort already written with Java names keeps
- * working unchanged.</p>
+ * <p>Direction, case sensitivity, and null handling of each {@link Sort.Order} are preserved. Both the
+ * JSON name and the Java name of a property are accepted. A property the entity does not have is
+ * rejected with a {@link DalInvalidSortException}.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -25,6 +21,11 @@ public class JsonFieldNameSortRewriter {
 
     private final JsonPropertyPathResolver pathResolver;
 
+    /**
+     * Creates the rewriter.
+     *
+     * @param pathResolver the resolver that translates each property path
+     */
     public JsonFieldNameSortRewriter(JsonPropertyPathResolver pathResolver) {
         this.pathResolver = pathResolver;
     }
@@ -36,7 +37,7 @@ public class JsonFieldNameSortRewriter {
      * @param sort       the caller-supplied sort
      * @param entityType the root entity type the property names are resolved against
      * @return an equivalent sort with property names rewritten to Java property names
-     * @throws DalInvalidSortException if an order references a property the entity does not expose
+     * @throws DalInvalidSortException if an order references a property the entity does not have
      */
     public Sort rewrite(Sort sort, Class<?> entityType) {
         List<Sort.Order> orders = new ArrayList<>();

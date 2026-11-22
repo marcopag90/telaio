@@ -7,9 +7,7 @@ import com.paganbit.telaio.core.registry.DalDefinitionEntry;
  * Supplies a {@link DalInterceptorProvider} with the details of the {@link Dal} bean being
  * processed.
  *
- * <p>Create instances with {@link #of(DalDefinitionEntry)}: the canonical constructor is an internal
- * detail, so a component added later is a new record component behind the factory, not a signature change
- * for the SPI.</p>
+ * <p>Create instances with {@link #of(DalDefinitionEntry)}.</p>
  *
  * @param definition the identity of the DAL being processed
  * @author Marco Pagan
@@ -29,8 +27,9 @@ public record DalInterceptionContext(DalDefinitionEntry definition) {
     }
 
     /**
-     * The registration name of the DAL.
+     * Returns the registration name of the DAL.
      *
+     * @return the DAL name
      * @since 3.0.0
      */
     public String dalName() {
@@ -38,8 +37,9 @@ public record DalInterceptionContext(DalDefinitionEntry definition) {
     }
 
     /**
-     * The user-declared class of the {@link Dal} bean (never a proxy class).
+     * Returns the user-declared class of the {@link Dal} bean.
      *
+     * @return the DAL bean class
      * @since 3.0.0
      */
     public Class<? extends Dal<?, ?>> dalBeanClass() {

@@ -8,17 +8,18 @@ import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 
 /**
- * A Spring {@link BeanFactoryPostProcessor} that validates DAL service bean definitions.
- *
- * <p>Ensures that all beans implementing {@link Dal} are annotated with
- * {@link DalService}. This validation happens at the bean factory level, before
- * beans are fully initialized.</p>
+ * Rejects a {@link Dal} bean that lacks the {@link DalService} annotation.
  *
  * @author Marco Pagan
  * @since 1.0.0
  */
 public class DalFactoryPostProcessor implements BeanFactoryPostProcessor {
 
+    /**
+     * {@inheritDoc}
+     *
+     * @throws DalDefinitionException if a {@link Dal} bean lacks the {@link DalService} annotation
+     */
     @Override
     public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) throws BeansException {
         String[] beanNamesForType = beanFactory.getBeanNamesForType(Dal.class);

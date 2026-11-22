@@ -12,10 +12,7 @@ import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.util.ClassUtils;
 
 /**
- * Registers beans annotated with {@link DalService} into the {@link DalManager}.
- *
- * <p>A bean carrying the annotation must implement {@link Dal}; otherwise a
- * {@link DalDefinitionException} is raised.</p>
+ * Registers {@link DalService}-annotated beans into the {@link DalManager}.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -26,6 +23,11 @@ public class DalDefinitionBeanPostProcessor implements BeanPostProcessor {
 
     private final DalManager dalManager;
 
+    /**
+     * Creates the post-processor.
+     *
+     * @param dalManager the manager the definitions are registered into
+     */
     public DalDefinitionBeanPostProcessor(DalManager dalManager) {
         this.dalManager = dalManager;
     }

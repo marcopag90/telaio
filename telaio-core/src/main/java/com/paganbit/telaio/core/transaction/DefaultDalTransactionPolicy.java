@@ -3,8 +3,7 @@ package com.paganbit.telaio.core.transaction;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 /**
- * Default transaction policy using required propagation and standard isolation.
- * Read operations are marked as read-only.
+ * Default policy: required propagation, default isolation, and read-only transactions for reads.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -36,12 +35,22 @@ public class DefaultDalTransactionPolicy implements DalTransactionPolicy {
         return defaultWriteTransactionDefinition();
     }
 
+    /**
+     * Returns the definition of read operations: a read-only transaction.
+     *
+     * @return a new definition
+     */
     protected DefaultTransactionDefinition defaultReadOnlyTransactionDefinition() {
         final var defaultTransactionDefinition = new DefaultTransactionDefinition();
         defaultTransactionDefinition.setReadOnly(true);
         return defaultTransactionDefinition;
     }
 
+    /**
+     * Returns the definition of write operations: a read-write transaction.
+     *
+     * @return a new definition
+     */
     protected DefaultTransactionDefinition defaultWriteTransactionDefinition() {
         final var defaultTransactionDefinition = new DefaultTransactionDefinition();
         defaultTransactionDefinition.setReadOnly(false);

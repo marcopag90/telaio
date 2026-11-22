@@ -18,6 +18,10 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link JsonPropertyPathResolver}: forward and reverse translation of property paths, renames
+ * and naming strategies, nested, collection, and array paths, and the strict reverse resolution rules.
+ */
 class JsonPropertyPathResolverTest {
 
     private final ObjectMapper objectMapper = JsonMapper.builder().build();

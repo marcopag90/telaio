@@ -27,6 +27,11 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for {@link DalInterceptionBeanPostProcessor}: only annotated Dal beans with at least one
+ * interceptor are proxied, class-based and in provider order, and each provider receives the DAL name and
+ * user class.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalInterceptionBeanPostProcessorTest {
 
@@ -43,21 +48,21 @@ class DalInterceptionBeanPostProcessorTest {
     }
 
     @Test
-    void nonDalBean_shouldBeReturnedUnchanged() {
+    void postProcessAfterInitialization_withNonDalBean_returnsItUnchanged() {
         Object bean = new Object();
 
         assertThat(postProcessor.postProcessAfterInitialization(bean, "plainBean")).isSameAs(bean);
     }
 
     @Test
-    void dalWithoutDalService_shouldBeReturnedUnchanged() {
+    void postProcessAfterInitialization_withDalWithoutDalService_returnsItUnchanged() {
         StubDalWithoutService bean = new StubDalWithoutService(trace);
 
         assertThat(postProcessor.postProcessAfterInitialization(bean, "unnamedDal")).isSameAs(bean);
     }
 
     @Test
-    void whenNoProviderContributes_shouldReturnSameInstance() {
+    void postProcessAfterInitialization_whenNoProviderContributes_returnsTheSameInstance() {
         when(interceptorProviders.stream()).thenAnswer(inv -> Stream.of(provider(null, 0)));
         StubDal bean = new StubDal(trace);
 
@@ -65,7 +70,7 @@ class DalInterceptionBeanPostProcessorTest {
     }
 
     @Test
-    void whenProviderContributes_shouldProxyPreservingTargetClass() {
+    void postProcessAfterInitialization_whenAProviderContributes_proxiesPreservingTheTargetClass() {
         when(interceptorProviders.stream())
             .thenAnswer(inv -> Stream.of(provider(tracing("audit"), 0)));
 
@@ -78,7 +83,7 @@ class DalInterceptionBeanPostProcessorTest {
     }
 
     @Test
-    void multipleProviders_shouldApplyInterceptorsInOrder() {
+    void postProcessAfterInitialization_withSeveralProviders_appliesInterceptorsInOrder() {
         // Registered out of order on purpose — the lower order value must end up outermost
         when(interceptorProviders.stream()).thenAnswer(inv -> Stream.of(
             provider(tracing("inner"), 0),
@@ -91,7 +96,7 @@ class DalInterceptionBeanPostProcessorTest {
     }
 
     @Test
-    void provider_shouldReceiveDalNameAndUserClass() {
+    void postProcessAfterInitialization_handsEachProviderTheDalNameAndUserClass() {
         List<DalInterceptionContext> contexts = new ArrayList<>();
         DalInterceptorProvider capturing = new DalInterceptorProvider() {
             @Override
