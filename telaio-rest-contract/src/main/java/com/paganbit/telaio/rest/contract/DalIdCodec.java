@@ -9,16 +9,10 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * Encodes and decodes DAL entity IDs to and from their single-string representation, as used in
- * the {@code {id}} path segment.
+ * Encodes and decodes entity IDs to and from the {@code {id}} path segment.
  *
- * <ul>
- *   <li><strong>Simple</strong> types ({@code Long}, {@code String}, {@code UUID}, temporal
- *       types, …) travel as the raw string, converted through Jackson's
- *       {@code convertValue}.</li>
- *   <li><strong>Complex</strong> types (composite-key POJOs or records) travel as URL-safe,
- *       unpadded Base64 of their JSON serialization.</li>
- * </ul>
+ * <p>An ID of a simple type travels as its string form; any other ID travels as the URL-safe,
+ * unpadded Base64 of its JSON serialization.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -32,7 +26,7 @@ public final class DalIdCodec {
     /**
      * Creates a codec with the default simple-type classification.
      *
-     * @param objectMapper the mapper performing the (de)serialization
+     * @param objectMapper the mapper that serializes and deserializes IDs
      */
     public DalIdCodec(ObjectMapper objectMapper) {
         this(objectMapper, new DefaultSimpleTypePredicate());
@@ -41,8 +35,8 @@ public final class DalIdCodec {
     /**
      * Creates a codec with the given simple-type classification.
      *
-     * @param objectMapper        the mapper performing the (de)serialization
-     * @param simpleTypePredicate the classification deciding raw-vs-Base64 travel
+     * @param objectMapper        the mapper that serializes and deserializes IDs
+     * @param simpleTypePredicate the classification deciding which IDs travel as their string form
      */
     public DalIdCodec(ObjectMapper objectMapper, Predicate<Class<?>> simpleTypePredicate) {
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
@@ -51,12 +45,11 @@ public final class DalIdCodec {
     }
 
     /**
-     * Encodes an ID into its {@code {id}} path-segment representation.
+     * Encodes an ID into its path-segment form.
      *
-     * @param id     the ID value; must not be {@code null}
-     * @param idType the declared ID type driving the simple-vs-complex classification
-     * @return the path-segment representation (raw for simple types, URL-safe unpadded
-     * Base64-encoded JSON for complex types)
+     * @param id     the ID, not {@code null}
+     * @param idType the declared ID type, which decides the encoding
+     * @return the path segment
      * @throws DalIdCodecException if the ID cannot be serialized
      */
     public String encode(Object id, Class<?> idType) {
@@ -78,13 +71,13 @@ public final class DalIdCodec {
     }
 
     /**
-     * Decodes an {@code {id}} path segment into the declared ID type.
+     * Decodes a path segment into an ID of the declared type.
      *
-     * @param rawId  the raw path-segment value; must not be {@code null}
-     * @param idType the declared ID type driving the simple-vs-complex classification
-     * @return the decoded ID instance
-     * @throws DalIdCodecException if the segment is malformed (e.g. invalid Base64) or cannot be
-     *                             deserialized into {@code idType}
+     * @param rawId  the path segment, not {@code null}
+     * @param idType the declared ID type, which decides the decoding
+     * @return the ID
+     * @throws DalIdCodecException if the segment is malformed or cannot be deserialized into
+     *                             {@code idType}
      */
     public Object decode(String rawId, Class<?> idType) {
         Objects.requireNonNull(rawId, "rawId must not be null");
