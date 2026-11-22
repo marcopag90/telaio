@@ -9,10 +9,13 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Unit tests for {@link DalEntityValidationException}: the field errors given at construction are returned as they are.
+ */
 class DalEntityValidationExceptionTest {
 
     @Test
-    void constructor_shouldStoreErrors() {
+    void constructor_keepsTheGivenErrors() {
         // Given
         List<FieldError> errors = new ArrayList<>();
         errors.add(new FieldError("object1", "test1", "Test error message 1"));
@@ -26,7 +29,7 @@ class DalEntityValidationExceptionTest {
     }
 
     @Test
-    void getErrors_shouldReturnStoredErrors() {
+    void getErrors_returnsTheGivenErrors() {
         // Given
         List<FieldError> errors = new ArrayList<>();
         errors.add(new FieldError("object1", "test1", "Test error message 1"));

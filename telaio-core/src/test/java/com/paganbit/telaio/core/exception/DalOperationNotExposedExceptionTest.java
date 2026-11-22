@@ -6,10 +6,14 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalOperationNotExposedException}: DAL, operation, and channel are carried and named in the
+ * message.
+ */
 class DalOperationNotExposedExceptionTest {
 
     @Test
-    void shouldCarryDalOperationAndChannel() {
+    void constructor_carriesDalOperationAndChannel() {
         DalChannel channel = DalChannel.of("rest");
 
         DalOperationNotExposedException exception =

@@ -5,10 +5,13 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+/**
+ * Unit tests for {@link DalRegistryException}: constructors keep message and cause.
+ */
 class DalRegistryExceptionTest {
 
     @Test
-    void constructorWithMessage_shouldSetMessage() {
+    void constructor_withMessage_setsIt() {
         String expectedMessage = "Registry error";
 
         DalRegistryException exception = new DalRegistryException(expectedMessage);
@@ -18,7 +21,7 @@ class DalRegistryExceptionTest {
     }
 
     @Test
-    void constructorWithMessageAndCause_shouldSetMessageAndCause() {
+    void constructor_withMessageAndCause_setsBoth() {
         String expectedMessage = "Registry error";
         Throwable expectedCause = new RuntimeException("Original cause");
 
