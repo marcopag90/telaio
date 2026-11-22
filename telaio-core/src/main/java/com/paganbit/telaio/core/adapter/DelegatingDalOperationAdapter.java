@@ -13,10 +13,8 @@ import java.util.Optional;
 /**
  * Base {@link DalOperationAdapter} backed by a {@link Dal}, exposing the entity directly to the caller.
  *
- * <p>Every operation delegates to the corresponding {@code Dal} method and returns its result as is:
- * the entity, untouched. A {@link #readOne(Object)} that finds nothing raises a
- * {@link DalEntityNotFoundException}, the same failure the {@code Dal} raises on update and delete, so
- * a missing or hidden entity is reported identically on every operation.</p>
+ * <p>Every operation delegates to the corresponding {@code Dal} method and returns its result as is.
+ * A {@link #readOne(Object)} that finds nothing raises a {@link DalEntityNotFoundException}.</p>
  *
  * @param <I> the entity identifier type
  * @author Marco Pagan

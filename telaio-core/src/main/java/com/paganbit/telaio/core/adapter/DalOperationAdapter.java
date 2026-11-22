@@ -14,17 +14,12 @@ import java.util.Optional;
 /**
  * Exposes the CRUD operations of a DAL to a channel.
  *
- * <p>An instance is assembled for each (channel, DAL) pair and invoked by that channel. There is no DTO
- * layer: every result is the entity itself, or its role-filtered JSON projection when a cross-cutting
- * concern woven around the adapter (through {@link DalAdapterInterceptorProvider}) replaces it. That is
- * why results are typed {@code Object}: a channel serializes whatever comes back and never inspects
- * it.</p>
+ * <p>One instance exists per (channel, DAL). Results are typed {@code Object}: each is the entity
+ * itself, or the projection an interceptor woven around the adapter substitutes for it.</p>
  *
- * <p>The operations keep the semantics of the {@link com.paganbit.telaio.core.Dal} contract, visibility
- * included, with one difference: a by-id read of a missing entity is a failure here, not an empty
- * result. Every operation therefore reports a missing or hidden entity the same way. The exceptions
- * named below are unchecked. The interceptors woven around the adapter may raise their own, such as
- * {@link com.paganbit.telaio.core.exception.DalOperationNotExposedException}.</p>
+ * <p>The operations keep the semantics of the {@link com.paganbit.telaio.core.Dal} contract, with one
+ * difference: a by-id read of a missing entity is a failure here, not an empty result. The exceptions
+ * named below are unchecked; interceptors may raise their own.</p>
  *
  * @param <I> the entity identifier type
  * @author Marco Pagan
@@ -43,9 +38,9 @@ public interface DalOperationAdapter<I> {
     Object create(Map<String, Object> input);
 
     /**
-     * Reads a page of visible entities matching the given filter.
+     * Reads a page of entities matching the given filter.
      *
-     * @param filter   the filter to apply, or {@code null} to select every visible entity
+     * @param filter   the filter to apply, or {@code null} to select every entity
      * @param pageable the page to read and the sort to apply
      * @return the matching entities, or their projections; empty when nothing matches
      * @throws DalInvalidSortException if a sort property is not a property of the entity
@@ -58,7 +53,7 @@ public interface DalOperationAdapter<I> {
      *
      * @param id the entity identifier
      * @return the entity, or its projection
-     * @throws DalEntityNotFoundException if no visible entity has that identifier
+     * @throws DalEntityNotFoundException if no entity has that identifier
      */
     @DalOperation(DalOperationType.READ_ONE)
     Object readOne(I id);
@@ -68,9 +63,9 @@ public interface DalOperationAdapter<I> {
      *
      * @param id    the entity identifier
      * @param patch the properties to change, keyed by property name
-     * @return the entity as it is after the update, or its projection; empty if it is no longer visible
+     * @return the entity as it is after the update, or its projection; empty if it cannot be read back
      * afterward
-     * @throws DalEntityNotFoundException   if no visible entity has that identifier
+     * @throws DalEntityNotFoundException   if no entity has that identifier
      * @throws DalEntityValidationException if the resulting entity fails validation
      */
     @DalOperation(DalOperationType.UPDATE)
@@ -80,7 +75,7 @@ public interface DalOperationAdapter<I> {
      * Deletes the entity with the given identifier.
      *
      * @param id the entity identifier
-     * @throws DalEntityNotFoundException if no visible entity has that identifier
+     * @throws DalEntityNotFoundException if no entity has that identifier
      */
     @DalOperation(DalOperationType.DELETE)
     void delete(I id);

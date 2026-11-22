@@ -19,9 +19,8 @@ import java.util.Set;
  * without a {@link DalOperation} annotation passes through unchanged, unless it belongs to
  * {@link DalOperationAdapter}, where a missing annotation is a programming error.</p>
  *
- * <p>The {@link DalOperationAdapterAssembler} places this interceptor outermost in every chain
- * ({@link DalAdapterInterceptorProvider#EXPOSURE_PRECEDENCE}), so a rejected call never reaches audit,
- * security, or the {@link com.paganbit.telaio.core.Dal} itself.</p>
+ * <p>Always the outermost interceptor of a chain
+ * ({@link DalAdapterInterceptorProvider#EXPOSURE_PRECEDENCE}).</p>
  *
  * @author Marco Pagan
  * @since 3.0.0
@@ -37,7 +36,7 @@ public class DalExposureInterceptor implements MethodInterceptor {
      *
      * @param dalName           the registration name of the DAL
      * @param channel           the channel of the adapter chain this interceptor guards
-     * @param exposedOperations the operations the DAL exposes on that channel; the set is copied
+     * @param exposedOperations the operations the DAL exposes on that channel
      */
     public DalExposureInterceptor(String dalName, DalChannel channel, Set<DalOperationType> exposedOperations) {
         this.dalName = dalName;

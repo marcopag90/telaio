@@ -27,11 +27,9 @@ import java.util.Set;
  * {@link DalExposureInterceptor}, parameterized by the operations the definition exposes for that DAL.
  * Inside it run the interceptors supplied by the available {@link DalAdapterInterceptorProvider}s, in
  * {@code Ordered} order with the lowest value outermost. Internal DALs are skipped, as are DALs for
- * which the definition exposes no operation: neither gets a chain on that channel. Two channels never
- * share a chain, so a provider is asked for an interceptor once per channel.</p>
+ * which the definition exposes no operation: neither gets a chain on that channel.</p>
  *
- * <p>Assembly runs once every singleton exists, so definitions and providers contributed by any module
- * are collected regardless of the order in which their auto-configurations were processed.</p>
+ * <p>Assembly runs once every singleton exists.</p>
  *
  * @author Marco Pagan
  * @since 3.0.0
@@ -46,7 +44,7 @@ public class DalOperationAdapterAssembler implements SmartInitializingSingleton 
     private final List<DalAdapterInterceptorProvider> interceptorProviders;
 
     /**
-     * Creates the assembler; the providers are sorted by {@code Ordered} value once, here.
+     * Creates the assembler.
      *
      * @param catalog              the registry of DALs and their definitions
      * @param registry             where the assembled adapters are published
@@ -89,7 +87,7 @@ public class DalOperationAdapterAssembler implements SmartInitializingSingleton 
 
     /**
      * Rejects a misconfigured set of definitions before any chain is registered: two definitions for the
-     * same channel, or a definition claiming the in-process channel, where no chain ever runs.
+     * same channel, or a definition claiming the in-process channel.
      */
     private void validateChannels() {
         Set<DalChannel> seen = new HashSet<>();
