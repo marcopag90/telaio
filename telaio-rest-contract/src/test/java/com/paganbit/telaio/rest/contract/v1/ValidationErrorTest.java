@@ -8,6 +8,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link ValidationError}: the wire shape serializes and deserializes, and the optional members
+ * may be absent.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ValidationErrorTest {
 

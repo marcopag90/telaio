@@ -17,6 +17,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Unit tests for {@link DalIdCodec}: simple and contributed IDs travel as their string form, other IDs as
+ * URL-safe unpadded Base64 of JSON, both round-trip, and a malformed or unserializable segment fails with
+ * DalIdCodecException.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DalIdCodecTest {
 
