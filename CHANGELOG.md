@@ -22,6 +22,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### 🐞 Bug Fixes
 
+- **`DalRegistry.getServiceByName` throws `DalNotFoundException` for an unknown name**, like
+  `getDefinitionByName` already did, instead of letting Spring's `NoSuchBeanDefinitionException` through. The
+  contract is now declared on the interface.
 - **`/dal/v1/{dalName}/{id}` no longer tells an internal DAL from an unknown name.** The `@DalId` resolver looked the
   DAL bean up under the client-supplied path segment, so an internal DAL answered the item routes like an exposed one
   and an unknown name surfaced as a `500`. It now resolves the DAL through its registered definition: unknown and

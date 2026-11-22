@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.beans.factory.BeanNotOfRequiredTypeException;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 
 import java.util.Collection;
@@ -17,6 +18,10 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link InMemoryDalManager}: definitions are registered first-wins and resolved by name, DAL
+ * and adapter beans are resolved through the bean factory, and the manager serves as a read-only catalog.
+ */
 @ExtendWith(MockitoExtension.class)
 class InMemoryDalManagerTest {
 
@@ -31,7 +36,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldRegisterServiceSuccessfully() {
+    void register_storesTheDefinition() {
         // Given
         String dalName = "testDal";
         DalDefinitionEntry definition = mock(DalDefinitionEntry.class);
@@ -51,7 +56,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldNotReplaceExistingDefinition() {
+    void register_withExistingName_keepsTheFirstDefinition() {
         // Given
         String dalName = "testDal";
 
@@ -78,7 +83,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldGetServiceByName() {
+    void getServiceByName_returnsTheBean() {
         // Given
         String dalName = "testDal";
         DalDefinitionEntry definition = mock(DalDefinitionEntry.class);
@@ -97,19 +102,32 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenServiceNotFound() {
+    void getServiceByName_withUnknownName_throwsDalNotFoundException() {
         // Given
         String nonExistentDalName = "nonExistentDal";
         when(beanFactory.getBean(nonExistentDalName, Dal.class))
             .thenThrow(new NoSuchBeanDefinitionException(nonExistentDalName));
 
         // When / Then
-        assertThrows(NoSuchBeanDefinitionException.class, () -> registryManager.getServiceByName(nonExistentDalName));
+        DalNotFoundException ex = assertThrows(
+            DalNotFoundException.class, () -> registryManager.getServiceByName(nonExistentDalName));
+        assertTrue(ex.getMessage().contains(nonExistentDalName));
         verify(beanFactory).getBean(nonExistentDalName, Dal.class);
     }
 
     @Test
-    void shouldGetDefinitionByName() {
+    void getServiceByName_withBeanThatIsNotADal_throwsDalNotFoundException() {
+        // Given
+        String beanName = "notADal";
+        when(beanFactory.getBean(beanName, Dal.class))
+            .thenThrow(new BeanNotOfRequiredTypeException(beanName, Dal.class, String.class));
+
+        // When / Then
+        assertThrows(DalNotFoundException.class, () -> registryManager.getServiceByName(beanName));
+    }
+
+    @Test
+    void getDefinitionByName_returnsTheDefinition() {
         // Given
         String dalName = "testDal";
         DalDefinitionEntry definition = mock(DalDefinitionEntry.class);
@@ -125,7 +143,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenDefinitionNotFound() {
+    void getDefinitionByName_withUnknownName_throwsDalNotFoundException() {
         // Given
         String nonExistentDalName = "nonExistentDal";
 
@@ -134,7 +152,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldReturnAllDefinitions() {
+    void getAllDefinitions_returnsEveryDefinition() {
         // Given
         DalDefinitionEntry definition1 = mock(DalDefinitionEntry.class);
         when(definition1.name()).thenReturn("dal1");
@@ -154,7 +172,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldReturnEmptyCollectionWhenNoDefinitions() {
+    void getAllDefinitions_withNoRegistration_returnsEmpty() {
         // When
         Collection<DalDefinitionEntry> all = registryManager.getAllDefinitions();
 
@@ -171,7 +189,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldGetAdapterUsingDirectBeanLookup() {
+    void getAdapter_withUniqueBean_returnsIt() {
         // Given
         TestAdapterImpl adapter = new TestAdapterImpl();
         when(beanFactory.getBean(TestAdapterImpl.class)).thenReturn(adapter);
@@ -185,7 +203,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldGetAdapterUsingTypeLookup() {
+    void getAdapter_withSeveralBeansOfTheType_returnsTheExactClassMatch() {
         // Given
         TestAdapterImpl adapter = new TestAdapterImpl();
 
@@ -208,7 +226,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenAdapterNotFound() {
+    void getAdapter_withNoMatchingBean_throwsIllegalStateException() {
         // Given
         // Mock the direct lookup to fail
         when(beanFactory.getBean(TestAdapterImpl.class))
@@ -231,7 +249,7 @@ class InMemoryDalManagerTest {
     }
 
     @Test
-    void shouldBeUsableAsAReadOnlyCatalog() {
+    void asDalCatalog_resolvesDefinitions() {
         String dalName = "testDal";
         DalDefinitionEntry definition = mock(DalDefinitionEntry.class);
         when(definition.name()).thenReturn(dalName);
