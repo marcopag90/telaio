@@ -3,15 +3,11 @@ package com.paganbit.telaio.core.registry;
 import com.paganbit.telaio.core.Dal;
 
 /**
- * Identifies a registered DAL service.
- *
- * <p>The entry carries the DAL's identity only: which DAL it is and whether it is available on any
- * channel at all. Which operations it exposes on a given channel is declared to that channel's
- * {@link com.paganbit.telaio.core.channel.DalChannelDefinition}, not here.</p>
+ * Identifies a registered DAL.
  *
  * @param name     the unique registration name of the DAL
- * @param dalClass the concrete {@link Dal} implementation class
- * @param internal whether the DAL is for internal use only and must not be exposed on any channel
+ * @param dalClass the user-declared class of the {@link Dal} bean
+ * @param internal whether the DAL is exposed on no channel
  * @author Marco Pagan
  * @since 1.0.0
  */
@@ -22,10 +18,10 @@ public record DalDefinitionEntry(
 ) {
 
     /**
-     * Creates an exposed (non-internal) definition.
+     * Creates a non-internal definition.
      *
      * @param name     the unique registration name of the DAL
-     * @param dalClass the concrete {@link Dal} implementation class
+     * @param dalClass the user-declared class of the {@link Dal} bean
      */
     public DalDefinitionEntry(String name, Class<? extends Dal<?, ?>> dalClass) {
         this(name, dalClass, false);

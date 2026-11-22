@@ -1,9 +1,11 @@
 package com.paganbit.telaio.core.registry;
 
+import com.paganbit.telaio.core.exception.DalNotFoundException;
+
 import java.util.Collection;
 
 /**
- * Registry interface used to resolve DAL definitions dynamically by name.
+ * Resolves DAL definitions by name.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -11,17 +13,18 @@ import java.util.Collection;
 public interface DalDefinitionRegistry {
 
     /**
-     * Retrieves a DAL definition by its registered name.
+     * Returns the definition registered under the given name.
      *
-     * @param name the DAL name defined in the application context
-     * @return the associated DalRegistryDefinition
+     * @param name the registration name of the DAL
+     * @return the definition
+     * @throws DalNotFoundException if no definition is registered under that name
      */
     DalDefinitionEntry getDefinitionByName(String name);
 
     /**
-     * Returns all registered DAL definitions.
+     * Returns every registered definition.
      *
-     * @return an unmodifiable collection of all registered definitions
+     * @return an unmodifiable collection of the definitions; empty when none is registered
      */
     Collection<DalDefinitionEntry> getAllDefinitions();
 }

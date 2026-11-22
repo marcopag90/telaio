@@ -13,10 +13,14 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Unit tests for {@link DalDefinitionEntry}: the components are kept, the two-argument constructor creates a
+ * non-internal entry, and equality and the string form cover every component.
+ */
 class DalDefinitionEntryTest {
 
     @Test
-    void constructor_shouldInitializeAllFields() {
+    void constructor_keepsAllComponents() {
         DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class, true);
 
         assertEquals("testDal", definition.name());
@@ -25,14 +29,14 @@ class DalDefinitionEntryTest {
     }
 
     @Test
-    void convenienceConstructor_shouldDefaultToExposed() {
+    void constructor_withoutInternalFlag_isNotInternal() {
         DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class);
 
         assertFalse(definition.internal());
     }
 
     @Test
-    void equals_shouldReturnTrue_whenObjectsAreEqual() {
+    void equals_withSameComponents_isTrue() {
         DalDefinitionEntry definition1 = new DalDefinitionEntry("testDal", TestEntity.class);
         DalDefinitionEntry definition2 = new DalDefinitionEntry("testDal", TestEntity.class);
 
@@ -41,7 +45,7 @@ class DalDefinitionEntryTest {
     }
 
     @Test
-    void equals_shouldReturnFalse_whenObjectsAreDifferent() {
+    void equals_withDifferentComponents_isFalse() {
         DalDefinitionEntry definition1 = new DalDefinitionEntry("testDal1", TestEntity.class);
         DalDefinitionEntry definition2 = new DalDefinitionEntry("testDal2", TestEntity.class);
 
@@ -49,7 +53,7 @@ class DalDefinitionEntryTest {
     }
 
     @Test
-    void toString_shouldContainAllFieldValues() {
+    void toString_namesEveryComponent() {
         DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class);
 
         String toString = definition.toString();
