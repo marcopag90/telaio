@@ -4,12 +4,7 @@ import com.paganbit.telaio.core.adapter.DalOperationType;
 import com.paganbit.telaio.core.channel.DalChannel;
 
 /**
- * Raised when a call reaches a DAL operation that is not exposed on the channel it arrived through.
- *
- * <p>It is a <em>structural</em> rejection, distinct from an authorization denial: the operation is not
- * published on that channel at all, rather than being forbidden to a particular principal. Core raises it
- * from the exposure interceptor of every adapter chain; each channel module translates it into its own
- * failure vocabulary.</p>
+ * Thrown when a call reaches a DAL operation that is not exposed on the channel it arrived through.
  *
  * @author Marco Pagan
  * @since 3.0.0
@@ -21,6 +16,8 @@ public class DalOperationNotExposedException extends RuntimeException {
     private final DalChannel channel;
 
     /**
+     * Creates the exception.
+     *
      * @param dalName   the registration name of the DAL
      * @param operation the operation that was attempted
      * @param channel   the channel the call arrived through
@@ -33,21 +30,27 @@ public class DalOperationNotExposedException extends RuntimeException {
     }
 
     /**
-     * The registration name of the DAL.
+     * Returns the registration name of the DAL.
+     *
+     * @return the DAL name
      */
     public String dalName() {
         return dalName;
     }
 
     /**
-     * The operation that was attempted.
+     * Returns the operation that was attempted.
+     *
+     * @return the operation
      */
     public DalOperationType operation() {
         return operation;
     }
 
     /**
-     * The channel the call arrived through.
+     * Returns the channel the call arrived through.
+     *
+     * @return the channel
      */
     public DalChannel channel() {
         return channel;
