@@ -6,12 +6,12 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * Identifies an invocation channel: the kind of caller a DAL operation reaches the DAL through.
+ * Identifies a DAL invocation channel.
  *
- * <p>A channel is an open value type keyed by an id, not an enumeration: core knows only
+ * <p>A channel is an open value type keyed by an id. Core knows only
  * {@link #IN_PROCESS}, the label for direct {@link com.paganbit.telaio.core.Dal} calls where no adapter
- * chain runs, and every channel module declares its own id. A third-party channel plugs in by declaring
- * a new id and a {@link DalChannelDefinition}, without touching core.</p>
+ * chain runs; every channel module declares its own id. A third-party channel plugs in by declaring a
+ * new id and a {@link DalChannelDefinition}.</p>
  *
  * <p>Two channels are equal when their ids are equal. Ids are case-sensitive and must not be blank;
  * declare them once, as a public constant, in the module that owns the channel.</p>
@@ -25,8 +25,7 @@ public final class DalChannel implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * The channel of direct, in-process calls to a {@link com.paganbit.telaio.core.Dal} bean: no
-     * operation adapter, no exposure rule.
+     * The channel of direct, in-process calls to a {@link com.paganbit.telaio.core.Dal} bean.
      */
     public static final DalChannel IN_PROCESS = new DalChannel("in-process");
 
