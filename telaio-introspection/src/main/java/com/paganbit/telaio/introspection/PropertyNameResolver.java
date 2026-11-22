@@ -10,8 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Resolves the name of a property based on a method reference.
- * This utility is used to replace hardcoded string-based field names with refactor-safe alternatives.
+ * Resolves property names and paths from method references.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -19,11 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PropertyNameResolver {
 
     /**
-     * Memoizes resolved property names keyed by the synthetic lambda class produced at each
-     * method-reference call site. A given lambda class always resolves to the same property
-     * name, so the cache is correct, and its size is bounded by the number of distinct
-     * {@code propertyName(...)} call sites in the code (a compile-time constant) rather than by
-     * the number of invocations.
+     * Resolved names, keyed by the lambda class of each method-reference call site.
      */
     private static final Map<Class<?>, String> CACHE = new ConcurrentHashMap<>();
 
@@ -31,17 +26,15 @@ public final class PropertyNameResolver {
     }
 
     /**
-     * Resolves the property name from a method reference.
-     * <p>
-     * The result is memoized per lambda class (the synthetic class generated for the
-     * method-reference call site): the first call performs the reflective lambda resolution,
-     * later calls for the same call site return the cached name in O(1).
-     * </p>
+     * Resolves the property name of a method reference such as {@code User::getEmail}, stripping a
+     * {@code get} or {@code is} prefix.
      *
-     * @param ref the method reference to resolve
-     * @param <T> the input type
-     * @param <R> the return type
-     * @return the name of the property
+     * @param ref the method reference
+     * @param <T> the type that declares the property
+     * @param <R> the property type
+     * @return the property name
+     * @throws IllegalArgumentException if the serialized form of {@code ref} is not a method reference
+     * @throws IllegalStateException    if {@code ref} has no serialized form
      */
     public static <T, R> String propertyName(PropertyRef<T, R> ref) {
         return CACHE.computeIfAbsent(ref.getClass(), c -> resolve(ref));
@@ -70,11 +63,11 @@ public final class PropertyNameResolver {
     }
 
     /**
-     * Builds a nested property path by combining dot-separated segments.
+     * Joins property names into a dot-separated path.
      *
-     * @param first  the first property
-     * @param nested additional nested properties
-     * @return the full property path
+     * @param first  the first property name
+     * @param nested the nested property names, in order
+     * @return the path
      */
     public static String propertyPath(String first, String... nested) {
         StringBuilder builder = new StringBuilder(first);
@@ -85,7 +78,9 @@ public final class PropertyNameResolver {
     }
 
     /**
-     * Utility builder to construct a property path from chained method references.
+     * Builds a dot-separated property path from chained method references.
+     *
+     * @param <T> the type the next method reference applies to
      */
     public static class PropertyPathBuilder<T> {
 
@@ -99,15 +94,34 @@ public final class PropertyNameResolver {
             segments.addAll(existing);
         }
 
+        /**
+         * Starts a path with the given property.
+         *
+         * @param ref the method reference of the first property
+         * @param <T> the type that declares it
+         * @return a builder positioned on that property's type
+         */
         public static <T> PropertyPathBuilder<T> of(PropertyRef<T, ?> ref) {
             return new PropertyPathBuilder<>(ref);
         }
 
+        /**
+         * Appends a nested property.
+         *
+         * @param ref the method reference of the nested property
+         * @param <R> the type that declares it
+         * @return a builder positioned on that property's type
+         */
         public <R> PropertyPathBuilder<R> then(PropertyRef<R, ?> ref) {
             segments.add(propertyName(ref));
             return new PropertyPathBuilder<>(segments);
         }
 
+        /**
+         * Returns the path built so far.
+         *
+         * @return the dot-separated path
+         */
         public String build() {
             return String.join(".", segments);
         }
