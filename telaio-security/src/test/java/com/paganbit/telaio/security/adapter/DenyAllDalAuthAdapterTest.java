@@ -9,6 +9,9 @@ import org.springframework.security.core.Authentication;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+/**
+ * Unit tests for {@link DenyAllDalAuthAdapter}: every operation is denied.
+ */
 @ExtendWith(MockitoExtension.class)
 class DenyAllDalAuthAdapterTest {
 
@@ -23,27 +26,27 @@ class DenyAllDalAuthAdapterTest {
     }
 
     @Test
-    void shouldDenyCreate() {
+    void authorizeCreate_isFalse() {
         assertFalse(adapter.authorizeCreate(mockAuthentication));
     }
 
     @Test
-    void shouldDenyRead() {
+    void authorizeRead_isFalse() {
         assertFalse(adapter.authorizeRead(mockAuthentication));
     }
 
     @Test
-    void shouldDenyReadOne() {
+    void authorizeReadOne_isFalse() {
         assertFalse(adapter.authorizeReadOne(mockAuthentication, 1L));
     }
 
     @Test
-    void shouldDenyUpdate() {
+    void authorizeUpdate_isFalse() {
         assertFalse(adapter.authorizeUpdate(mockAuthentication, 1L));
     }
 
     @Test
-    void shouldDenyDelete() {
+    void authorizeDelete_isFalse() {
         assertFalse(adapter.authorizeDelete(mockAuthentication, 1L));
     }
 }

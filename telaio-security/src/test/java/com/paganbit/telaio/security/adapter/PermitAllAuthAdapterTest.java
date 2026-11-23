@@ -9,6 +9,9 @@ import org.springframework.security.core.Authentication;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests for {@link PermitAllDalAuthAdapter}: every operation is allowed.
+ */
 @ExtendWith(MockitoExtension.class)
 class PermitAllAuthAdapterTest {
 
@@ -23,27 +26,27 @@ class PermitAllAuthAdapterTest {
     }
 
     @Test
-    void shouldPermitCreate() {
+    void authorizeCreate_isTrue() {
         assertTrue(adapter.authorizeCreate(mockAuthentication));
     }
 
     @Test
-    void shouldPermitRead() {
+    void authorizeRead_isTrue() {
         assertTrue(adapter.authorizeRead(mockAuthentication));
     }
 
     @Test
-    void shouldPermitReadOne() {
+    void authorizeReadOne_isTrue() {
         assertTrue(adapter.authorizeReadOne(mockAuthentication, 1L));
     }
 
     @Test
-    void shouldPermitUpdate() {
+    void authorizeUpdate_isTrue() {
         assertTrue(adapter.authorizeUpdate(mockAuthentication, 1L));
     }
 
     @Test
-    void shouldPermitDelete() {
+    void authorizeDelete_isTrue() {
         assertTrue(adapter.authorizeDelete(mockAuthentication, 1L));
     }
 }

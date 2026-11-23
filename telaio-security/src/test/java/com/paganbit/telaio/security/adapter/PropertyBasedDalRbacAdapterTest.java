@@ -66,7 +66,7 @@ class PropertyBasedDalRbacAdapterTest {
     // ------------------------------------------------------------------------
 
     @Test
-    void shouldFilterCreateInputBasedOnDefaultRoles() {
+    void filterInput_forCreate_usesTheBaseWritableMap() {
         // USER can write name, email, address
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
 
@@ -81,7 +81,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterUpdateInputBasedOnDefaultRoles() {
+    void filterInput_forUpdate_usesTheBaseWritableMap() {
         // ADMIN can write everything
         doReturn(List.of(UserAuthority.ADMIN)).when(mockAuthentication).getAuthorities();
 
@@ -96,7 +96,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldUseCustomCreateWritableFields() {
+    void filterInput_forCreate_usesTheOverriddenCreateMap() {
         // In custom adapter, ADMIN create only name & email
         doReturn(List.of(UserAuthority.ADMIN)).when(mockAuthentication).getAuthorities();
 
@@ -108,7 +108,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldUseCustomUpdateWritableFields() {
+    void filterInput_forUpdate_usesTheOverriddenUpdateMap() {
         // In custom adapter, ADMIN update only role
         doReturn(List.of(UserAuthority.ADMIN)).when(mockAuthentication).getAuthorities();
 
@@ -119,7 +119,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldNotFilterInputForReadOperations() {
+    void filterInput_forRead_returnsTheInputUnchanged() {
         // Input filtering only applies to writes; read ops pass the payload through unchanged.
         var result = defaultAdapter.filterInput(DalOperationType.READ, testInput, mockAuthentication);
         assertSame(testInput, result);
@@ -130,7 +130,7 @@ class PropertyBasedDalRbacAdapterTest {
     // ------------------------------------------------------------------------
 
     @Test
-    void shouldFilterCreateOutputForUserRole() {
+    void filterOutput_forCreate_keepsTheUserRoleFields() {
         // USER can read id, name, email, address.street, address.city
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
 
@@ -140,7 +140,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterReadOutputForUserRole() {
+    void filterOutput_forRead_keepsTheUserRoleFields() {
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
 
         JsonNode result = (JsonNode) defaultAdapter.filterOutput(DalOperationType.READ, user, mockAuthentication);
@@ -149,7 +149,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterReadOneOutputForUserRole() {
+    void filterOutput_forReadOne_keepsTheUserRoleFields() {
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
 
         JsonNode result = (JsonNode) defaultAdapter.filterOutput(DalOperationType.READ_ONE, user, mockAuthentication);
@@ -161,7 +161,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterUpdateOutputForUserRole() {
+    void filterOutput_forUpdate_keepsTheUserRoleFields() {
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
 
         JsonNode result = (JsonNode) defaultAdapter.filterOutput(DalOperationType.UPDATE, user, mockAuthentication);
@@ -173,7 +173,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterOutputForAdminRole() {
+    void filterOutput_forAdminRole_keepsTheAdminFields() {
         doReturn(List.of(UserAuthority.ADMIN)).when(mockAuthentication).getAuthorities();
 
         JsonNode result = (JsonNode) defaultAdapter.filterOutput(DalOperationType.READ, user, mockAuthentication);
@@ -189,7 +189,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldReturnNullWhenDtoIsNull() {
+    void filterOutput_withNullEntity_returnsNull() {
         assertNull(defaultAdapter.filterOutput(DalOperationType.READ, null, mockAuthentication));
     }
 
@@ -210,7 +210,7 @@ class PropertyBasedDalRbacAdapterTest {
     // ------------------------------------------------------------------------
 
     @Test
-    void shouldFilterImmutableRecordOutput() {
+    void filterOutput_withRecord_prunesIt() {
         RecordAdapter adapter = new RecordAdapter();
         adapter.setObjectMapper(objectMapper);
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
@@ -224,7 +224,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterInheritedFields() {
+    void filterOutput_prunesInheritedFields() {
         InheritanceAdapter adapter = new InheritanceAdapter();
         adapter.setObjectMapper(objectMapper);
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
@@ -240,7 +240,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterNestedCollectionOutput() {
+    void filterOutput_prunesNestedCollections() {
         CollectionAdapter adapter = new CollectionAdapter();
         adapter.setObjectMapper(objectMapper);
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
@@ -262,7 +262,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldHonorJsonPropertyRenameOnInput() {
+    void filterInput_honorsJsonPropertyRenames() {
         // Writable map authored with the Java name "name"; the entity renames it to "full_name" via
         // @JsonProperty, so the client sends "full_name". Input translation (deserialization view) must
         // match it and drop the non-writable "secret".
@@ -282,7 +282,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldHonorJsonPropertyRenameOnOutput() {
+    void filterOutput_honorsJsonPropertyRenames() {
         RenameAdapter adapter = new RenameAdapter();
         adapter.setObjectMapper(objectMapper);
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
@@ -295,7 +295,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldKeepReadOnlyPropertyVisibleInRole() {
+    void filterOutput_keepsAGrantedReadOnlyProperty() {
         // Regression: a read-only property the role is allowed to read must survive output filtering.
         // Rebinding the pruned tree to an entity would drop it, because Jackson ignores
         // @JsonProperty(access = READ_ONLY) on deserialization.
@@ -316,7 +316,7 @@ class PropertyBasedDalRbacAdapterTest {
     // ------------------------------------------------------------------------
 
     @Test
-    void shouldCombineFieldsFromMultipleRoles() {
+    void resolveEffectiveFields_unionsTheRoles() {
         doReturn(Arrays.asList(UserAuthority.USER, UserAuthority.MANAGER)).when(mockAuthentication).getAuthorities();
 
         Set<String> result = defaultAdapter.getReadableFieldsFor(mockAuthentication);
@@ -332,19 +332,19 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldReturnEmptySetWhenAuthIsNull() {
+    void resolveEffectiveFields_withNullAuthentication_isEmpty() {
         Set<String> result = defaultAdapter.resolveEffectiveFields(null, defaultAdapter.readableFieldsByRole());
         assertTrue(result.isEmpty());
     }
 
     @Test
-    void shouldReturnEmptySetWhenFieldMapIsNull() {
+    void resolveEffectiveFields_withNullMap_isEmpty() {
         Set<String> result = defaultAdapter.resolveEffectiveFields(mockAuthentication, null);
         assertTrue(result.isEmpty());
     }
 
     @Test
-    void shouldResolveFieldMapsOnlyOnceAcrossMultipleRequests() {
+    void fieldMaps_areReadOnce() {
         doReturn(List.of(UserAuthority.ADMIN)).when(mockAuthentication).getAuthorities();
         CountingAdapter adapter = new CountingAdapter();
         adapter.setObjectMapper(objectMapper);
@@ -365,7 +365,7 @@ class PropertyBasedDalRbacAdapterTest {
     // ------------------------------------------------------------------------
 
     @Test
-    void shouldReturnEmptyMapForEmptyCreateInput() {
+    void filterInput_withEmptyPayload_returnsEmpty() {
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
 
         var result = defaultAdapter.filterInput(DalOperationType.CREATE, Map.of(), mockAuthentication);
@@ -374,14 +374,14 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldNotFilterInputForReadOneAndDeleteOperations() {
+    void filterInput_forReadOneAndDelete_returnsTheInputUnchanged() {
         // Input filtering applies to writes only; READ_ONE and DELETE pass the payload through untouched.
         assertSame(testInput, defaultAdapter.filterInput(DalOperationType.READ_ONE, testInput, mockAuthentication));
         assertSame(testInput, defaultAdapter.filterInput(DalOperationType.DELETE, testInput, mockAuthentication));
     }
 
     @Test
-    void shouldFilterNestedCollectionInput() {
+    void filterInput_prunesNestedCollections() {
         // 'members' is allowed only via its descendant 'members.name' (no bare 'members'), so each element
         // map is recursed into and its non-writable 'salary' is dropped.
         CollectionWriteAdapter adapter = new CollectionWriteAdapter();
@@ -413,7 +413,7 @@ class PropertyBasedDalRbacAdapterTest {
     // ------------------------------------------------------------------------
 
     @Test
-    void shouldReturnEmptyProjectionWhenRoleHasNoReadableFields() {
+    void filterOutput_withNoReadableField_returnsAnEmptyProjection() {
         // MANAGER has no entry in the record adapter's readable map → every property is pruned.
         RecordAdapter adapter = new RecordAdapter();
         adapter.setObjectMapper(objectMapper);
@@ -426,7 +426,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldFilterOutputWithDefaultObjectMapperWhenNoneInjected() {
+    void filterOutput_withoutInjectedMapper_usesTheDefaultOne() {
         // No setObjectMapper(): the adapter must still work standalone using its default JsonMapper.
         RecordAdapter adapter = new RecordAdapter();
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
@@ -440,7 +440,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
-    void shouldApplyPerOperationReadableMaps() {
+    void filterOutput_usesThePerOperationReadableMaps() {
         PerOperationReadableAdapter adapter = new PerOperationReadableAdapter();
         adapter.setObjectMapper(objectMapper);
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
@@ -770,7 +770,7 @@ class PropertyBasedDalRbacAdapterTest {
     // ------------------------------------------------------------------------
 
     @Test
-    void shouldThrowWhenExposedTypeCannotBeResolved() {
+    void constructor_withUnresolvableEntityType_throwsIllegalStateException() {
         // A raw subclass carries no resolvable type argument; the type is resolved in the constructor.
         assertThrows(IllegalStateException.class, RawAdapter::new);
     }

@@ -58,7 +58,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void create_whenDenied_shouldThrowAccessDenied() throws Throwable {
+    void create_whenDenied_throwsAccessDenied() throws Throwable {
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of("a", 1)});
         when(authAdapter.authorizeCreate(any())).thenReturn(false);
@@ -68,7 +68,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void create_whenAllowed_shouldFilterInputAndOutput() throws Throwable {
+    void create_whenAllowed_filtersInputAndOutput() throws Throwable {
         Map<String, Object> input = Map.of("a", 1);
         Map<String, Object> filteredInput = Map.of("a", 1, "filtered", true);
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("create", Map.class));
@@ -85,7 +85,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenAllowed_shouldFilterEachOutput() throws Throwable {
+    void read_whenAllowed_filtersEachOutput() throws Throwable {
         Page<Object> page = new PageImpl<>(List.of("a", "b"));
         when(invocation.getMethod()).thenReturn(
             DalOperationAdapter.class.getMethod("read",
@@ -105,7 +105,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_withoutFilter_shouldNotConsultTheAdapterForFilterFields() throws Throwable {
+    void read_withoutFilter_doesNotConsultTheAdapterForFilterFields() throws Throwable {
         when(invocation.getMethod()).thenReturn(readMethod());
         when(invocation.getArguments()).thenReturn(new Object[]{null, null});
         when(authAdapter.authorizeRead(any())).thenReturn(true);
@@ -117,7 +117,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenFilterReferencesHiddenField_shouldRejectBeforeProceeding() throws Throwable {
+    void read_whenFilterReferencesHiddenField_rejectsBeforeProceeding() throws Throwable {
         // The security property: the adapter denies the field, so the read never runs — otherwise the
         // narrowed page would leak the hidden value (bisection through `cost_price > 100`).
         FilterNode filter = comparison("cost_price");
@@ -137,7 +137,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenEveryFilterFieldIsReadable_shouldCheckEachFieldAndProceed() throws Throwable {
+    void read_whenEveryFilterFieldIsReadable_checksEachFieldAndProceeds() throws Throwable {
         FilterNode filter = new InfixOperationNode(comparison("name"), infix, comparison("price"));
         Page<Object> page = new PageImpl<>(List.of("a"));
         when(invocation.getMethod()).thenReturn(readMethod());
@@ -159,7 +159,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_withUnsortedPageable_shouldNotConsultTheAdapterForSortProperties() throws Throwable {
+    void read_withUnsortedPageable_doesNotConsultTheAdapterForSortProperties() throws Throwable {
         // An unsorted pageable carries no order to check.
         when(invocation.getMethod()).thenReturn(readMethod());
         when(invocation.getArguments()).thenReturn(new Object[]{null, PageRequest.of(0, 10)});
@@ -172,7 +172,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_withoutPageable_shouldSkipTheSortCheckAndProceed() throws Throwable {
+    void read_withoutPageable_skipsTheSortCheckAndProceeds() throws Throwable {
         // In-process callers may invoke the adapter without a pageable: the null guard must hold.
         when(invocation.getMethod()).thenReturn(readMethod());
         when(invocation.getArguments()).thenReturn(new Object[]{null, null});
@@ -186,7 +186,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenSortReferencesHiddenProperty_shouldRejectBeforeProceeding() throws Throwable {
+    void read_whenSortReferencesHiddenProperty_rejectsBeforeProceeding() throws Throwable {
         // The security property: sorting on a hidden field leaks the relative order of its values
         // (`sort=cost_price,desc&size=1` names the product with the highest margin), so the read never runs.
         Pageable pageable = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "cost_price"));
@@ -206,7 +206,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenEverySortPropertyIsReadable_shouldCheckEachOrderAndProceed() throws Throwable {
+    void read_whenEverySortPropertyIsReadable_checksEachOrderAndProceeds() throws Throwable {
         Pageable pageable = PageRequest.of(0, 10, Sort.by("name").and(Sort.by(Sort.Direction.DESC, "price")));
         Page<Object> page = new PageImpl<>(List.of("a"));
         when(invocation.getMethod()).thenReturn(readMethod());
@@ -249,7 +249,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenFilterFieldIsUnknownToTheEntity_shouldFallThroughToTheRead() throws Throwable {
+    void read_whenFilterFieldIsUnknownToTheEntity_fallsThroughToTheRead() throws Throwable {
         // A rejected field that does not exist on the entity is not a denied attempt: the read's own
         // strict validation rejects it downstream, so audit records VALIDATION instead of DENIED.
         DalSecurityInterceptor distinguishing = new DalSecurityInterceptor(
@@ -268,7 +268,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenSortKeyIsUnknownToTheEntity_shouldFallThroughToTheRead() throws Throwable {
+    void read_whenSortKeyIsUnknownToTheEntity_fallsThroughToTheRead() throws Throwable {
         DalSecurityInterceptor distinguishing = new DalSecurityInterceptor(
             "testDal", authAdapter, rbacAdapter, new DefaultDalAccessDeniedMessageResolver(),
             path -> !"nope".equals(path));
@@ -285,7 +285,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenFilterMixesUnknownAndHiddenFields_shouldReportTheHiddenOne() throws Throwable {
+    void read_whenFilterMixesUnknownAndHiddenFields_reportsTheHiddenOne() throws Throwable {
         // The unknown field falls through, but the hidden one still blocks the read.
         DalSecurityInterceptor distinguishing = new DalSecurityInterceptor(
             "testDal", authAdapter, rbacAdapter, new DefaultDalAccessDeniedMessageResolver(),
@@ -302,7 +302,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenSortMixesUnknownAndHiddenKeys_shouldReportTheHiddenOne() throws Throwable {
+    void read_whenSortMixesUnknownAndHiddenKeys_reportsTheHiddenOne() throws Throwable {
         DalSecurityInterceptor distinguishing = new DalSecurityInterceptor(
             "testDal", authAdapter, rbacAdapter, new DefaultDalAccessDeniedMessageResolver(),
             path -> !"nope".equals(path));
@@ -318,7 +318,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenEveryFieldIsReadable_shouldNotConsultTheExistencePredicate() throws Throwable {
+    void read_whenEveryFieldIsReadable_doesNotConsultTheExistencePredicate() throws Throwable {
         // The existence check runs only on a rejection: the common path pays nothing for it.
         DalSecurityInterceptor distinguishing = new DalSecurityInterceptor(
             "testDal", authAdapter, rbacAdapter, new DefaultDalAccessDeniedMessageResolver(),
@@ -339,7 +339,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenDenied_shouldNotInspectTheSort() throws Throwable {
+    void read_whenDenied_doesNotInspectTheSort() throws Throwable {
         Pageable pageable = PageRequest.of(0, 10, Sort.by("cost_price"));
         when(invocation.getMethod()).thenReturn(readMethod());
         when(invocation.getArguments()).thenReturn(new Object[]{null, pageable});
@@ -352,7 +352,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void read_whenDenied_shouldNotInspectTheFilter() throws Throwable {
+    void read_whenDenied_doesNotInspectTheFilter() throws Throwable {
         FilterNode filter = comparison("cost_price");
         when(invocation.getMethod()).thenReturn(readMethod());
         when(invocation.getArguments()).thenReturn(new Object[]{filter, null});
@@ -365,7 +365,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void readOne_whenDenied_shouldThrowAccessDenied() throws Throwable {
+    void readOne_whenDenied_throwsAccessDenied() throws Throwable {
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("readOne", Object.class));
         when(invocation.getArguments()).thenReturn(new Object[]{1L});
         when(authAdapter.authorizeReadOne(any(), eq(1L))).thenReturn(false);
@@ -376,7 +376,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void readOne_whenAllowed_shouldFilterOutput() throws Throwable {
+    void readOne_whenAllowed_filtersOutput() throws Throwable {
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("readOne", Object.class));
         when(invocation.getArguments()).thenReturn(new Object[]{1L});
         when(authAdapter.authorizeReadOne(any(), eq(1L))).thenReturn(true);
@@ -389,7 +389,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void update_whenDenied_shouldThrowAccessDenied() throws Throwable {
+    void update_whenDenied_throwsAccessDenied() throws Throwable {
         when(invocation.getMethod()).thenReturn(
             DalOperationAdapter.class.getMethod("update", Object.class, Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{1L, Map.of("a", 1)});
@@ -401,7 +401,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void update_whenAllowed_shouldFilterInputAndOutput() throws Throwable {
+    void update_whenAllowed_filtersInputAndOutput() throws Throwable {
         Map<String, Object> patch = Map.of("a", 1);
         Map<String, Object> filteredPatch = Map.of("a", 1, "filtered", true);
         Object[] arguments = {1L, patch};
@@ -425,7 +425,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void update_whenEntityMissing_shouldReturnEmptyOptional() throws Throwable {
+    void update_whenEntityMissing_returnsEmptyOptional() throws Throwable {
         Map<String, Object> patch = Map.of("a", 1);
         when(invocation.getMethod()).thenReturn(
             DalOperationAdapter.class.getMethod("update", Object.class, Map.class));
@@ -441,7 +441,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void delete_whenAllowed_shouldProceed() throws Throwable {
+    void delete_whenAllowed_proceeds() throws Throwable {
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("delete", Object.class));
         when(invocation.getArguments()).thenReturn(new Object[]{1L});
         when(authAdapter.authorizeDelete(any(), eq(1L))).thenReturn(true);
@@ -453,7 +453,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void objectMethod_shouldPassThroughWithoutSecurityChecks() throws Throwable {
+    void objectMethod_passesThroughWithoutSecurityChecks() throws Throwable {
         // Object.toString() has no @DalOperation — interceptor must delegate immediately
         when(invocation.getMethod()).thenReturn(Object.class.getMethod("toString"));
         when(invocation.proceed()).thenReturn(null);
@@ -466,7 +466,7 @@ class DalSecurityInterceptorTest {
     }
 
     @Test
-    void dalAdapterMethodWithoutAnnotation_shouldThrowIllegalStateException() throws Throwable {
+    void dalAdapterMethodWithoutAnnotation_throwsIllegalStateException() throws Throwable {
         // A method declared on a DalOperationAdapter sub-interface but missing @DalOperation
         // must fail explicitly — not silently bypass security
         when(invocation.getMethod()).thenReturn(UnannotatedAdapter.class.getMethod("unannotated"));

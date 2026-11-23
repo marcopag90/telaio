@@ -13,6 +13,10 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link NoopDalRbacAdapter}: payloads and results pass through unchanged, and any property can
+ * be filtered on.
+ */
 @ExtendWith(MockitoExtension.class)
 class NoopDalRbacAdapterTest {
 
@@ -33,41 +37,41 @@ class NoopDalRbacAdapterTest {
     }
 
     @Test
-    void shouldNotFilterCreateInput() {
+    void filterInput_forCreate_returnsTheInputUnchanged() {
         Map<String, Object> result = adapter.filterInput(DalOperationType.CREATE, testInput, mockAuthentication);
         assertSame(testInput, result);
         assertEquals(testInput, result);
     }
 
     @Test
-    void shouldNotFilterUpdateInput() {
+    void filterInput_forUpdate_returnsTheInputUnchanged() {
         Map<String, Object> result = adapter.filterInput(DalOperationType.UPDATE, testInput, mockAuthentication);
         assertSame(testInput, result);
         assertEquals(testInput, result);
     }
 
     @Test
-    void shouldNotFilterCreateOutput() {
+    void filterOutput_forCreate_returnsTheEntityUnchanged() {
         assertSame(testDto, adapter.filterOutput(DalOperationType.CREATE, testDto, mockAuthentication));
     }
 
     @Test
-    void shouldNotFilterReadOutput() {
+    void filterOutput_forRead_returnsTheEntityUnchanged() {
         assertSame(testDto, adapter.filterOutput(DalOperationType.READ, testDto, mockAuthentication));
     }
 
     @Test
-    void shouldNotFilterReadOneOutput() {
+    void filterOutput_forReadOne_returnsTheEntityUnchanged() {
         assertSame(testDto, adapter.filterOutput(DalOperationType.READ_ONE, testDto, mockAuthentication));
     }
 
     @Test
-    void shouldNotFilterUpdateOutput() {
+    void filterOutput_forUpdate_returnsTheEntityUnchanged() {
         assertSame(testDto, adapter.filterOutput(DalOperationType.UPDATE, testDto, mockAuthentication));
     }
 
     @Test
-    void shouldAllowFilteringOnAnyField() {
+    void canFilterOn_isTrueForAnyProperty() {
         assertTrue(adapter.canFilterOn("name", mockAuthentication));
         assertTrue(adapter.canFilterOn("nested.secret", mockAuthentication));
     }

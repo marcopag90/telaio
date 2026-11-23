@@ -298,7 +298,7 @@ class JsonViewDalRbacAdapterTest {
     }
 
     @Test
-    void shouldThrowWhenExposedTypeCannotBeResolved() {
+    void constructor_withUnresolvableEntityType_throwsIllegalStateException() {
         // A raw subclass carries no resolvable type argument; the type is resolved in the constructor.
         assertThrows(IllegalStateException.class, RawJsonViewAdapter::new);
     }

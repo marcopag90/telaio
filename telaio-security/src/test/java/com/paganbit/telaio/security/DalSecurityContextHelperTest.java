@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Unit tests for {@link DalSecurityContextHelper}: the authentication and the request attributes of the current
+ * thread, or null when absent.
+ */
 @ExtendWith(SpringExtension.class)
 class DalSecurityContextHelperTest {
 
@@ -24,7 +28,7 @@ class DalSecurityContextHelperTest {
     }
 
     @Test
-    void getCurrentAuthentication_shouldReturnAuthentication_whenPresentInContext() {
+    void getCurrentAuthentication_withAuthenticationInContext_returnsIt() {
         Authentication expectedAuth = new TestingAuthenticationToken("user", "pass", "ROLE_USER");
         SecurityContextHolder.getContext().setAuthentication(expectedAuth);
 
@@ -32,12 +36,12 @@ class DalSecurityContextHelperTest {
     }
 
     @Test
-    void getCurrentAuthentication_shouldReturnNull_whenNoAuthenticationPresent() {
+    void getCurrentAuthentication_withoutAuthentication_returnsNull() {
         assertNull(DalSecurityContextHelper.getCurrentAuthentication());
     }
 
     @Test
-    void getCurrentRequestAttributes_shouldReturnAttributes_whenPresentInContext() {
+    void getCurrentRequestAttributes_withRequestBound_returnsThem() {
         RequestAttributes mockAttributes = mock(RequestAttributes.class);
         RequestContextHolder.setRequestAttributes(mockAttributes);
 
@@ -45,7 +49,7 @@ class DalSecurityContextHelperTest {
     }
 
     @Test
-    void getCurrentRequestAttributes_shouldReturnNull_whenNoRequestAttributesPresent() {
+    void getCurrentRequestAttributes_withoutRequest_returnsNull() {
         assertNull(DalSecurityContextHelper.getCurrentRequestAttributes());
     }
 }
