@@ -15,7 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio Security
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-security.
  *
  * @author Marco Pagan
  * @since 1.0.0

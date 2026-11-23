@@ -27,23 +27,19 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * Applies a DAL's authorization and RBAC policy to its operation adapter.
+ * Applies the authorization and RBAC policy of a DAL to its operation adapter.
  *
- * <p>Each operation is identified via its {@link DalOperation} annotation and goes through, in order:</p>
+ * <p>Each operation is identified by its {@link DalOperation} annotation and goes through, in order:</p>
  * <ol>
- *   <li>authorization, via the {@link DalAuthAdapter};</li>
- *   <li>for reads with a filter, a {@link DalRbacAdapter#canFilterOn} check on every referenced field —
- *       a field the principal may not read rejects the request with a
- *       {@link DalFilterFieldNotReadableException} (on the wire the same client fault as an unknown
- *       field; for audit a denied attempt);</li>
- *   <li>for reads with a sort, the same {@link DalRbacAdapter#canFilterOn} check on every
- *       {@link Sort.Order} property — a sort key the principal may not read rejects the request with a
- *       {@link DalSortFieldNotReadableException} (on the wire the same client fault as an unknown sort
- *       property; for audit a denied attempt);</li>
- *   <li>input/output filtering, via the {@link DalRbacAdapter}.</li>
+ *   <li>authorization by the {@link DalAuthAdapter}, denied with a {@link DalAccessDeniedException};</li>
+ *   <li>for a read, a {@link DalRbacAdapter#canFilterOn} check on every property the filter references,
+ *       denied with a {@link DalFilterFieldNotReadableException}, and on every {@link Sort.Order}
+ *       property, denied with a {@link DalSortFieldNotReadableException};</li>
+ *   <li>input and output filtering by the {@link DalRbacAdapter}.</li>
  * </ol>
  *
- * <p>Methods without a {@link DalOperation} annotation are passed through unchanged. The
+ * <p>A denied property that does not exist on the entity is not reported here; the read rejects it
+ * as a validation failure. A method without {@link DalOperation} passes through unchanged. The
  * {@link Authentication} is read from the current Spring Security context.</p>
  *
  * @author Marco Pagan
@@ -58,6 +54,15 @@ public class DalSecurityInterceptor implements MethodInterceptor {
     private final DalAccessDeniedMessageResolver messageResolver;
     private final Predicate<String> entityFieldExists;
 
+    /**
+     * Creates the interceptor of one DAL.
+     *
+     * @param dalName           the registration name of the DAL
+     * @param authAdapter       the adapter authorizing each operation
+     * @param rbacAdapter       the adapter filtering payloads, results, filters, and sorts
+     * @param messageResolver   the resolver of the denial messages
+     * @param entityFieldExists tells whether a property path exists on the entity
+     */
     public DalSecurityInterceptor(
         String dalName,
         DalAuthAdapter authAdapter,
@@ -79,7 +84,7 @@ public class DalSecurityInterceptor implements MethodInterceptor {
             if (DalOperationAdapter.class.isAssignableFrom(invocation.getMethod().getDeclaringClass())) {
                 throw new IllegalStateException(
                     "Method '" + invocation.getMethod().getName() + "' on DalOperationAdapter " +
-                        "is missing @DalOperation — add the annotation so the security interceptor can apply");
+                        "is missing @DalOperation: add the annotation so the security interceptor can apply");
             }
             return invocation.proceed();
         }
@@ -127,10 +132,8 @@ public class DalSecurityInterceptor implements MethodInterceptor {
     }
 
     /**
-     * Rejects a read filter that references a field the principal may not read — checked after the
-     * operation-level authorization (a denied read stays a {@code 403}) and before the read runs, so no
-     * query is ever executed on a hidden property. A rejected field that does not exist on the entity
-     * falls through instead: the read's own strict validation rejects it as a plain client fault.
+     * Rejects a filter that references a property the principal may not read and that exists on the
+     * entity.
      */
     private void requireReadableFilterFields(@Nullable FilterNode filter, Authentication auth) {
         if (filter == null) {
@@ -144,12 +147,8 @@ public class DalSecurityInterceptor implements MethodInterceptor {
     }
 
     /**
-     * Rejects a sort that references a property the principal may not read — the rule is identical to
-     * the filter-field check ({@link DalRbacAdapter#canFilterOn}): a sort on a hidden property leaks the
-     * relative order of its values. Checked after the operation-level authorization (a denied read
-     * stays a {@code 403}) and before the read runs, so no query is ever ordered by a hidden property.
-     * A rejected key that does not exist on the entity falls through instead: the read's own strict
-     * validation rejects it as a plain client fault.
+     * Rejects a sort that references a property the principal may not read and that exists on the
+     * entity.
      */
     private void requireReadableSortProperties(@Nullable Pageable pageable, Authentication auth) {
         if (pageable == null) {

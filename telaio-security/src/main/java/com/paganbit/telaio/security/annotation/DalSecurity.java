@@ -8,9 +8,7 @@ import com.paganbit.telaio.security.adapter.NoopDalRbacAdapter;
 import java.lang.annotation.*;
 
 /**
- * Declares the authorization and RBAC adapters of a DAL service.
- *
- * <p>Applied alongside {@code @DalService}. When omitted, the module defaults apply.</p>
+ * Declares the authorization and RBAC adapters of a DAL.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -21,13 +19,16 @@ import java.lang.annotation.*;
 public @interface DalSecurity {
 
     /**
-     * The authorization adapter class to be used with this DAL.
+     * Returns the class of the authorization adapter bean.
+     *
+     * @return the adapter class
      */
     Class<? extends DalAuthAdapter> authAdapterClass() default DenyAllDalAuthAdapter.class;
 
     /**
-     * Optional RBAC adapter class for filtering input and output data.
-     * If not defined, no filtering will be applied.
+     * Returns the class of the RBAC adapter bean.
+     *
+     * @return the adapter class
      */
     Class<? extends DalRbacAdapter> rbacAdapterClass() default NoopDalRbacAdapter.class;
 }

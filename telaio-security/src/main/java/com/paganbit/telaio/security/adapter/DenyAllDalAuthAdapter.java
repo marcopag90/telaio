@@ -3,7 +3,7 @@ package com.paganbit.telaio.security.adapter;
 import org.springframework.security.core.Authentication;
 
 /**
- * Default secure implementation of {@link DalAuthAdapter} that denies all operations.
+ * {@link DalAuthAdapter} that denies every operation.
  *
  * @param <I> the entity identifier type
  * @author Marco Pagan

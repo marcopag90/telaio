@@ -7,10 +7,7 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
 /**
- * Utility class for reading thread-bound Spring Security and web request context state.
- * <p>
- * This helper exposes null-safe accessors to the current {@link Authentication} and
- * {@link RequestAttributes} associated with the executing thread.
+ * Null-safe accessors to the thread-bound Spring Security and web request context.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -22,21 +19,18 @@ public final class DalSecurityContextHelper {
     }
 
     /**
-     * Returns the current Spring Security {@link Authentication} from the active
-     * {@link org.springframework.security.core.context.SecurityContext}.
+     * Returns the current {@link Authentication}.
      *
-     * @return the current authentication, or {@code null} when no authentication is present
-     * for the current thread
+     * @return the authentication, or {@code null} when the current thread has none
      */
     public static @Nullable Authentication getCurrentAuthentication() {
         return SecurityContextHolder.getContext().getAuthentication();
     }
 
     /**
-     * Returns the current {@link RequestAttributes} bound to the executing thread.
+     * Returns the current {@link RequestAttributes}.
      *
-     * @return the current request attributes, or {@code null} when no web request context
-     * is bound (for example, in non-web/background execution)
+     * @return the request attributes, or {@code null} when no web request is bound to the current thread
      */
     public static @Nullable RequestAttributes getCurrentRequestAttributes() {
         return RequestContextHolder.getRequestAttributes();

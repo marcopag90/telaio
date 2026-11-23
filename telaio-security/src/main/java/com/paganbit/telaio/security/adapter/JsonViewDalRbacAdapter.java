@@ -21,42 +21,30 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * RBAC adapter that delegates field-level filtering to Jackson {@link JsonView}.
+ * {@link DalRbacAdapter} that delegates field-level filtering to Jackson {@link JsonView}.
  *
- * <p>An alternative to {@link PropertyBasedDalRbacAdapter} for applications whose roles form a
- * <strong>hierarchy</strong> (totally ordered via view-class inheritance, e.g.
- * {@code AdminView extends UserView}). The developer annotates the exposed entity's properties with
- * {@code @JsonView(SomeView.class)} (on the field, or per accessor to differentiate read/write) and
- * implements {@link #resolveView(DalOperationType, Authentication)} to pick the view for the current
- * principal and operation. Output is filtered by serializing through the view; input is filtered by
- * dropping payload keys whose property is not visible in the view, preserving the sparseness required
- * by partial (PATCH) updates; a read filter may reference only properties visible in the read view
- * ({@link #canFilterOn}).</p>
+ * <p>The entity's properties carry {@code @JsonView}, on the field or per accessor, and a subclass
+ * implements {@link #resolveView} to pick the view of the current principal and operation. Output is
+ * serialized through the view; input keys whose property is not in the view are dropped; a filter or
+ * sort may reference only properties in the read view.</p>
  *
- * <p><strong>Secure by default:</strong> the adapter disables {@link MapperFeature#DEFAULT_VIEW_INCLUSION}
- * on its own mapper, so a property with <em>no</em> {@code @JsonView} is excluded from every view (it
- * must be explicitly annotated to be exposed/writable). {@link #resolveView} may return {@code null} to
- * deny all fields.</p>
+ * <p>A property with no {@code @JsonView} is in no view: {@link MapperFeature#DEFAULT_VIEW_INCLUSION}
+ * is disabled on the adapter's mapper.</p>
  *
- * <p><strong>Limitations</strong> (by design — choose {@link PropertyBasedDalRbacAdapter} otherwise):
- * a single view is applied per request, so non-hierarchical authority unions cannot be expressed;
- * create-versus-update write differences require returning different views per operation from
- * {@link #resolveView}; the authorization policy lives on the entity (the view annotations).</p>
- *
- * @param <T> the exposed entity type
+ * @param <T> the entity type
  * @author Marco Pagan
  * @since 1.0.0
  */
 public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
 
     /**
-     * Sentinel view that no property is ever tagged with — yields an empty result (deny all).
+     * View no property carries; selects nothing.
      */
     private interface NoAccessView {
     }
 
     /**
-     * Shared empty result for properties carrying no {@code @JsonView} (visible in no view).
+     * Shared empty result for a property carrying no {@code @JsonView}.
      */
     private static final Class<?>[] NO_VIEWS = new Class<?>[0];
 
@@ -65,13 +53,18 @@ public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
     private final Map<Class<?>, Map<String, PropertyInfo>> deserializationProperties = new ConcurrentHashMap<>();
 
     /**
-     * Serialization-view properties per bean class, keyed by JSON name and by Java internal name (a filter
-     * may use either spelling).
+     * Serialization-view properties per bean class, keyed by JSON name and by Java name.
      */
     private final Map<Class<?>, Map<String, PropertyInfo>> serializationProperties = new ConcurrentHashMap<>();
 
     private ObjectMapper viewMapper = secureViewMapper(JsonMapper.builder().build());
 
+    /**
+     * Sets the mapper the views are applied with; its configuration is used with default view
+     * inclusion disabled.
+     *
+     * @param objectMapper the application mapper
+     */
     @Autowired
     public void setObjectMapper(ObjectMapper objectMapper) {
         this.viewMapper = secureViewMapper(objectMapper);
@@ -94,19 +87,16 @@ public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
     }
 
     /**
-     * Resolves the {@link JsonView} class to apply for the given operation and principal.
-     *
-     * <p>With a hierarchical view model, return the principal's most-privileged view (its inheritance
-     * chain includes the less-privileged views). Return {@code null} to deny all fields.</p>
+     * Returns the view to apply for the given operation and principal.
      *
      * @param operation      the operation being performed
-     * @param authentication the current authentication context
-     * @return the view class, or {@code null} to expose/accept no field
+     * @param authentication the current authentication
+     * @return the view class, or {@code null} to expose and accept no property
      */
     protected abstract @Nullable Class<?> resolveView(DalOperationType operation, Authentication authentication);
 
     // ------------------------------------------------------------------------
-    // Input filtering (writes)
+    // Input filtering
     // ------------------------------------------------------------------------
 
     @Override
@@ -149,7 +139,7 @@ public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
     }
 
     // ------------------------------------------------------------------------
-    // Output filtering (responses)
+    // Output filtering
     // ------------------------------------------------------------------------
 
     @Override
@@ -163,7 +153,7 @@ public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
         try {
             // Serialize through the view to drop out-of-view fields, then parse the result back into a
             // tree. Returning the tree (rather than re-binding it to an entity) preserves read-only
-            // properties — e.g., @JsonProperty(access = READ_ONLY) — that Jackson would otherwise ignore
+            // properties, such as @JsonProperty(access = READ_ONLY), that Jackson would otherwise ignore
             // on deserialization, even when they are visible in the active view.
             String json = viewMapper.writerWithView(effectiveView).writeValueAsString(entity);
             return viewMapper.readTree(json);
@@ -173,21 +163,18 @@ public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
     }
 
     // ------------------------------------------------------------------------
-    // Filter-field check (reads)
+    // Filter-field check
     // ------------------------------------------------------------------------
 
     /**
      * {@inheritDoc}
      *
-     * <p>Every segment of the path is resolved against the serialization view of the bean it applies to
-     * (JSON wire names and Java property names are both accepted) and must carry the active read view;
-     * a property with no {@code @JsonView} is denied, like on output. The keys of a {@code Map} property
-     * are not declared properties and pass unchecked, but when the map's values are beans the segments
-     * after the key are checked against the value bean — Jackson applies the view to map values too.
-     * Checking stops — and the rest of the path is accepted — once it enters an {@code Object}/
-     * {@code JsonNode} property or a map of such values, or reaches a {@code $id}/{@code $ref}/{@code $db}
-     * reference accessor. A segment applied to a scalar, or an unknown one, is denied; so is every field
-     * when {@link #resolveView} returns {@code null}.</p>
+     * <p>Every segment is resolved against the serialization view of its bean, under its JSON or Java
+     * name, and must carry the read view; a property with no {@code @JsonView} is denied. The keys of a
+     * map pass unchecked, but the segments after a key are checked against the value bean. Checking
+     * stops at an {@code Object} or {@code JsonNode} property, at a map of such values, or at a reference
+     * accessor. A segment on a scalar or an unknown segment is denied, and so is every property when
+     * {@link #resolveView} returns {@code null}.</p>
      */
     @Override
     public boolean canFilterOn(String fieldPath, Authentication auth) {
@@ -197,11 +184,9 @@ public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
     }
 
     /**
-     * Whether every declared property along {@code segments} carries {@code view}. Same walking rules as
-     * core's strict filter rewrite ({@code JsonPropertyPathResolver.resolveJavaPath}) — including the
-     * reference-accessor check preceding the scalar check — plus the view check on every declared
-     * property, and a descent into the value bean of a {@code Map} (the rewrite has nothing to check
-     * there; the view does).
+     * Returns whether every declared property along {@code segments} carries {@code view}, with the
+     * walking rules of {@code JsonPropertyPathResolver.resolveJavaPath} plus a descent into the value
+     * bean of a map.
      */
     private boolean isPathInView(List<String> segments, JavaType type, Class<?> view) {
         if (segments.isEmpty()) {
@@ -301,9 +286,8 @@ public abstract class JsonViewDalRbacAdapter<T> implements DalRbacAdapter<T> {
     }
 
     /**
-     * The views a property is tagged with, resolved by Jackson for the operation the property was
-     * introspected for — getter-first for serialization, setter-first for deserialization — so that a
-     * property annotated per accessor is classified exactly as Jackson will serialize or bind it.
+     * Returns the views a property carries, as Jackson resolves them for the view the property was
+     * introspected for.
      */
     private static Class<?>[] viewsOf(BeanPropertyDefinition property) {
         Class<?>[] views = property.findViews();

@@ -14,15 +14,12 @@ import org.springframework.core.annotation.AnnotationUtils;
 import java.util.function.Predicate;
 
 /**
- * Contributes the authorization and RBAC interceptor for each DAL.
+ * Contributes the {@link DalSecurityInterceptor} of each DAL, at
+ * {@link DalAdapterInterceptorProvider#SECURITY_PRECEDENCE}.
  *
- * <p>The adapters are taken from the DAL's {@link DalSecurity} when present; otherwise
- * {@link PermitAllDalAuthAdapter} and {@link NoopDalRbacAdapter} apply, so a DAL declared without
- * {@code @DalSecurity} is open to any authenticated principal. Note that a bare {@code @DalSecurity()}
- * still defaults its {@code authAdapterClass} to {@link DenyAllDalAuthAdapter}: opting in to the
- * annotation is secure-by-default, while omitting it altogether leaves the DAL open.
- * Ordered as {@link DalAdapterInterceptorProvider#SECURITY_PRECEDENCE}. The policy is the same on every
- * channel: authorization answers <em>who</em> may call, never <em>from where</em>.</p>
+ * <p>The adapters are those the DAL's {@link DalSecurity} names. Without the annotation,
+ * {@link PermitAllDalAuthAdapter} and {@link NoopDalRbacAdapter} apply; with a bare annotation, its
+ * defaults apply, {@link DenyAllDalAuthAdapter} among them.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -34,10 +31,11 @@ public class DalSecurityInterceptorProvider implements DalAdapterInterceptorProv
     private final DalAdapterRegistry adapterRegistry;
 
     /**
-     * @param messageResolver the resolver of the (server-side only) denial messages
-     * @param pathResolver    the resolver telling whether a filter or sort path exists on the entity
-     * @param adapterRegistry the registry resolving the {@link DalAuthAdapter} and {@link DalRbacAdapter}
-     *                        beans named by {@link DalSecurity}
+     * Creates the provider.
+     *
+     * @param messageResolver the resolver of the denial messages
+     * @param pathResolver    the resolver that tells whether a property path exists on an entity
+     * @param adapterRegistry the registry resolving the adapter beans named by {@link DalSecurity}
      */
     public DalSecurityInterceptorProvider(
         DalAccessDeniedMessageResolver messageResolver,

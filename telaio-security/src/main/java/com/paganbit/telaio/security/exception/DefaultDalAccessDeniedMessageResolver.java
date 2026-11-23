@@ -1,16 +1,8 @@
 package com.paganbit.telaio.security.exception;
 
 /**
- * Default {@link DalAccessDeniedMessageResolver} implementation.
- * <p>
- * Produces straightforward English access-denied messages that include the DAL
- * name and, where applicable, the target entity identifier.
- * </p>
- * <p>
- * This implementation is intended as a sensible baseline and can be replaced
- * when custom wording, localization, or structured error payload support is
- * required.
- * </p>
+ * Default {@link DalAccessDeniedMessageResolver}: English messages naming the DAL and, where
+ * applicable, the entity identifier.
  *
  * @author Marco Pagan
  * @since 1.0.0

@@ -1,12 +1,7 @@
 package com.paganbit.telaio.security.exception;
 
 /**
- * Strategy for resolving operation-specific access denied messages.
- * <p>
- * Implementations generate user-facing (or API-facing) denial messages for DAL
- * authorization failures, allowing consistent wording and localization per
- * operation type.
- * </p>
+ * Supplies the message of an access denial, per operation.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -14,45 +9,45 @@ package com.paganbit.telaio.security.exception;
 public interface DalAccessDeniedMessageResolver {
 
     /**
-     * Resolves the denial message for a create operation.
+     * Returns the denial message of a create operation.
      *
-     * @param dalName the logical DAL/resource name
-     * @return the access denied message for create
+     * @param dalName the DAL name
+     * @return the message
      */
     String forCreate(String dalName);
 
     /**
-     * Resolves the denial message for a read/list operation.
+     * Returns the denial message of a read operation.
      *
-     * @param dalName the logical DAL/resource name
-     * @return the access denied message for read/list
+     * @param dalName the DAL name
+     * @return the message
      */
     String forRead(String dalName);
 
     /**
-     * Resolves the denial message for a read-one operation.
+     * Returns the denial message of a read-one operation.
      *
-     * @param dalName the logical DAL/resource name
-     * @param id      the identifier of the target resource
-     * @return the access denied message for read-one
+     * @param dalName the DAL name
+     * @param id      the identifier of the target entity
+     * @return the message
      */
     String forReadOne(String dalName, Object id);
 
     /**
-     * Resolves the denial message for an update operation.
+     * Returns the denial message of an update operation.
      *
-     * @param dalName the logical DAL/resource name
-     * @param id      the identifier of the target resource
-     * @return the access denied message for update
+     * @param dalName the DAL name
+     * @param id      the identifier of the target entity
+     * @return the message
      */
     String forUpdate(String dalName, Object id);
 
     /**
-     * Resolves the denial message for a delete operation.
+     * Returns the denial message of a delete operation.
      *
-     * @param dalName the logical DAL/resource name
-     * @param id      the identifier of the target resource
-     * @return the access denied message for delete
+     * @param dalName the DAL name
+     * @param id      the identifier of the target entity
+     * @return the message
      */
     String forDelete(String dalName, Object id);
 }
