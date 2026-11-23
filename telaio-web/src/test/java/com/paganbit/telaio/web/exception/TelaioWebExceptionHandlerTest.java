@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Drives every handler of {@link TelaioWebExceptionHandler} and {@link TelaioAccessDeniedExceptionHandler}
  * through the real {@link DalRestApiV1Controller}, with the REST adapter of the {@code company} DAL mocked
  * to raise each exception: the advices are scoped to that controller, so a throwing test controller would
- * never reach them. The access-denied advice comes from the imported web auto-configuration (Spring
+ * never reach them. The access-denied advice comes from the imported web autoconfiguration (Spring
  * Security is on the test classpath). The last test proves the scoping on a foreign controller.
  */
 @ContextConfiguration(classes = {

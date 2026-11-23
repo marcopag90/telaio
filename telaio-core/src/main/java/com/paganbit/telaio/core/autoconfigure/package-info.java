@@ -1,5 +1,5 @@
 /**
- * Spring Boot auto-configuration of telaio-core.
+ * Spring Boot autoconfiguration of telaio-core.
  *
  * @since 1.0.0
  */
