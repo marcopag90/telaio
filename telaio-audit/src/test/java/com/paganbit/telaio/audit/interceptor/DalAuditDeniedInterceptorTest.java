@@ -27,6 +27,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalAuditDeniedInterceptor}: only denied attempts are recorded, and failures are
+ * rethrown.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalAuditDeniedInterceptorTest {
 
@@ -51,7 +55,7 @@ class DalAuditDeniedInterceptorTest {
     }
 
     @Test
-    void deniedAttempt_shouldBeStoredAndRethrown() throws Throwable {
+    void deniedAttempt_isStoredAndRethrown() throws Throwable {
         AccessDeniedException failure = new AccessDeniedException("forbidden");
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of("name", "Widget")});
@@ -75,7 +79,7 @@ class DalAuditDeniedInterceptorTest {
     }
 
     @Test
-    void nonDeniedFailure_shouldBeRethrownWithoutStoring() throws Throwable {
+    void nonDeniedFailure_isRethrownWithoutStoring() throws Throwable {
         // The DAL-level interceptor already records errors that reach the DAL
         RuntimeException failure = new RuntimeException("boom");
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("create", Map.class));
@@ -89,7 +93,7 @@ class DalAuditDeniedInterceptorTest {
     }
 
     @Test
-    void successfulOperation_shouldNotBeStored() throws Throwable {
+    void successfulOperation_isNotStored() throws Throwable {
         // The DAL-level interceptor already records successful operations
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of()});
@@ -102,7 +106,7 @@ class DalAuditDeniedInterceptorTest {
     }
 
     @Test
-    void operationOutsideAuditedSet_shouldPassThrough() throws Throwable {
+    void operationOutsideAuditedSet_passesThrough() throws Throwable {
         interceptor = new DalAuditDeniedInterceptor(
             "testDal", EnumSet.of(DalOperationType.CREATE), store, principalResolver, outcomeClassifier,
             null, Clock.fixed(NOW, ZoneOffset.UTC));
@@ -116,7 +120,7 @@ class DalAuditDeniedInterceptorTest {
     }
 
     @Test
-    void storeFailure_shouldNotMaskTheDeniedException() throws Throwable {
+    void storeFailure_doesNotMaskTheDeniedException() throws Throwable {
         AccessDeniedException failure = new AccessDeniedException("forbidden");
         when(invocation.getMethod()).thenReturn(DalOperationAdapter.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of()});

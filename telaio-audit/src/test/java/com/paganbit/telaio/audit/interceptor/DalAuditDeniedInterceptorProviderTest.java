@@ -22,6 +22,9 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalAuditDeniedInterceptorProvider}: the DALs intercepted and the order.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalAuditDeniedInterceptorProviderTest {
 
@@ -45,18 +48,18 @@ class DalAuditDeniedInterceptorProviderTest {
     }
 
     @Test
-    void dalWithoutDalAudit_shouldNotBeIntercepted() {
+    void dalWithoutDalAudit_isNotIntercepted() {
         assertThat(provider.getInterceptor(context(NotAudited.class))).isNull();
     }
 
     @Test
-    void dalWithDalAudit_shouldBeIntercepted() {
+    void dalWithDalAudit_isIntercepted() {
         assertThat(provider.getInterceptor(context(Audited.class)))
             .isInstanceOf(DalAuditDeniedInterceptor.class);
     }
 
     @Test
-    void order_shouldPlaceAuditOutsideSecurity() {
+    void order_placesAuditOutsideSecurity() {
         assertThat(provider.getOrder()).isEqualTo(DalAdapterInterceptorProvider.AUDIT_PRECEDENCE);
         assertThat(provider.getOrder()).isLessThan(DalAdapterInterceptorProvider.SECURITY_PRECEDENCE);
     }

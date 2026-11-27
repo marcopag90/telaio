@@ -18,6 +18,10 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+/**
+ * Unit tests for {@link LoggingDalAuditEventStore}: the level and category of each event, and the fallback
+ * line of a failing formatter.
+ */
 class LoggingDalAuditEventStoreTest {
 
     private static final String CATEGORY = "test.telaio.audit.category";
@@ -42,7 +46,7 @@ class LoggingDalAuditEventStoreTest {
     }
 
     @Test
-    void successfulEvent_shouldLogAtInfoUnderTheConfiguredCategory() {
+    void successfulEvent_isLoggedAtInfoUnderTheCategory() {
         store.store(event(DalAuditOutcome.SUCCESS, null, null));
 
         assertThat(appender.list).singleElement().satisfies(logged -> {
@@ -53,7 +57,7 @@ class LoggingDalAuditEventStoreTest {
     }
 
     @Test
-    void deniedEvent_shouldLogAtWarn() {
+    void deniedEvent_isLoggedAtWarn() {
         store.store(event(DalAuditOutcome.DENIED, "java.lang.SecurityException", "forbidden"));
 
         assertThat(appender.list).singleElement()
@@ -61,7 +65,7 @@ class LoggingDalAuditEventStoreTest {
     }
 
     @Test
-    void errorEvent_shouldLogAtWarn() {
+    void errorEvent_isLoggedAtWarn() {
         store.store(event(DalAuditOutcome.ERROR, "java.lang.RuntimeException", "boom"));
 
         assertThat(appender.list).singleElement()
@@ -69,13 +73,13 @@ class LoggingDalAuditEventStoreTest {
     }
 
     @Test
-    void store_shouldNotThrow() {
+    void store_doesNotThrow() {
         assertThatCode(() -> store.store(event(DalAuditOutcome.SUCCESS, null, null)))
             .doesNotThrowAnyException();
     }
 
     @Test
-    void throwingFormatter_shouldNotPropagate_andLogFallbackAtWarn() {
+    void throwingFormatter_doesNotPropagate_andLogsTheFallbackAtWarn() {
         LoggingDalAuditEventStore throwingStore = new LoggingDalAuditEventStore(
             e -> {
                 throw new RuntimeException("boom");

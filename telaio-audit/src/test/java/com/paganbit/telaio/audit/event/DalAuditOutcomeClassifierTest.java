@@ -10,6 +10,10 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link SecurityDalAuditOutcomeClassifier} and {@link DefaultDalAuditOutcomeClassifier}:
+ * the outcome of each failure kind.
+ */
 class DalAuditOutcomeClassifierTest {
 
     private final SecurityDalAuditOutcomeClassifier securityClassifier =
@@ -18,13 +22,13 @@ class DalAuditOutcomeClassifierTest {
         new DefaultDalAuditOutcomeClassifier();
 
     @Test
-    void accessDenied_shouldBeClassifiedAsDenied() {
+    void accessDenied_isDenied() {
         assertThat(securityClassifier.classify(new AccessDeniedException("forbidden")))
             .isEqualTo(DalAuditOutcome.DENIED);
     }
 
     @Test
-    void accessDeniedSubclass_shouldBeClassifiedAsDenied() {
+    void accessDeniedSubclass_isDenied() {
         // Telaio's DalAccessDeniedException extends AccessDeniedException just like this stub
         AccessDeniedException subclass = new AccessDeniedException("forbidden") {
         };
@@ -33,13 +37,13 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void otherFailures_shouldBeClassifiedAsError() {
+    void otherFailure_isError() {
         assertThat(securityClassifier.classify(new RuntimeException("boom")))
             .isEqualTo(DalAuditOutcome.ERROR);
     }
 
     @Test
-    void defaultClassifier_withoutSecurityConcept_shouldClassifyAccessDeniedAsError() {
+    void defaultClassifier_classifiesAccessDeniedAsError() {
         assertThat(defaultClassifier.classify(new AccessDeniedException("forbidden")))
             .isEqualTo(DalAuditOutcome.ERROR);
         assertThat(defaultClassifier.classify(new RuntimeException("boom")))
@@ -47,7 +51,7 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void validationFailure_shouldBeClassifiedAsValidation_byBothClassifiers() {
+    void validationFailure_isValidation_forBothClassifiers() {
         DalEntityValidationException failure = new DalEntityValidationException(List.of(
             new FieldError("product", "name", "", false, null, null, "must not be blank")));
 
@@ -56,7 +60,7 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void invalidFilter_shouldBeClassifiedAsValidation_byBothClassifiers() {
+    void invalidFilter_isValidation_forBothClassifiers() {
         DalInvalidFilterException failure = DalInvalidFilterException.unknownField("nope", "nope");
 
         assertThat(defaultClassifier.classify(failure)).isEqualTo(DalAuditOutcome.VALIDATION);
@@ -64,7 +68,7 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void filterOnNonReadableField_shouldBeDenied_forSecurity_andValidation_forDefault() {
+    void filterOnNonReadableField_isDenied_forSecurity_andValidation_forDefault() {
         // Same wire answer as an unknown field, but for audit it is an authorization signal: probing
         // hidden fields through q= is recorded as DENIED where an authorization concept exists.
         DalFilterFieldNotReadableException probing = new DalFilterFieldNotReadableException("cost_price");
@@ -74,7 +78,7 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void invalidSort_shouldBeClassifiedAsValidation_byBothClassifiers() {
+    void invalidSort_isValidation_forBothClassifiers() {
         DalInvalidSortException failure = DalInvalidSortException.unknownProperty("nope", "nope");
 
         assertThat(defaultClassifier.classify(failure)).isEqualTo(DalAuditOutcome.VALIDATION);
@@ -82,7 +86,7 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void sortOnNonReadableProperty_shouldBeDenied_forSecurity_andValidation_forDefault() {
+    void sortOnNonReadableProperty_isDenied_forSecurity_andValidation_forDefault() {
         // Same wire answer as an unknown sort property, but for audit it is an authorization signal:
         // probing hidden fields through sort= is recorded as DENIED where an authorization concept exists.
         DalSortFieldNotReadableException probing = new DalSortFieldNotReadableException("cost_price");
@@ -92,7 +96,7 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void missingEntity_shouldBeClassifiedAsNotFound_byBothClassifiers() {
+    void missingEntity_isNotFound_forBothClassifiers() {
         DalEntityNotFoundException failure = new DalEntityNotFoundException(Object.class, 42L);
 
         assertThat(defaultClassifier.classify(failure)).isEqualTo(DalAuditOutcome.NOT_FOUND);
@@ -100,7 +104,7 @@ class DalAuditOutcomeClassifierTest {
     }
 
     @Test
-    void optimisticLockFailure_shouldBeClassifiedAsConflict_byBothClassifiers() {
+    void optimisticLockFailure_isConflict_forBothClassifiers() {
         OptimisticLockingFailureException failure =
             new OptimisticLockingFailureException("Row was updated by another transaction");
 
