@@ -23,6 +23,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for {@link JdbcDalMetricsSchemaInitializer} on H2: each initialization mode and the table-name
+ * substitution.
+ */
 class JdbcDalMetricsSchemaInitializerTest {
 
     private EmbeddedDatabase database;
@@ -49,7 +53,7 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void always_shouldCreateTable() {
+    void always_createsTheTable() {
         boolean initialized = new JdbcDalMetricsSchemaInitializer(
             database, jdbc(SchemaInitialization.ALWAYS, null)).initializeDatabase();
 
@@ -59,11 +63,11 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void always_shouldBeIdempotent() {
+    void always_isIdempotent() {
         TelaioMetricsProperties.Jdbc jdbc = jdbc(SchemaInitialization.ALWAYS, null);
         new JdbcDalMetricsSchemaInitializer(database, jdbc).initializeDatabase();
 
-        // Second run hits the IF NOT EXISTS guards in schema-h2.sql — must not throw
+        // Second run hits the IF NOT EXISTS guards in schema-h2.sql: it must not throw
         assertThatCode(() -> new JdbcDalMetricsSchemaInitializer(database, jdbc).initializeDatabase())
             .doesNotThrowAnyException();
         assertThat(jdbcTemplate.queryForObject(
@@ -71,7 +75,7 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void always_withCustomTableName_shouldDriveTheDdl() {
+    void always_withCustomTableName_drivesTheDdl() {
         TelaioMetricsProperties.Jdbc jdbc = jdbc(SchemaInitialization.ALWAYS, null);
         jdbc.setTableName("custom_metrics");
 
@@ -89,7 +93,7 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void never_shouldSkipInitialization() {
+    void never_skipsTheInitialization() {
         boolean initialized = new JdbcDalMetricsSchemaInitializer(
             database, jdbc(SchemaInitialization.NEVER, null)).initializeDatabase();
 
@@ -101,7 +105,7 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void embedded_withEmbeddedDatabase_shouldCreateTable() {
+    void embedded_withEmbeddedDatabase_createsTheTable() {
         boolean initialized = new JdbcDalMetricsSchemaInitializer(
             database, jdbc(SchemaInitialization.EMBEDDED, null)).initializeDatabase();
 
@@ -111,7 +115,7 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void runScripts_shouldHonorAnExplicitEncodingAndSubstituteTheTableName() {
+    void runScripts_honorsAnExplicitEncodingAndSubstitutesTheTableName() {
         TelaioMetricsProperties.Jdbc jdbc = jdbc(SchemaInitialization.NEVER, null);
         jdbc.setTableName("encoded_metrics");
         JdbcDalMetricsSchemaInitializer initializer = new JdbcDalMetricsSchemaInitializer(database, jdbc);
@@ -124,7 +128,7 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void runScripts_withUnreadableScript_shouldFailWithTheScriptDescription() throws IOException {
+    void runScripts_withUnreadableScript_failsWithTheScriptDescription() throws IOException {
         JdbcDalMetricsSchemaInitializer initializer =
             new JdbcDalMetricsSchemaInitializer(database, jdbc(SchemaInitialization.NEVER, null));
         Resource broken = mock(Resource.class);
@@ -139,7 +143,7 @@ class JdbcDalMetricsSchemaInitializerTest {
     }
 
     @Test
-    void oracle_neverMode_shouldNotThrow() {
+    void oracle_inNeverMode_doesNotThrow() {
         // Verifies that oracle platform selection (which sets separator='/') does not crash during
         // initializer construction or when mode=never skips script execution entirely.
         // End-to-end execution of the PL/SQL script is covered by JdbcDalMetricsStoreVendorTest.

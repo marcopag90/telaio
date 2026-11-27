@@ -56,9 +56,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * Verifies the metrics autoconfiguration end to end without telaio-web: DALs are invoked
- * programmatically, the core interception proxy records the call, and a flush makes the data
- * queryable through the store.
+ * Unit tests for {@link TelaioMetricsAutoConfiguration}: the store selection, the DataSource and transaction
+ * manager resolution, the Micrometer switch, and the measurement of a DAL invoked in process.
  */
 class TelaioMetricsAutoConfigurationTest {
 
@@ -73,7 +72,7 @@ class TelaioMetricsAutoConfigurationTest {
             () -> new SpringValidatorAdapter(mock(jakarta.validation.Validator.class)));
 
     @Test
-    void byDefault_withoutDataSource_shouldUseInMemoryStore() {
+    void byDefault_withoutDataSource_usesTheInMemoryStore() {
         contextRunner.run(context -> {
             assertThat(context).hasSingleBean(DalMetricsInterceptorProvider.class);
             assertThat(context).hasSingleBean(DalMetricsFlushScheduler.class);
@@ -84,7 +83,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void disabled_shouldRegisterNoMetricsBeans() {
+    void disabled_registersNoMetricsBean() {
         contextRunner.withPropertyValues("telaio.metrics.enabled=false").run(context -> {
             assertThat(context).doesNotHaveBean(DalMetricsBucketMerger.class);
             assertThat(context).doesNotHaveBean(DalMetricsAggregator.class);
@@ -96,7 +95,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void withDataSource_shouldUseJdbcStore() {
+    void withDataSource_usesTheJdbcStore() {
         contextRunner
             .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class))
             .withPropertyValues("telaio.metrics.jdbc.initialize-schema=always")
@@ -111,7 +110,7 @@ class TelaioMetricsAutoConfigurationTest {
      * Mongo) must not break the JDBC store, which builds its own manager instead of looking one up.
      */
     @Test
-    void withTwoTransactionManagers_shouldStillRegisterJdbcStoreWithItsOwnManager() {
+    void withTwoTransactionManagers_registersTheJdbcStoreWithItsOwnManager() {
         contextRunner
             .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class))
             .withUserConfiguration(TwoTransactionManagers.class)
@@ -129,7 +128,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void withSingleDataSource_shouldUsePrivateJdbcTransactionManagerAndRegisterNoTransactionManagerBean() {
+    void withSingleDataSource_usesAPrivateJdbcTransactionManagerAndRegistersNoBean() {
         contextRunner
             .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class))
             .run(context -> {
@@ -140,7 +139,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void withMarkedTransactionManager_shouldUseIt() {
+    void withMarkedTransactionManager_usesIt() {
         contextRunner
             .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class))
             .withUserConfiguration(MarkedTransactionManager.class)
@@ -152,10 +151,10 @@ class TelaioMetricsAutoConfigurationTest {
 
     /**
      * The marked DataSource is declared as a non-default candidate, so it stays invisible to by-type
-     * autowiring while the qualifier still resolves it — for both the store and the schema initializer.
+     * autowiring while the qualifier still resolves it, for both the store and the schema initializer.
      */
     @Test
-    void withTwoDataSources_markedOne_shouldHoldTheMetricsTable() {
+    void withTwoDataSources_theMarkedOneHoldsTheMetricsTable() {
         contextRunner
             .withUserConfiguration(TwoDataSourcesOneMarked.class)
             .withPropertyValues("telaio.metrics.jdbc.initialize-schema=always")
@@ -179,7 +178,7 @@ class TelaioMetricsAutoConfigurationTest {
      * unregistered, so the presence guard is a custom condition that sees every DataSource definition.
      */
     @Test
-    void withLoneMarkedNonDefaultDataSource_shouldStillActivateJdbcStore() {
+    void withLoneMarkedNonDefaultDataSource_activatesTheJdbcStore() {
         contextRunner
             .withUserConfiguration(LoneMarkedDataSource.class)
             .withPropertyValues("telaio.metrics.jdbc.initialize-schema=always")
@@ -187,13 +186,14 @@ class TelaioMetricsAutoConfigurationTest {
                 assertThat(context).hasNotFailed();
                 DataSource metrics = context.getBean("metricsDataSource", DataSource.class);
                 assertThat(context).doesNotHaveBean(InMemoryDalMetricsStore.class);
-                assertThat(jdbcTemplateOf(context.getBean(JdbcDalMetricsStore.class)).getDataSource()).isSameAs(metrics);
+                assertThat(jdbcTemplateOf(context.getBean(JdbcDalMetricsStore.class)).getDataSource())
+                    .isSameAs(metrics);
                 assertThat(tableExists(metrics)).isTrue();
             });
     }
 
     @Test
-    void withTwoDataSources_primaryOne_shouldUseThePrimary() {
+    void withTwoDataSources_usesThePrimaryOne() {
         contextRunner
             .withUserConfiguration(TwoDataSourcesOnePrimary.class)
             .run(context -> {
@@ -205,7 +205,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void withTwoDataSources_noneMarkedOrPrimary_shouldFailFastWithGuidance() {
+    void withTwoDataSources_noneMarkedOrPrimary_failsAtStartupWithGuidance() {
         contextRunner
             .withUserConfiguration(TwoPlainDataSources.class)
             .run(context -> {
@@ -327,10 +327,10 @@ class TelaioMetricsAutoConfigurationTest {
 
     /**
      * Micrometer switched on without a {@code MeterRegistry} bean: the recorder factory warns and
-     * yields no recorder, and the in-house path stands aside — DALs run unmeasured rather than failing.
+     * yields no recorder, and the in-house path stands aside: DALs run unmeasured rather than failing.
      */
     @Test
-    void micrometerEnabled_withoutMeterRegistry_shouldRegisterNoRecorder() {
+    void micrometerEnabled_withoutMeterRegistry_registersNoRecorder() {
         contextRunner
             .withPropertyValues("telaio.metrics.micrometer.enabled=true")
             .run(context -> {
@@ -342,7 +342,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void micrometerEnabled_withMeterRegistry_shouldSupersedeInHousePath() {
+    void micrometerEnabled_withMeterRegistry_supersedesTheInHousePipeline() {
         contextRunner
             .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
             .withPropertyValues("telaio.metrics.micrometer.enabled=true")
@@ -360,7 +360,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void micrometerEnabled_withInHouseForced_shouldRunBothPaths() {
+    void micrometerEnabled_withInHouseForced_runsBoth() {
         contextRunner
             .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
             .withPropertyValues(
@@ -376,7 +376,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void micrometerEnabled_withoutMicrometerOnClasspath_shouldKeepInHousePath() {
+    void micrometerEnabled_withoutMicrometerOnClasspath_keepsTheInHousePipeline() {
         contextRunner
             .withClassLoader(new FilteredClassLoader(MeterRegistry.class))
             .withPropertyValues("telaio.metrics.micrometer.enabled=true")
@@ -389,7 +389,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void withoutSpringJdbc_shouldFallBackToInMemoryStore() {
+    void withoutSpringJdbc_fallsBackToTheInMemoryStore() {
         contextRunner
             // Hide the whole spring-jdbc package: the JDBC configuration also references
             // JdbcTransactionManager, which must stay behind the @ConditionalOnClass guard.
@@ -399,7 +399,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void propertyBinding_shouldDriveBucketAndFlushDurations() {
+    void properties_driveTheBucketAndFlushDurations() {
         contextRunner
             .withPropertyValues(
                 "telaio.metrics.bucket-duration=10s",
@@ -412,7 +412,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void metricsDal_invokedProgrammatically_shouldBeRecordedAndQueryable() {
+    void measuredDal_invokedInProcess_isRecordedAndQueryable() {
         contextRunner
             .withBean(MetricsStubDal.class)
             .run(context -> {
@@ -422,7 +422,7 @@ class TelaioMetricsAutoConfigurationTest {
                 dal.create(Map.of("name", "Widget"));
                 dal.create(Map.of("name", "Gadget"));
 
-                // stop() drains all, including the still-open current bucket — deterministic,
+                // stop() drains all, including the still-open current bucket: deterministic,
                 // unlike a periodic flush that only drains completed windows
                 context.getBean(DalMetricsFlushScheduler.class).stop();
 
@@ -437,7 +437,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void dalWithMetricsDisabled_shouldNotBeProxied() {
+    void dalWithMetricsDisabled_isNotProxied() {
         contextRunner
             .withBean(DisabledMetricsStubDal.class)
             .run(context -> {
@@ -494,7 +494,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void withNoRecorders_shouldNotRegisterInterceptorProvider() {
+    void withoutRecorders_registersNoInterceptorProvider() {
         contextRunner
             .withClassLoader(new FilteredClassLoader(MeterRegistry.class))
             .withPropertyValues("telaio.metrics.in-house.enabled=false")
@@ -505,7 +505,7 @@ class TelaioMetricsAutoConfigurationTest {
     }
 
     @Test
-    void endpointAutoconfiguration_shouldRegisterEndpointWhenExposed() {
+    void endpointAutoconfiguration_whenExposed_registersTheEndpoint() {
         new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(
                 JacksonAutoConfiguration.class,

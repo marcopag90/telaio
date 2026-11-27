@@ -16,13 +16,17 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link InMemoryDalMetricsStore}: the addition of buckets, the queries, and the eviction.
+ */
 class InMemoryDalMetricsStoreTest {
 
     private static final Instant T0 = Instant.parse("2026-06-12T10:00:00Z");
     private static final Instant NOW = Instant.parse("2026-06-12T12:00:00Z");
 
     private final LatencyHistogramScale scale = LatencyHistogramScale.of(Duration.ofMillis(1), 2.0, 4);
-    private final DalMetricsBucketMerger merger = new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
+    private final DalMetricsBucketMerger merger =
+        new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
 
     private InMemoryDalMetricsStore store;
 
@@ -41,7 +45,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void store_shouldMergeBucketsWithTheSameKey() {
+    void store_addsBucketsWithTheSameKey() {
         store.store(List.of(bucket(T0, "products", DalOperationType.READ, 5, 1, 5_000_000)));
         store.store(List.of(bucket(T0, "products", DalOperationType.READ, 3, 0, 3_000_000)));
 
@@ -53,7 +57,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void stats_shouldIgnoreOtherDalsAndOperations() {
+    void stats_ignoresOtherDalsAndOperations() {
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 5, 0, 5_000_000),
             bucket(T0, "products", DalOperationType.CREATE, 2, 0, 4_000_000),
@@ -65,21 +69,23 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void findBuckets_shouldFilterByDalNameAndOperation() {
+    void findBuckets_filtersByDalNameAndOperation() {
         DalMetricsBucket productsRead = bucket(T0, "products", DalOperationType.READ, 5, 0, 5_000_000);
         DalMetricsBucket productsCreate = bucket(T0, "products", DalOperationType.CREATE, 2, 0, 4_000_000);
         DalMetricsBucket ordersRead = bucket(T0, "orders", DalOperationType.READ, 7, 0, 7_000_000);
         store.store(List.of(productsRead, productsCreate, ordersRead));
 
         assertThat(store.findBuckets(null, null, T0, NOW)).hasSize(3);
-        assertThat(store.findBuckets("products", null, T0, NOW)).containsExactlyInAnyOrder(productsRead, productsCreate);
-        assertThat(store.findBuckets(null, DalOperationType.READ, T0, NOW)).containsExactlyInAnyOrder(productsRead, ordersRead);
+        assertThat(store.findBuckets("products", null, T0, NOW))
+            .containsExactlyInAnyOrder(productsRead, productsCreate);
+        assertThat(store.findBuckets(null, DalOperationType.READ, T0, NOW))
+            .containsExactlyInAnyOrder(productsRead, ordersRead);
         assertThat(store.findBuckets("orders", DalOperationType.READ, T0, NOW)).containsExactly(ordersRead);
         assertThat(store.findBuckets("orders", DalOperationType.CREATE, T0, NOW)).isEmpty();
     }
 
     @Test
-    void stats_acrossOperations_shouldMergeWhenOperationIsNull() {
+    void stats_withNullOperation_mergesAcrossOperations() {
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 5, 0, 5_000_000),
             bucket(T0, "products", DalOperationType.CREATE, 2, 0, 4_000_000)));
@@ -90,7 +96,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void statsByOperation_shouldSplitPerOperation() {
+    void statsByOperation_splitsPerOperation() {
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 5, 0, 5_000_000),
             bucket(T0, "products", DalOperationType.CREATE, 2, 0, 4_000_000)));
@@ -102,7 +108,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void dalNames_shouldReturnDistinctSortedNames() {
+    void dalNames_returnsDistinctSortedNames() {
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 1, 0, 1_000_000),
             bucket(T0, "orders", DalOperationType.READ, 1, 0, 1_000_000),
@@ -112,7 +118,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void topSlowest_shouldRankByMeanDescending() {
+    void topSlowest_ranksByDescendingMean() {
         // products/READ mean 2ms, orders/READ mean 5ms, products/CREATE mean 1ms
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 10, 0, 20_000_000),
@@ -127,7 +133,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void range_shouldExcludeBucketsOutsideTheWindow() {
+    void range_excludesBucketsOutsideTheWindow() {
         Instant before = T0.minus(Duration.ofHours(1));
         store.store(List.of(
             bucket(before, "products", DalOperationType.READ, 100, 0, 100_000_000),
@@ -138,7 +144,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void store_shouldEvictBucketsOlderThanRetention() {
+    void store_evictsBucketsOlderThanTheRetention() {
         Instant old = NOW.minus(Duration.ofHours(25));   // beyond 24h retention
         store.store(List.of(bucket(old, "products", DalOperationType.READ, 1, 0, 1_000_000)));
 
@@ -146,7 +152,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void store_shouldEnforceMaxBucketsCap() {
+    void store_enforcesTheMaxBucketsCap() {
         InMemoryDalMetricsStore capped = new InMemoryDalMetricsStore(
             merger, Duration.ofDays(365), 2, Clock.fixed(NOW, ZoneOffset.UTC));
         capped.store(List.of(
@@ -161,7 +167,7 @@ class InMemoryDalMetricsStoreTest {
     }
 
     @Test
-    void stats_withNoData_shouldReturnZeros() {
+    void stats_withoutData_returnsZeros() {
         DalMetricsStats stats = store.stats("missing", DalOperationType.READ, T0, NOW);
         assertThat(stats.count()).isZero();
         assertThat(stats.mean()).isEqualTo(Duration.ZERO);

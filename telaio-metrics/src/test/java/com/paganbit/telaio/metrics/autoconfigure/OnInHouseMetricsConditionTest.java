@@ -12,9 +12,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Covers the decision matrix of {@link OnInHouseMetricsCondition}: the in-house path is on by
- * default, stands aside when the Micrometer recorder takes over, and an explicit
- * {@code telaio.metrics.in-house.enabled} always wins.
+ * Unit tests for {@link OnInHouseMetricsCondition}: the in-house pipeline is on by default, off when the
+ * Micrometer recorder is active, and an explicit property wins.
  */
 class OnInHouseMetricsConditionTest {
 
@@ -22,26 +21,26 @@ class OnInHouseMetricsConditionTest {
     private static final ClassLoader WITHOUT_MICROMETER = new FilteredClassLoader(MeterRegistry.class);
 
     @Test
-    void byDefault_shouldEnableInHouse() {
+    void byDefault_inHouseIsOn() {
         assertThat(matches(new MockEnvironment(), WITH_MICROMETER)).isTrue();
     }
 
     @Test
-    void micrometerEnabledWithMicrometerOnClasspath_shouldDisableInHouse() {
+    void micrometerEnabled_withMicrometerOnClasspath_inHouseIsOff() {
         MockEnvironment env = new MockEnvironment()
             .withProperty(OnInHouseMetricsCondition.MICROMETER_ENABLED, "true");
         assertThat(matches(env, WITH_MICROMETER)).isFalse();
     }
 
     @Test
-    void micrometerEnabledButMicrometerAbsentFromClasspath_shouldKeepInHouse() {
+    void micrometerEnabled_withoutMicrometerOnClasspath_inHouseStaysOn() {
         MockEnvironment env = new MockEnvironment()
             .withProperty(OnInHouseMetricsCondition.MICROMETER_ENABLED, "true");
         assertThat(matches(env, WITHOUT_MICROMETER)).isTrue();
     }
 
     @Test
-    void explicitInHouseTrue_shouldWinEvenWhenMicrometerActive() {
+    void explicitInHouseTrue_winsOverAnActiveMicrometer() {
         MockEnvironment env = new MockEnvironment()
             .withProperty(OnInHouseMetricsCondition.MICROMETER_ENABLED, "true")
             .withProperty(OnInHouseMetricsCondition.IN_HOUSE_ENABLED, "true");
@@ -49,7 +48,7 @@ class OnInHouseMetricsConditionTest {
     }
 
     @Test
-    void explicitInHouseFalse_shouldWinEvenWithoutMicrometer() {
+    void explicitInHouseFalse_winsWithoutMicrometer() {
         MockEnvironment env = new MockEnvironment()
             .withProperty(OnInHouseMetricsCondition.IN_HOUSE_ENABLED, "false");
         assertThat(matches(env, WITH_MICROMETER)).isFalse();

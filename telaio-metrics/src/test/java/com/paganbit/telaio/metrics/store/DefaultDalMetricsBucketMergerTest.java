@@ -12,16 +12,21 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DefaultDalMetricsBucketMerger}: the merged scalars, the histograms, and the
+ * quantiles.
+ */
 class DefaultDalMetricsBucketMergerTest {
 
     private static final Instant FROM = Instant.parse("2026-06-12T10:00:00Z");
     private static final Instant TO = Instant.parse("2026-06-12T11:00:00Z");
 
     private final LatencyHistogramScale scale = LatencyHistogramScale.of(Duration.ofMillis(1), 2.0, 4);
-    private final DalMetricsBucketMerger merger = new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
+    private final DalMetricsBucketMerger merger =
+        new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
 
     @Test
-    void merge_shouldCombineScalarsAndHistograms() {
+    void merge_combinesScalarsAndHistograms() {
         DalMetricsBucket first = bucket(10, 1, 30_000_000, 1_000_000, 9_000_000,
             new long[]{5, 5, 0, 0});
         DalMetricsBucket second = bucket(20, 4, 50_000_000, 500_000, 12_000_000,
@@ -43,7 +48,7 @@ class DefaultDalMetricsBucketMergerTest {
     }
 
     @Test
-    void merge_shouldReturnZerosOnNoBuckets() {
+    void merge_withoutBuckets_returnsZeros() {
         DalMetricsStats stats = merger.merge("products", null, FROM, TO, List.of());
 
         assertThat(stats.count()).isZero();
@@ -55,7 +60,7 @@ class DefaultDalMetricsBucketMergerTest {
     }
 
     @Test
-    void merge_shouldSkipMismatchedHistogramsForPercentilesButKeepScalars() {
+    void merge_withMismatchedHistogram_keepsTheScalarsButNotTheHistogram() {
         // Persisted before a scale change: 2 histogram buckets instead of 4
         DalMetricsBucket legacy = bucket(100, 0, 100_000_000, 1_000_000, 1_000_000,
             new long[]{100, 0});
@@ -72,7 +77,7 @@ class DefaultDalMetricsBucketMergerTest {
     }
 
     @Test
-    void merge_shouldIgnoreEmptyBuckets() {
+    void merge_ignoresEmptyBuckets() {
         DalMetricsBucket empty = bucket(0, 0, 0, Long.MAX_VALUE, Long.MIN_VALUE,
             new long[]{0, 0, 0, 0});
         DalMetricsBucket real = bucket(5, 0, 10_000_000, 2_000_000, 2_000_000,
@@ -86,7 +91,7 @@ class DefaultDalMetricsBucketMergerTest {
     }
 
     @Test
-    void merge_shouldUseConfiguredQuantiles() {
+    void merge_usesTheConfiguredQuantiles() {
         DalMetricsBucketMerger customMerger = new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.99));
         DalMetricsBucket b = bucket(10, 0, 20_000_000, 1_000_000, 4_000_000, new long[]{5, 5, 0, 0});
 

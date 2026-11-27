@@ -37,13 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
- * Verifies the per-vendor DDL scripts and the full store round-trip against every supported
- * database, each pinned to its documented minimum version. Requires Docker; the whole class
- * self-disables when Docker is absent.
- *
- * <p>Slow databases (notably Oracle) are intentionally included with no opt-out: the contract is
- * that every shipped {@code schema-*.sql} is exercised on a real engine on every build that has
- * Docker.</p>
+ * Integration tests of the DDL script and the store round trip on each supported database, through
+ * Testcontainers. Every shipped {@code schema-*.sql} is exercised, Oracle included. Requires Docker; the
+ * class is disabled without it.
  */
 @Testcontainers(disabledWithoutDocker = true)
 class JdbcDalMetricsStoreVendorTest {
@@ -53,7 +49,8 @@ class JdbcDalMetricsStoreVendorTest {
     private static final Clock FIXED_CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private final LatencyHistogramScale scale = LatencyHistogramScale.of(Duration.ofMillis(1), 2.0, 4);
-    private final DalMetricsBucketMerger merger = new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
+    private final DalMetricsBucketMerger merger =
+        new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
 
     static Stream<Arguments> supportedVendors() {
         return Stream.of(
@@ -81,7 +78,7 @@ class JdbcDalMetricsStoreVendorTest {
         if (image == null || image.isBlank()) {
             throw new IllegalStateException(
                 "Missing system property 'testcontainers.image." + vendor + "'. Supported database "
-                    + "images are defined in the parent pom.xml and passed through surefire — run "
+                    + "images are defined in the parent pom.xml and passed through surefire: run "
                     + "these integration tests with Maven (e.g. mvn -pl telaio-metrics test).");
         }
         return image;
@@ -89,7 +86,7 @@ class JdbcDalMetricsStoreVendorTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("supportedVendors")
-    void schemaAppliesAndStoreRoundTrips(
+    void schemaApplies_andTheStoreRoundTrips(
         String platform, Supplier<JdbcDatabaseContainer<?>> containerSupplier) throws Exception {
         try (JdbcDatabaseContainer<?> container = containerSupplier.get()) {
             container.start();

@@ -30,6 +30,10 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+/**
+ * Unit tests for {@link JdbcDalMetricsStore} on H2: the round trip, the addition of buckets, the queries,
+ * the cleanup, and the transactions.
+ */
 class JdbcDalMetricsStoreTest {
 
     private static final Instant T0 = Instant.parse("2026-06-12T10:00:00Z");
@@ -37,7 +41,8 @@ class JdbcDalMetricsStoreTest {
     private static final Clock FIXED_CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private final LatencyHistogramScale scale = LatencyHistogramScale.of(Duration.ofMillis(1), 2.0, 4);
-    private final DalMetricsBucketMerger merger = new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
+    private final DalMetricsBucketMerger merger =
+        new DefaultDalMetricsBucketMerger(scale, List.of(0.5, 0.9, 0.95, 0.99));
 
     private EmbeddedDatabase database;
     private JdbcTemplate jdbcTemplate;
@@ -102,14 +107,14 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void schemaInitializer_shouldCreateTheTable() {
+    void schemaInitializer_createsTheTable() {
         Integer rows = jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM telaio_metrics_bucket", Integer.class);
         assertThat(rows).isZero();
     }
 
     @Test
-    void store_thenQuery_shouldRoundTrip() {
+    void store_thenQuery_roundTrips() {
         store.store(List.of(bucket(T0, "products", DalOperationType.READ, 5, 1, 5_000_000)));
 
         DalMetricsStats stats = store.stats("products", DalOperationType.READ, T0, NOW);
@@ -120,7 +125,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void store_sameKeyTwice_shouldMergeViaDuplicateKeyFallback() {
+    void store_withTheSameKeyTwice_addsThroughTheDuplicateKeyFallback() {
         store.store(List.of(bucket(T0, "products", DalOperationType.READ, 5, 0, 5_000_000)));
         // Same instance, same key → INSERT collides, read-merge-update path runs
         store.store(List.of(bucket(T0, "products", DalOperationType.READ, 3, 1, 3_000_000)));
@@ -136,7 +141,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void dalNames_shouldReturnDistinctSorted() {
+    void dalNames_returnsDistinctSortedNames() {
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 1, 0, 1_000_000),
             bucket(T0, "orders", DalOperationType.READ, 1, 0, 1_000_000)));
@@ -145,7 +150,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void statsByOperation_shouldSplitPerOperation() {
+    void statsByOperation_splitsPerOperation() {
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 5, 0, 5_000_000),
             bucket(T0, "products", DalOperationType.CREATE, 2, 0, 4_000_000)));
@@ -156,7 +161,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void topSlowest_shouldRankByMeanDescending() {
+    void topSlowest_ranksByDescendingMean() {
         store.store(List.of(
             bucket(T0, "products", DalOperationType.READ, 10, 0, 20_000_000),
             bucket(T0, "orders", DalOperationType.READ, 10, 0, 50_000_000)));
@@ -166,7 +171,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void topSlowest_shouldSkipDalsWithoutInvocations() {
+    void topSlowest_skipsDalsWithoutInvocations() {
         // A window with no invocations has no mean to rank by: it must not appear in the ranking.
         store.store(List.of(
             bucket(T0, "idle", DalOperationType.READ, 0, 0, 0),
@@ -177,7 +182,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void findBuckets_shouldFilterByRange() {
+    void findBuckets_filtersByRange() {
         Instant before = T0.minus(Duration.ofHours(1));
         store.store(List.of(
             bucket(before, "products", DalOperationType.READ, 100, 0, 100_000_000),
@@ -187,7 +192,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void store_shouldDeleteExpiredBuckets() {
+    void store_deletesTheExpiredBuckets() {
         // cleanupInterval = ZERO → cleanup is due on every store(). One store() inserts both an
         // expired and a fresh row; retention = 1h keeps the fresh row well clear of the cutoff.
         JdbcDalMetricsStore shortRetention = new JdbcDalMetricsStore(
@@ -198,7 +203,7 @@ class JdbcDalMetricsStoreTest {
             bucket(old, "expiring", DalOperationType.READ, 1, 0, 1_000_000),
             bucket(NOW, "fresh", DalOperationType.CREATE, 1, 0, 1_000_000)));
 
-        // Exactly one row remains, and it is the fresh one — proving the expired row was deleted
+        // Exactly one row remains, and it is the fresh one, proving the expired row was deleted
         // (not merely missed by a precision-sensitive timestamp match).
         assertThat(jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM telaio_metrics_bucket", Integer.class)).isEqualTo(1);
@@ -207,7 +212,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void cleanup_throttledWithinInterval_shouldNotDelete() {
+    void cleanup_withinTheInterval_doesNotDelete() {
         // cleanupInterval = 1h, lastCleanup initialized to construction time → not due on the
         // immediate follow-up store(), so the expired row survives (2 distinct rows remain).
         JdbcDalMetricsStore throttled = new JdbcDalMetricsStore(
@@ -224,7 +229,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void cleanup_afterInterval_shouldDelete() {
+    void cleanup_afterTheInterval_deletes() {
         MutableClock clock = new MutableClock(NOW);
         JdbcDalMetricsStore throttled = new JdbcDalMetricsStore(
             jdbcTemplate, merger, "telaio_metrics_bucket", Duration.ofMillis(1), null,
@@ -245,11 +250,11 @@ class JdbcDalMetricsStoreTest {
 
     /**
      * A caller may force a flush from inside its own transaction (e.g. a JPA one on the same
-     * DataSource). The store must then not start its own transaction on top of it — doing so could
-     * commit the caller's connection halfway — but let the merge statements join the caller's.
+     * DataSource). The store must then not start its own transaction on top of it (doing so could
+     * commit the caller's connection halfway), but let the merge statements join the caller's.
      */
     @Test
-    void store_insideCallerTransaction_shouldNotStartItsOwnTransaction() {
+    void store_insideACallerTransaction_doesNotStartItsOwn() {
         CountingTransactionManager own = new CountingTransactionManager(new DataSourceTransactionManager(database));
         JdbcDalMetricsStore transactionalStore = new JdbcDalMetricsStore(
             jdbcTemplate, merger, "telaio_metrics_bucket", Duration.ofDays(7), new TransactionTemplate(own),
@@ -300,7 +305,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void constructor_shouldRejectUnsafeTableNames() {
+    void constructor_withUnsafeTableName_throwsIllegalArgumentException() {
         assertThatIllegalArgumentException()
             .isThrownBy(() -> new JdbcDalMetricsStore(
                 jdbcTemplate, merger, "metrics.telaio_metrics_bucket", Duration.ofDays(7), null,
@@ -317,7 +322,7 @@ class JdbcDalMetricsStoreTest {
      * an empty histogram rather than fail.
      */
     @Test
-    void findBuckets_withEmptyHistogramColumn_shouldMapToEmptyHistogram() {
+    void findBuckets_withEmptyHistogramColumn_mapsToAnEmptyHistogram() {
         jdbcTemplate.update("""
             INSERT INTO telaio_metrics_bucket (bucket_start, bucket_duration_ms, dal_name, operation, instance_id,
                 invocation_count, error_count, client_error_count, total_duration_nanos, min_duration_nanos,
@@ -333,7 +338,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void store_sameKeyTwice_withTransactionTemplate_shouldMergeAtomically() {
+    void store_withTheSameKeyTwice_withTransactionTemplate_addsAtomically() {
         TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(database));
         JdbcDalMetricsStore transactionalStore = new JdbcDalMetricsStore(
             jdbcTemplate, merger, "telaio_metrics_bucket", Duration.ofDays(7), tx,
@@ -354,7 +359,7 @@ class JdbcDalMetricsStoreTest {
     }
 
     @Test
-    void crossInstanceRows_shouldMergeAtQueryTime() {
+    void crossInstanceRows_areMergedAtQueryTime() {
         // Two stores = two instances writing the same logical bucket as separate rows
         JdbcDalMetricsStore instanceA = new JdbcDalMetricsStore(
             jdbcTemplate, merger, "telaio_metrics_bucket", Duration.ofDays(7), null,

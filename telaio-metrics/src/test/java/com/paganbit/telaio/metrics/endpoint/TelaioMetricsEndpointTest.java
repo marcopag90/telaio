@@ -24,6 +24,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for {@link TelaioMetricsEndpoint}: the range resolution and the view of each read operation.
+ */
 @ExtendWith(MockitoExtension.class)
 class TelaioMetricsEndpointTest {
 
@@ -55,7 +58,7 @@ class TelaioMetricsEndpointTest {
     }
 
     @Test
-    void overview_shouldUseDefaultRangeWhenUnspecified() {
+    void overview_withoutRange_usesTheDefaultRange() {
         when(queryService.dalNames(any(), any())).thenReturn(List.of("products"));
         when(queryService.stats(eq("products"), eq(null), any(), any()))
             .thenReturn(stats("products", null, 5, 2_000_000));
@@ -71,7 +74,7 @@ class TelaioMetricsEndpointTest {
     }
 
     @Test
-    void overview_shouldHonourExplicitRangeAndTop() {
+    void overview_withRangeAndTop_honorsThem() {
         when(queryService.dalNames(any(), any())).thenReturn(List.of());
         when(queryService.topSlowest(eq(3), fromCaptor.capture(), toCaptor.capture()))
             .thenReturn(List.of());
@@ -83,7 +86,7 @@ class TelaioMetricsEndpointTest {
     }
 
     @Test
-    void dal_shouldReturnOverallAndPerOperationStats() {
+    void dal_returnsOverallAndPerOperationStats() {
         when(queryService.statsByOperation(eq("products"), any(), any()))
             .thenReturn(Map.of(DalOperationType.READ, stats("products", DalOperationType.READ, 3, 1_000_000)));
         when(queryService.stats(eq("products"), eq(null), any(), any()))
@@ -97,7 +100,7 @@ class TelaioMetricsEndpointTest {
     }
 
     @Test
-    void operation_shouldParseOperationNameCaseInsensitively() {
+    void operation_parsesTheOperationNameCaseInsensitively() {
         when(queryService.stats(eq("products"), eq(DalOperationType.READ), any(), any()))
             .thenReturn(stats("products", DalOperationType.READ, 7, 3_000_000));
 
@@ -111,7 +114,7 @@ class TelaioMetricsEndpointTest {
     }
 
     @Test
-    void operation_shouldReportZerosWhenNoData() {
+    void operation_withoutData_reportsZeros() {
         when(queryService.stats(eq("products"), eq(DalOperationType.DELETE), any(), any()))
             .thenReturn(new DalMetricsStats("products", DalOperationType.DELETE,
                 NOW.minus(Duration.ofHours(1)), NOW, 0, 0, 0, Duration.ZERO, Duration.ZERO,
@@ -124,7 +127,7 @@ class TelaioMetricsEndpointTest {
     }
 
     @Test
-    void overview_shouldRankSlowestWithMillisecondDurations() {
+    void overview_ranksTheSlowestWithMillisecondDurations() {
         when(queryService.dalNames(any(), any())).thenReturn(List.of());
         when(queryService.topSlowest(eq(10), any(), any())).thenReturn(List.of(
             stats("orders", DalOperationType.READ, 10, 5_000_000),
