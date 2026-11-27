@@ -12,31 +12,13 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Formats audit events as a single JSON object per line (JSON Lines).
+ * {@link DalAuditEventFormatter} that renders each event as one JSON object (JSON Lines).
  *
- * <p>The field schema is a stable contract downstream dashboards can rely on:</p>
- * <pre>{@code
- * {"timestamp":"2026-06-29T10:12:00Z","event":"dal.audit","dal":"article","operation":"READ_ONE",
- *  "outcome":"SUCCESS","principal":"alice","durationMs":12,"args":{"id":"5"}}
- * }</pre>
- *
- * <p>Field types (for building aggregator mappings): {@code timestamp}, {@code event}, {@code dal},
- * {@code operation}, {@code outcome} and {@code principal} are strings; {@code durationMs} is a number
- * (milliseconds); {@code args} and {@code mdc} are objects with string values; {@code principal} may be
- * {@code null}.</p>
- *
- * <p>{@code errorType}/{@code errorMessage} are present only when the outcome is not
- * {@link DalAuditOutcome#SUCCESS}, and an {@code mdc} object is present only when MDC inclusion is
- * enabled and the context is non-empty.</p>
- *
- * <p>Argument values are rendered defensively with {@code String.valueOf} rather than serialized
- * structurally: the snapshot may hold JPA entities whose deep serialization could trigger lazy
- * loading outside the transaction or produce recursive/oversized output. Arguments are kept under a
- * nested {@code args} object (for example {@code "args":{"id":"5"}}), queryable as {@code args.id} —
- * note this differs from the logfmt formatter, which emits flat {@code arg.<name>} fields.</p>
- *
- * <p>Serialization uses a dedicated, minimal {@link ObjectMapper} — never the application's bean —
- * so custom modules or serializers configured by the host cannot alter the contract or fail.</p>
+ * <p>The fields are {@code timestamp}, {@code event} (always {@code dal.audit}), {@code dal},
+ * {@code operation}, {@code outcome}, {@code principal} (nullable), {@code durationMs} (a number), and
+ * {@code args} (an object with string values). {@code errorType} and {@code errorMessage} are present
+ * when the outcome is not {@link DalAuditOutcome#SUCCESS}. {@code mdc} is present when MDC inclusion is
+ * enabled and the context is not empty.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -48,10 +30,21 @@ public class JsonDalAuditEventFormatter implements DalAuditEventFormatter {
     private final ObjectMapper mapper;
     private final boolean includeMdc;
 
+    /**
+     * Creates a formatter that serializes with a dedicated {@link ObjectMapper}.
+     *
+     * @param includeMdc whether the MDC entries are written to each object
+     */
     public JsonDalAuditEventFormatter(boolean includeMdc) {
         this(defaultMapper(), includeMdc);
     }
 
+    /**
+     * Creates a formatter that serializes with the given {@link ObjectMapper}.
+     *
+     * @param mapper     the mapper that serializes each object
+     * @param includeMdc whether the MDC entries are written to each object
+     */
     public JsonDalAuditEventFormatter(ObjectMapper mapper, boolean includeMdc) {
         this.mapper = mapper;
         this.includeMdc = includeMdc;

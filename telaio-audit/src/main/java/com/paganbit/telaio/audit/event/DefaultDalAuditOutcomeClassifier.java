@@ -3,11 +3,7 @@ package com.paganbit.telaio.audit.event;
 import com.paganbit.telaio.core.exception.DalFailureKind;
 
 /**
- * Default {@link DalAuditOutcomeClassifier}: maps the shared {@link DalFailureKind} taxonomy to
- * audit outcomes, so client faults (validation, not-found, conflict) are distinguished from
- * genuine service errors.
- *
- * <p>Used when Spring Security is not on the classpath and no authorization concept exists.</p>
+ * {@link DalAuditOutcomeClassifier} that maps the {@link DalFailureKind} of the failure to the outcome.
  *
  * @author Marco Pagan
  * @since 1.0.0

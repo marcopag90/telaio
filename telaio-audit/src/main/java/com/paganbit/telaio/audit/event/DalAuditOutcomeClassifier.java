@@ -1,10 +1,7 @@
 package com.paganbit.telaio.audit.event;
 
 /**
- * Classifies a failure thrown by an audited DAL operation into a {@link DalAuditOutcome}.
- *
- * <p>Never consulted for successful operations. Provide a custom bean to map application-specific
- * exceptions to audit outcomes.</p>
+ * Classifies the failure of an audited DAL operation into a {@link DalAuditOutcome}.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -13,10 +10,10 @@ package com.paganbit.telaio.audit.event;
 public interface DalAuditOutcomeClassifier {
 
     /**
-     * Classifies the given failure.
+     * Classifies a failure.
      *
      * @param failure the exception thrown by the audited operation
-     * @return the audit outcome to record
+     * @return the outcome to record
      */
     DalAuditOutcome classify(Throwable failure);
 }

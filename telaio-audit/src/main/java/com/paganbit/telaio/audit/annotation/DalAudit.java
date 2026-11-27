@@ -5,12 +5,7 @@ import com.paganbit.telaio.core.adapter.DalOperationType;
 import java.lang.annotation.*;
 
 /**
- * Enables auditing for a DAL service.
- *
- * <p>Applied alongside {@code @DalService}. Auditing is an opt-in: DALs without this annotation are
- * never audited. Each audited invocation is recorded as a
- * {@link com.paganbit.telaio.audit.event.DalAuditEvent} through the configured
- * {@link com.paganbit.telaio.audit.event.DalAuditEventStore}.</p>
+ * Enables auditing of the operations of a DAL.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -21,8 +16,9 @@ import java.lang.annotation.*;
 public @interface DalAudit {
 
     /**
-     * The operations to audit. When empty (the default), all operations are audited — removing
-     * the annotation is the only way to disable auditing for a DAL.
+     * Returns the operations to audit.
+     *
+     * @return the audited operations, or empty for all of them
      */
     DalOperationType[] operations() default {};
 }
