@@ -4,12 +4,10 @@ import com.paganbit.telaio.metrics.store.DalMetricsStore;
 import org.springframework.context.SmartLifecycle;
 
 /**
- * Drives the periodic draining of the {@link DalMetricsAggregator} into the registered
- * {@link DalMetricsStore}s.
+ * Drains the {@link DalMetricsAggregator} into the {@link DalMetricsStore}s.
  *
- * <p>It is a {@link SmartLifecycle}: started with the application context and, on shutdown,
- * expected to flush everything (including the partial current bucket) so in-flight measurements
- * survive. Replace the bean to change the scheduling strategy.</p>
+ * <p>Started with the application context. On stop, implementations flush every bucket, including those
+ * of the current window.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -17,9 +15,8 @@ import org.springframework.context.SmartLifecycle;
 public interface DalMetricsFlushScheduler extends SmartLifecycle {
 
     /**
-     * Drains completed buckets and stores them immediately. Invoked by the scheduler; public so
-     * tests and callers needing fresh data can force a flush. When invoked from within a caller's
-     * transaction, store writes take part in that transaction instead of opening their own.
+     * Drains the completed buckets and stores them. Within a transaction of the caller, the stores take
+     * part in it.
      */
     void flushNow();
 }

@@ -14,14 +14,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Times every measured DAL invocation and records it in all the configured
- * {@link DalMetricsRecorder}s.
+ * Times each measured operation of a DAL and records it in every {@link DalMetricsRecorder}.
  *
- * <p>Applied directly to the {@link com.paganbit.telaio.core.Dal} bean, so it observes every
- * invocation channel. Each operation is identified via its {@link DalOperation} annotation;
- * methods without one, or whose operation is not in the measured set, are passed through
- * unchanged. Failures are rethrown after being counted, and a failing recorder never breaks
- * the business operation nor the other recorders.</p>
+ * <p>An operation is identified by its {@link DalOperation} annotation. A method without one, or whose
+ * operation is not measured, passes through unchanged. Failures are recorded, then rethrown. A failing
+ * recorder never breaks the operation nor the other recorders.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -34,6 +31,13 @@ public class DalMetricsInterceptor implements MethodInterceptor {
     private final Set<DalOperationType> measuredOperations;
     private final List<DalMetricsRecorder> recorders;
 
+    /**
+     * Creates the interceptor.
+     *
+     * @param dalName            the name of the DAL
+     * @param measuredOperations the operations to record
+     * @param recorders          the recorders of each measurement
+     */
     public DalMetricsInterceptor(
         String dalName,
         Set<DalOperationType> measuredOperations,

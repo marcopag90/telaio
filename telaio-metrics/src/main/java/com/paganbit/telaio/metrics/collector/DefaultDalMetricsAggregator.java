@@ -15,16 +15,8 @@ import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * Default {@link DalMetricsAggregator}: a lock-free, in-memory accumulator over fixed time windows.
- *
- * <p>Cells are keyed by {@code (bucketEpoch, dalName, operation)} where the epoch is the wall
- * clock divided by the bucket duration. Keying by epoch — rather than swapping structures on
- * window rotation — makes rotation race-free: a recorder that computed an older epoch simply
- * writes to that epoch's cell, and the next drain picks it up. Stores merge re-stored keys
- * additively, so nothing is lost.</p>
- *
- * <p>Recording is lock-free ({@link LongAdder}, CAS min/max, atomic histogram slots) and costs
- * well under a microsecond — negligible against any persistence-backed DAL operation.</p>
+ * {@link DalMetricsAggregator} that accumulates in memory, without locks, keyed by window, DAL, and
+ * operation.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -36,6 +28,14 @@ public class DefaultDalMetricsAggregator implements DalMetricsAggregator {
     private final Duration bucketDuration;
     private final Clock clock;
 
+    /**
+     * Creates the aggregator.
+     *
+     * @param scale          the scale of the latency histograms
+     * @param bucketDuration the length of one window, positive
+     * @param clock          the clock of the windows
+     * @throws IllegalArgumentException when {@code bucketDuration} is not positive
+     */
     public DefaultDalMetricsAggregator(LatencyHistogramScale scale, Duration bucketDuration, Clock clock) {
         if (bucketDuration.isNegative() || bucketDuration.isZero()) {
             throw new IllegalArgumentException("bucketDuration must be positive");

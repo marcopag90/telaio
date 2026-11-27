@@ -14,14 +14,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Default {@link DalMetricsFlushScheduler}: periodically drains completed buckets from the
- * {@link DalMetricsAggregator} and fans them out to every registered {@link DalMetricsStore}.
+ * {@link DalMetricsFlushScheduler} that flushes on a dedicated daemon thread at a fixed interval.
  *
- * <p>Owns a dedicated single-thread daemon executor rather than relying on Spring's
- * {@code TaskScheduler}, which only exists when the host application enables scheduling — a
- * library must not impose that. On {@link #stop()} the executor is shut down and everything,
- * including the partial current bucket, is flushed so in-flight measurements survive shutdown.
- * A failing store is logged and isolated; it never affects other stores.</p>
+ * <p>On stop, every bucket is flushed. A failing store is logged and does not affect the others.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -36,6 +31,14 @@ public class DefaultDalMetricsFlushScheduler implements DalMetricsFlushScheduler
 
     private final AtomicReference<@Nullable ScheduledExecutorService> executor = new AtomicReference<>(null);
 
+    /**
+     * Creates the scheduler.
+     *
+     * @param aggregator    the aggregator to drain
+     * @param stores        the stores of the drained buckets
+     * @param flushInterval the interval between flushes, positive
+     * @throws IllegalArgumentException when {@code flushInterval} is not positive
+     */
     public DefaultDalMetricsFlushScheduler(
         DalMetricsAggregator aggregator,
         List<DalMetricsStore> stores,

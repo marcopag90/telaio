@@ -8,24 +8,22 @@ import java.time.Instant;
 import java.util.Map;
 
 /**
- * Usage and latency statistics for a DAL — or one of its operations — over a time range.
+ * The usage and latency statistics of a DAL, or of one of its operations, over a time range.
  *
- * <p>Produced by merging the {@link DalMetricsBucket}s the range covers. Percentiles are
- * approximate: they are interpolated from the merged latency histogram.</p>
+ * <p>Percentiles are interpolated from the merged latency histogram.</p>
  *
- * @param dalName       registration name of the DAL
- * @param operation     the DAL operation, or {@code null} when merged across all operations
- * @param from          start of the queried range (inclusive)
- * @param to            end of the queried range (exclusive)
- * @param count            total invocations
- * @param errorCount       invocations that failed because of the service
- * @param clientErrorCount invocations that failed because of the caller (validation, not-found,
- *                         conflict — see {@link com.paganbit.telaio.core.exception.DalFailureKind})
- * @param totalDuration sum of elapsed times
- * @param min           smallest elapsed time
- * @param max           largest elapsed time
- * @param mean          average elapsed time
- * @param percentiles   approximate latencies keyed by quantile (0.5, 0.9, 0.95, 0.99)
+ * @param dalName          the name of the DAL
+ * @param operation        the operation, or {@code null} when merged across all operations
+ * @param from             the start of the range, inclusive
+ * @param to               the end of the range, exclusive
+ * @param count            the number of invocations
+ * @param errorCount       the invocations that failed because of the service
+ * @param clientErrorCount the invocations that failed because of the caller
+ * @param totalDuration    the sum of the elapsed times
+ * @param min              the smallest elapsed time
+ * @param max              the largest elapsed time
+ * @param mean             the average elapsed time
+ * @param percentiles      the latencies keyed by quantile
  * @author Marco Pagan
  * @since 1.0.0
  */

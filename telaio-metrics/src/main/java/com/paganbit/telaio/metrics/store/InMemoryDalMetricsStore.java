@@ -12,16 +12,11 @@ import java.util.*;
 import java.util.concurrent.ConcurrentSkipListMap;
 
 /**
- * Bounded in-memory metrics store, used as the zero-configuration default when no persistent
- * store is available.
+ * {@link DalMetricsStore} and {@link DalMetricsQueryService} holding the buckets in memory.
  *
- * <p>Buckets live in a {@link ConcurrentSkipListMap} ordered by {@code (bucketStart, dalName,
- * operation)}; collisions on the same key are merged additively. On every write, buckets older
- * than the configured retention are evicted, and the oldest are dropped once the bucket count
- * exceeds the configured cap — so the footprint is bounded regardless of traffic.</p>
- *
- * <p>Intended for demos and small single-instance deployments. Data does not survive a restart;
- * use the JDBC store for anything that must persist.</p>
+ * <p>Buckets with the same key are added together. On each write, the buckets older than the retention
+ * are evicted, then the oldest ones until the count is within the cap. Data does not survive a
+ * restart.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -34,6 +29,14 @@ public class InMemoryDalMetricsStore implements DalMetricsStore, DalMetricsQuery
     private final int maxBuckets;
     private final Clock clock;
 
+    /**
+     * Creates the store.
+     *
+     * @param merger     the merger of the query results
+     * @param retention  how long the buckets are retained
+     * @param maxBuckets the maximum number of retained buckets
+     * @param clock      the clock of the retention
+     */
     public InMemoryDalMetricsStore(
         DalMetricsBucketMerger merger,
         Duration retention,
@@ -134,8 +137,7 @@ public class InMemoryDalMetricsStore implements DalMetricsStore, DalMetricsQuery
     }
 
     /**
-     * Composite ordering key. {@link #lowerBound(Instant)} produces a sentinel for range scans
-     * that sorts before any real key at the same instant.
+     * The ordering key of a bucket; {@link #lowerBound(Instant)} sorts before every key at the same instant.
      */
     private record BucketKey(Instant bucketStart, String dalName, String operation)
         implements Comparable<BucketKey> {

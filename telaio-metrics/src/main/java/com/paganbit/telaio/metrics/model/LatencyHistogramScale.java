@@ -4,16 +4,11 @@ import java.time.Duration;
 import java.util.Arrays;
 
 /**
- * Fixed geometric bucket boundaries for latency histograms.
+ * The geometric bucket bounds of a latency histogram.
  *
- * <p>The scale defines {@code bucketCount} buckets: the first {@code bucketCount - 1} have finite
- * upper bounds growing geometrically from {@code firstUpperBound} by {@code growthFactor}; the
- * last bucket is the overflow and has no upper bound. Histogram counts recorded against the same
- * scale are mergeable by element-wise addition, which is what makes percentiles computable at
- * query time across persisted buckets.</p>
- *
- * <p>Changing the scale settings makes previously persisted histograms incomparable; the merger
- * skips them for percentile purposes (their scalar statistics still contribute).</p>
+ * <p>The first {@code bucketCount - 1} buckets have finite upper bounds, growing geometrically from the
+ * first one. The last bucket is the overflow, without upper bound. Histograms recorded against the same
+ * scale add element-wise.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -29,13 +24,13 @@ public final class LatencyHistogramScale {
     }
 
     /**
-     * Creates a scale of {@code bucketCount} buckets whose finite upper bounds start at
-     * {@code firstUpperBound} and grow by {@code growthFactor}.
+     * Creates a scale.
      *
-     * @param firstUpperBound the upper bound of the first bucket must be positive
-     * @param growthFactor    geometric growth factor must be greater than 1
-     * @param bucketCount     total number of buckets including the overflow bucket, at least 2
+     * @param firstUpperBound the upper bound of the first bucket, positive
+     * @param growthFactor    the ratio between consecutive bounds, greater than 1
+     * @param bucketCount     the number of buckets, including the overflow one, at least 2
      * @return the scale
+     * @throws IllegalArgumentException when an argument is out of range
      */
     public static LatencyHistogramScale of(Duration firstUpperBound, double growthFactor, int bucketCount) {
         if (firstUpperBound.isNegative() || firstUpperBound.isZero()) {
@@ -57,24 +52,28 @@ public final class LatencyHistogramScale {
     }
 
     /**
-     * Total number of buckets, including the unbounded overflow bucket.
+     * Returns the number of buckets, including the overflow one.
+     *
+     * @return the bucket count
      */
     public int bucketCount() {
         return bucketCount;
     }
 
     /**
-     * Finite upper bounds in nanoseconds, ascending; the overflow bucket has no entry.
+     * Returns the finite upper bounds, in nanoseconds and ascending.
+     *
+     * @return a copy of the bounds, one per bucket but the overflow one
      */
     public long[] upperBoundsNanos() {
         return upperBoundsNanos.clone();
     }
 
     /**
-     * Returns the index of the bucket that contains the given duration.
+     * Returns the index of the bucket containing a duration.
      *
-     * @param durationNanos elapsed time in nanoseconds
-     * @return bucket index in {@code [0, bucketCount - 1]}
+     * @param durationNanos the elapsed time, in nanoseconds
+     * @return the index, in {@code [0, bucketCount - 1]}
      */
     public int indexOf(long durationNanos) {
         int idx = Arrays.binarySearch(upperBoundsNanos, durationNanos);
@@ -82,14 +81,15 @@ public final class LatencyHistogramScale {
     }
 
     /**
-     * Computes an approximate percentile from histogram counts recorded against this scale,
-     * using linear interpolation within the containing bucket. Values falling in the overflow
-     * bucket are clamped to the last finite bound.
+     * Returns the approximate latency at a quantile, interpolated linearly within the containing bucket.
      *
-     * @param counts   histogram counts, length must be {@link #bucketCount()}
-     * @param quantile the quantile in {@code (0, 1]}
-     * @return the approximate latency at the given quantile, or {@link Duration#ZERO} when the
-     * histogram is empty
+     * <p>Values in the overflow bucket count as the last finite bound.</p>
+     *
+     * @param counts   the histogram counts, one per bucket
+     * @param quantile the quantile, in {@code (0, 1]}
+     * @return the latency, or {@link Duration#ZERO} when the histogram is empty
+     * @throws IllegalArgumentException when {@code counts} has the wrong length or {@code quantile} is out
+     *                                  of range
      */
     public Duration percentile(long[] counts, double quantile) {
         validatePercentileInputs(counts, quantile);

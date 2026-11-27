@@ -16,17 +16,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Actuator endpoint exposing DAL usage and performance statistics.
+ * The actuator endpoint exposing the usage and latency statistics of the DALs, at id
+ * {@code telaiometrics}.
  *
- * <p>Reachable over any actuator transport (HTTP and JMX) at id {@code telaiometrics}:</p>
- * <ul>
- *   <li>{@code GET /actuator/telaiometrics} — per-DAL summary and the slowest operations;</li>
- *   <li>{@code GET /actuator/telaiometrics/{dalName}} — one DAL, overall and per operation;</li>
- *   <li>{@code GET /actuator/telaiometrics/{dalName}/{operation}} — one operation.</li>
- * </ul>
- *
- * <p>All read operations accept optional ISO-8601 {@code from}/{@code to} instants; when omitted
- * the range is the configured default ending at now. Durations in the response are milliseconds.</p>
+ * <p>Each read operation accepts an optional ISO-8601 range: {@code to} defaults to now and {@code from} to
+ * the configured default range before {@code to}. Durations are in milliseconds.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -38,6 +32,13 @@ public class TelaioMetricsEndpoint {
     private final TelaioMetricsProperties.Endpoint properties;
     private final Clock clock;
 
+    /**
+     * Creates the endpoint.
+     *
+     * @param queryService the query service of the statistics
+     * @param properties   the endpoint settings
+     * @param clock        the clock of the default range
+     */
     public TelaioMetricsEndpoint(
         DalMetricsQueryService queryService,
         TelaioMetricsProperties.Endpoint properties,
@@ -48,6 +49,14 @@ public class TelaioMetricsEndpoint {
         this.clock = clock;
     }
 
+    /**
+     * Returns every DAL with activity in the range, and the slowest operations.
+     *
+     * @param from the start of the range, or {@code null} for the default
+     * @param to   the end of the range, or {@code null} for now
+     * @param top  the size of the slowest ranking, or {@code null} for the configured default
+     * @return the overview
+     */
     @ReadOperation
     public MetricsViews.OverviewView overview(
         @Nullable String from,
@@ -71,6 +80,14 @@ public class TelaioMetricsEndpoint {
         return new MetricsViews.OverviewView(range.from(), range.to(), dals, slowest);
     }
 
+    /**
+     * Returns the figures of one DAL, overall and per operation.
+     *
+     * @param dalName the name of the DAL
+     * @param from    the start of the range, or {@code null} for the default
+     * @param to      the end of the range, or {@code null} for now
+     * @return the DAL view
+     */
     @ReadOperation
     public MetricsViews.DalView dal(
         @Selector String dalName,
@@ -88,6 +105,15 @@ public class TelaioMetricsEndpoint {
         return new MetricsViews.DalView(dalName, range.from(), range.to(), overall, operations);
     }
 
+    /**
+     * Returns the figures of one DAL operation.
+     *
+     * @param dalName   the name of the DAL
+     * @param operation the operation, in any case
+     * @param from      the start of the range, or {@code null} for the default
+     * @param to        the end of the range, or {@code null} for now
+     * @return the operation view
+     */
     @ReadOperation
     public MetricsViews.OperationView operation(
         @Selector String dalName,

@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Configuration properties for Telaio Metrics, bound to the {@code telaio.metrics} prefix.
+ * Configuration properties of telaio-metrics, bound to the {@code telaio.metrics} prefix.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -22,19 +22,18 @@ import java.util.List;
 public class TelaioMetricsProperties {
 
     /**
-     * Whether the DAL metrics collection is enabled.
+     * Whether metrics are collected.
      */
     private boolean enabled = true;
 
     /**
-     * Length of one aggregation window. Smaller buckets give finer trends at the cost of more
-     * stored rows.
+     * The length of one aggregation window.
      */
     @NotNull
     private Duration bucketDuration = Duration.ofMinutes(1);
 
     /**
-     * How often completed buckets are flushed to the stores.
+     * How often the completed buckets are flushed to the stores.
      */
     @NotNull
     private Duration flushInterval = Duration.ofMinutes(1);
@@ -57,156 +56,276 @@ public class TelaioMetricsProperties {
     @Valid
     private final Endpoint endpoint = new Endpoint();
 
+    /**
+     * Returns whether metrics are collected.
+     *
+     * @return {@code true} to collect metrics, the default
+     */
     public boolean isEnabled() {
         return enabled;
     }
 
+    /**
+     * Sets whether metrics are collected.
+     *
+     * @param enabled {@code true} to collect metrics
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
 
+    /**
+     * Returns the length of one aggregation window.
+     *
+     * @return the window length, one minute by default
+     */
     public Duration getBucketDuration() {
         return bucketDuration;
     }
 
+    /**
+     * Sets the length of one aggregation window.
+     *
+     * @param bucketDuration the window length
+     */
     public void setBucketDuration(Duration bucketDuration) {
         this.bucketDuration = bucketDuration;
     }
 
+    /**
+     * Returns how often the completed buckets are flushed to the stores.
+     *
+     * @return the flush interval, one minute by default
+     */
     public Duration getFlushInterval() {
         return flushInterval;
     }
 
+    /**
+     * Sets how often the completed buckets are flushed to the stores.
+     *
+     * @param flushInterval the flush interval
+     */
     public void setFlushInterval(Duration flushInterval) {
         this.flushInterval = flushInterval;
     }
 
+    /**
+     * Returns the settings of the latency histogram scale.
+     *
+     * @return the histogram settings
+     */
     public Histogram getHistogram() {
         return histogram;
     }
 
+    /**
+     * Returns the settings of the in-memory store.
+     *
+     * @return the in-memory store settings
+     */
     public InMemory getInMemory() {
         return inMemory;
     }
 
+    /**
+     * Returns the settings of the JDBC store.
+     *
+     * @return the JDBC store settings
+     */
     public Jdbc getJdbc() {
         return jdbc;
     }
 
+    /**
+     * Returns the settings of the Micrometer recorder.
+     *
+     * @return the Micrometer settings
+     */
     public Micrometer getMicrometer() {
         return micrometer;
     }
 
+    /**
+     * Returns the settings of the in-house pipeline.
+     *
+     * @return the in-house settings
+     */
     public InHouse getInHouse() {
         return inHouse;
     }
 
+    /**
+     * Returns the settings of the {@code telaiometrics} actuator endpoint.
+     *
+     * @return the endpoint settings
+     */
     public Endpoint getEndpoint() {
         return endpoint;
     }
 
     /**
-     * Latency histogram scale settings. Changing them makes previously persisted histograms
-     * incomparable: old buckets keep contributing counts and min/max/mean, but are skipped for
-     * percentiles.
+     * Settings of the latency histogram scale.
+     *
+     * <p>Changing them makes the histograms persisted before incomparable: those buckets still contribute
+     * counts, min, max, and mean, but not percentiles.</p>
      */
     public static class Histogram {
 
         /**
-         * Upper bound of the first histogram bucket.
+         * The upper bound of the first bucket.
          */
         @NotNull
         private Duration firstUpperBound = Duration.ofMillis(1);
 
         /**
-         * Geometric growth factor between consecutive bucket bounds.
+         * The geometric growth factor between consecutive bucket bounds.
          */
         @DecimalMin(value = "1.0", inclusive = false)
         private double growthFactor = 2.0;
 
         /**
-         * Total number of histogram buckets, including the overflow bucket.
+         * The number of buckets, including the overflow bucket.
          */
         @Min(2)
         private int bucketCount = 20;
 
         /**
-         * Quantiles computed when merging histogram buckets into statistics. Each value must be in
-         * {@code (0.0, 1.0]}; for example {@code 0.99} gives the 99th percentile latency.
+         * The quantiles computed when merging buckets into statistics, each in {@code (0.0, 1.0]}.
          */
         @NotEmpty
         private List<@DecimalMin(value = "0.0", inclusive = false) @DecimalMax("1.0") Double> quantiles =
             new ArrayList<>(List.of(0.5, 0.9, 0.95, 0.99));
 
+        /**
+         * Returns the upper bound of the first bucket.
+         *
+         * @return the first upper bound, one millisecond by default
+         */
         public Duration getFirstUpperBound() {
             return firstUpperBound;
         }
 
+        /**
+         * Sets the upper bound of the first bucket.
+         *
+         * @param firstUpperBound the first upper bound
+         */
         public void setFirstUpperBound(Duration firstUpperBound) {
             this.firstUpperBound = firstUpperBound;
         }
 
+        /**
+         * Returns the geometric growth factor between consecutive bucket bounds.
+         *
+         * @return the growth factor, {@code 2.0} by default
+         */
         public double getGrowthFactor() {
             return growthFactor;
         }
 
+        /**
+         * Sets the geometric growth factor between consecutive bucket bounds.
+         *
+         * @param growthFactor the growth factor, greater than 1
+         */
         public void setGrowthFactor(double growthFactor) {
             this.growthFactor = growthFactor;
         }
 
+        /**
+         * Returns the number of buckets, including the overflow bucket.
+         *
+         * @return the bucket count, 20 by default
+         */
         public int getBucketCount() {
             return bucketCount;
         }
 
+        /**
+         * Sets the number of buckets, including the overflow bucket.
+         *
+         * @param bucketCount the bucket count, at least 2
+         */
         public void setBucketCount(int bucketCount) {
             this.bucketCount = bucketCount;
         }
 
+        /**
+         * Returns the quantiles computed when merging buckets into statistics.
+         *
+         * @return the quantiles, {@code 0.5}, {@code 0.9}, {@code 0.95}, and {@code 0.99} by default
+         */
         public List<Double> getQuantiles() {
             return quantiles;
         }
 
+        /**
+         * Sets the quantiles computed when merging buckets into statistics.
+         *
+         * @param quantiles the quantiles, each in {@code (0.0, 1.0]}
+         */
         public void setQuantiles(List<Double> quantiles) {
             this.quantiles = quantiles;
         }
     }
 
     /**
-     * Settings for the in-memory fallback store, used when no persistent store is available.
+     * Settings of the in-memory store.
      */
     public static class InMemory {
 
         /**
-         * How long buckets are retained.
+         * How long the buckets are retained.
          */
         @NotNull
         private Duration retention = Duration.ofHours(24);
 
         /**
-         * Hard cap on retained buckets; the oldest are evicted first.
+         * The maximum number of retained buckets; the oldest are evicted first.
          */
         @Positive
         private int maxBuckets = 10_000;
 
+        /**
+         * Returns how long the buckets are retained.
+         *
+         * @return the retention, 24 hours by default
+         */
         public Duration getRetention() {
             return retention;
         }
 
+        /**
+         * Sets how long the buckets are retained.
+         *
+         * @param retention the retention
+         */
         public void setRetention(Duration retention) {
             this.retention = retention;
         }
 
+        /**
+         * Returns the maximum number of retained buckets.
+         *
+         * @return the maximum, 10000 by default
+         */
         public int getMaxBuckets() {
             return maxBuckets;
         }
 
+        /**
+         * Sets the maximum number of retained buckets.
+         *
+         * @param maxBuckets the maximum, positive
+         */
         public void setMaxBuckets(int maxBuckets) {
             this.maxBuckets = maxBuckets;
         }
     }
 
     /**
-     * Settings for the JDBC store.
+     * Settings of the JDBC store.
      */
     public static class Jdbc {
 
@@ -216,10 +335,7 @@ public class TelaioMetricsProperties {
         private boolean enabled = true;
 
         /**
-         * Name of the metrics table. Must be a plain, unqualified SQL identifier, since it is
-         * interpolated into the store's SQL (identifiers cannot be bound as parameters). No schema
-         * prefix: the shipped DDL creates the table unqualified, so the schema is resolved by the
-         * DataSource connection's default schema.
+         * The name of the metrics table: a plain, unqualified SQL identifier.
          */
         @NotBlank
         @Pattern(
@@ -228,196 +344,290 @@ public class TelaioMetricsProperties {
         private String tableName = "telaio_metrics_bucket";
 
         /**
-         * Schema initialization mode: {@code embedded} creates the table only on embedded
-         * databases, {@code always} on any database, {@code never} leaves schema management to
-         * the application (the shipped per-vendor scripts serve as reference DDL).
+         * When the table is created.
          */
         @NotNull
         private SchemaInitialization initializeSchema = SchemaInitialization.EMBEDDED;
 
         /**
-         * How long persisted buckets are retained; older rows are deleted periodically
-         * (see {@link #cleanupInterval}).
+         * How long the persisted buckets are retained.
          */
         @NotNull
         private Duration retention = Duration.ofDays(7);
 
         /**
-         * How often expired rows are deleted. Cleanup is throttled to at most once per interval per
-         * instance (piggybacked on flushes), so scaling to N instances yields N independent deletes
-         * per interval instead of one per flush — avoiding cross-instance lock contention on the
-         * shared table. The delete operation sweeps every instance's expired rows, so rows orphaned by a
-         * crashed instance are still reclaimed.
+         * How often the expired rows are deleted, per instance.
          */
         @NotNull
         private Duration cleanupInterval = Duration.ofHours(1);
 
         /**
-         * Database platform used to resolve the schema script (e.g. {@code postgresql}).
-         * Auto-detected from the DataSource when unset.
+         * The database platform of the schema script, such as {@code postgresql}; detected from the
+         * DataSource when unset.
          */
         private @Nullable String platform;
 
+        /**
+         * Returns whether the JDBC store is used when a DataSource is available.
+         *
+         * @return {@code true} to use the JDBC store, the default
+         */
         public boolean isEnabled() {
             return enabled;
         }
 
+        /**
+         * Sets whether the JDBC store is used when a DataSource is available.
+         *
+         * @param enabled {@code true} to use the JDBC store
+         */
         public void setEnabled(boolean enabled) {
             this.enabled = enabled;
         }
 
+        /**
+         * Returns the name of the metrics table.
+         *
+         * @return the table name, {@code telaio_metrics_bucket} by default
+         */
         public String getTableName() {
             return tableName;
         }
 
+        /**
+         * Sets the name of the metrics table.
+         *
+         * @param tableName the table name, a plain, unqualified SQL identifier
+         */
         public void setTableName(String tableName) {
             this.tableName = tableName;
         }
 
+        /**
+         * Returns when the table is created.
+         *
+         * @return the initialization mode, {@link SchemaInitialization#EMBEDDED} by default
+         */
         public SchemaInitialization getInitializeSchema() {
             return initializeSchema;
         }
 
+        /**
+         * Sets when the table is created.
+         *
+         * @param initializeSchema the initialization mode
+         */
         public void setInitializeSchema(SchemaInitialization initializeSchema) {
             this.initializeSchema = initializeSchema;
         }
 
+        /**
+         * Returns how long the persisted buckets are retained.
+         *
+         * @return the retention, seven days by default
+         */
         public Duration getRetention() {
             return retention;
         }
 
+        /**
+         * Sets how long the persisted buckets are retained.
+         *
+         * @param retention the retention
+         */
         public void setRetention(Duration retention) {
             this.retention = retention;
         }
 
+        /**
+         * Returns how often the expired rows are deleted.
+         *
+         * @return the cleanup interval, one hour by default
+         */
         public Duration getCleanupInterval() {
             return cleanupInterval;
         }
 
+        /**
+         * Sets how often the expired rows are deleted.
+         *
+         * @param cleanupInterval the cleanup interval
+         */
         public void setCleanupInterval(Duration cleanupInterval) {
             this.cleanupInterval = cleanupInterval;
         }
 
+        /**
+         * Returns the database platform of the schema script.
+         *
+         * @return the platform, or {@code null} to detect it from the DataSource
+         */
         public @Nullable String getPlatform() {
             return platform;
         }
 
+        /**
+         * Sets the database platform of the schema script.
+         *
+         * @param platform the platform, or {@code null} to detect it from the DataSource
+         */
         public void setPlatform(@Nullable String platform) {
             this.platform = platform;
         }
 
         /**
-         * Schema initialization modes, mirroring the Spring convention used by Session, Batch,
-         * and Quartz JDBC stores.
+         * When the metrics table is created.
          */
         public enum SchemaInitialization {
             /**
-             * Initialize the schema only when the DataSource is an embedded database.
+             * Only when the DataSource is an embedded database.
              */
             EMBEDDED,
             /**
-             * Always initialize the schema.
+             * Always.
              */
             ALWAYS,
             /**
-             * Never initialize the schema.
+             * Never.
              */
             NEVER
         }
     }
 
     /**
-     * Settings for the Micrometer recorder.
-     * Opt-in and, when active, supersedes the in-house path
-     * (see {@link InHouse}).
+     * Settings of the Micrometer recorder.
      */
     public static class Micrometer {
 
         /**
-         * Whether DAL timings are recorded into a Micrometer {@code MeterRegistry}. Requires
-         * Micrometer on the classpath and a {@code MeterRegistry} bean. Off by default — activation
-         * is explicit rather than keyed off classpath presence, since Spring Boot auto-creates a
-         * registry whenever Micrometer is present.
+         * Whether the invocations are recorded into a Micrometer {@code MeterRegistry}. Requires Micrometer
+         * on the classpath and a {@code MeterRegistry} bean.
          */
         private boolean enabled = false;
 
         /**
-         * Name of the Micrometer {@code Timer}, tagged with {@code dal}, {@code operation}, and
-         * {@code outcome}. The configured Micrometer registry maps it to its backend's own naming
-         * convention.
+         * The name of the Micrometer timer.
          */
         @NotBlank
         private String metricName = "telaio.dal.operation";
 
+        /**
+         * Returns whether the invocations are recorded into a Micrometer {@code MeterRegistry}.
+         *
+         * @return {@code true} to record into Micrometer, {@code false} by default
+         */
         public boolean isEnabled() {
             return enabled;
         }
 
+        /**
+         * Sets whether the invocations are recorded into a Micrometer {@code MeterRegistry}.
+         *
+         * @param enabled {@code true} to record into Micrometer
+         */
         public void setEnabled(boolean enabled) {
             this.enabled = enabled;
         }
 
+        /**
+         * Returns the name of the Micrometer timer.
+         *
+         * @return the timer name, {@code telaio.dal.operation} by default
+         */
         public String getMetricName() {
             return metricName;
         }
 
+        /**
+         * Sets the name of the Micrometer timer.
+         *
+         * @param metricName the timer name
+         */
         public void setMetricName(String metricName) {
             this.metricName = metricName;
         }
     }
 
     /**
-     * Controls the in-house collection path (aggregator, flush scheduler, store, and the
-     * {@code telaiometrics} endpoint).
+     * Settings of the in-house pipeline: aggregator, flush scheduler, store, and endpoint.
      */
     public static class InHouse {
 
         /**
-         * Whether the in-house path is active. Unset (the default) means "on, unless the Micrometer
-         * recorder takes over" — set it explicitly to {@code true} to run both paths during a
-         * transition, or to {@code false} to disable the in-house path outright. The dynamic
-         * default is resolved by {@code OnInHouseMetricsCondition}.
+         * Whether the in-house pipeline is active. Unset means active unless the Micrometer recorder is.
          */
         private @Nullable Boolean enabled;
 
+        /**
+         * Returns whether the in-house pipeline is active.
+         *
+         * @return {@code true} or {@code false} when set, or {@code null} for active unless the Micrometer
+         * recorder is
+         */
         public @Nullable Boolean getEnabled() {
             return enabled;
         }
 
+        /**
+         * Sets whether the in-house pipeline is active.
+         *
+         * @param enabled {@code true} or {@code false}, or {@code null} for active unless the Micrometer
+         *                recorder is
+         */
         public void setEnabled(@Nullable Boolean enabled) {
             this.enabled = enabled;
         }
     }
 
     /**
-     * Settings for the {@code telaiometrics} actuator endpoint.
+     * Settings of the {@code telaiometrics} actuator endpoint.
      */
     public static class Endpoint {
 
         /**
-         * Time range used when a request does not specify {@code from}/{@code to}.
+         * The time range of a request without {@code from} and {@code to}.
          */
         @NotNull
         private Duration defaultRange = Duration.ofHours(1);
 
         /**
-         * Default size of the slowest-operations ranking in the overview.
+         * The default size of the slowest-operations ranking.
          */
         @Positive
         private int topN = 10;
 
+        /**
+         * Returns the time range of a request without {@code from} and {@code to}.
+         *
+         * @return the default range, one hour by default
+         */
         public Duration getDefaultRange() {
             return defaultRange;
         }
 
+        /**
+         * Sets the time range of a request without {@code from} and {@code to}.
+         *
+         * @param defaultRange the default range
+         */
         public void setDefaultRange(Duration defaultRange) {
             this.defaultRange = defaultRange;
         }
 
+        /**
+         * Returns the default size of the slowest-operations ranking.
+         *
+         * @return the size, 10 by default
+         */
         public int getTopN() {
             return topN;
         }
 
+        /**
+         * Sets the default size of the slowest-operations ranking.
+         *
+         * @param topN the size, positive
+         */
         public void setTopN(int topN) {
             this.topN = topN;
         }

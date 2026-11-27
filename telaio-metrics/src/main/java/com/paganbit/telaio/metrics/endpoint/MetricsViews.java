@@ -11,8 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Response DTOs for the {@code telaiometrics} actuator endpoint, plus the mapping from internal
- * {@link DalMetricsStats} to the millisecond-based views exposed over HTTP/JMX.
+ * The responses of the {@code telaiometrics} actuator endpoint, with durations in milliseconds.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -23,7 +22,16 @@ public final class MetricsViews {
     }
 
     /**
-     * Usage and latency figures, with durations expressed in milliseconds for readability.
+     * The usage and latency figures, with durations in milliseconds.
+     *
+     * @param count            the number of invocations
+     * @param errorCount       the invocations that failed because of the service
+     * @param clientErrorCount the invocations that failed because of the caller
+     * @param meanMs           the average elapsed time
+     * @param minMs            the smallest elapsed time
+     * @param maxMs            the largest elapsed time
+     * @param totalMs          the sum of the elapsed times
+     * @param percentilesMs    the latencies keyed by percentile name, such as {@code p99}
      */
     public record StatsView(
         long count,
@@ -53,19 +61,31 @@ public final class MetricsViews {
     }
 
     /**
-     * One row in the overview: a DAL with its merged-across-operations figures.
+     * One row of the overview: a DAL with its figures merged across operations.
+     *
+     * @param dalName the name of the DAL
+     * @param stats   the figures
      */
     public record DalSummaryView(String dalName, StatsView stats) {
     }
 
     /**
-     * One row in the slowest ranking: a (DAL, operation) pair with its figures.
+     * One row of the slowest ranking: a DAL operation with its figures.
+     *
+     * @param dalName   the name of the DAL
+     * @param operation the operation
+     * @param stats     the figures
      */
     public record OperationRankView(String dalName, DalOperationType operation, StatsView stats) {
     }
 
     /**
-     * The top-level overview returned by {@code GET /actuator/telaiometrics}.
+     * The overview: every DAL and the slowest operations.
+     *
+     * @param from    the start of the range, inclusive
+     * @param to      the end of the range, exclusive
+     * @param dals    one row per DAL
+     * @param slowest the slowest operations, slowest first
      */
     public record OverviewView(
         Instant from,
@@ -76,7 +96,13 @@ public final class MetricsViews {
     }
 
     /**
-     * A single DAL drill-down returned by {@code GET /actuator/telaiometrics/{dalName}}.
+     * One DAL: its overall figures and those of each operation.
+     *
+     * @param dalName    the name of the DAL
+     * @param from       the start of the range, inclusive
+     * @param to         the end of the range, exclusive
+     * @param overall    the figures merged across operations
+     * @param operations the figures keyed by operation
      */
     public record DalView(
         String dalName,
@@ -88,8 +114,13 @@ public final class MetricsViews {
     }
 
     /**
-     * A single operation drill-down returned by
-     * {@code GET /actuator/telaiometrics/{dalName}/{operation}}.
+     * One DAL operation.
+     *
+     * @param dalName   the name of the DAL
+     * @param operation the operation
+     * @param from      the start of the range, inclusive
+     * @param to        the end of the range, exclusive
+     * @param stats     the figures
      */
     public record OperationView(
         String dalName,

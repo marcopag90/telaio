@@ -14,18 +14,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Contributes the metrics interceptor to every DAL.
+ * Contributes the {@link DalMetricsInterceptor} of each DAL, at
+ * {@link DalInterceptorProvider#METRICS_PRECEDENCE}.
  *
- * <p>Metrics collection is on by default — the inverse of auditing's opt-in — because
- * performance problems tend to appear where nobody thought to opt in. A DAL is excluded with
- * {@code @DalMetrics(enabled = false)}, or measured partially via
- * {@link DalMetrics#operations()}. Ordered as
- * {@link DalInterceptorProvider#METRICS_PRECEDENCE}: inside audit, so timings measure the DAL
- * operation itself rather than the overhead of outer concerns.</p>
- *
- * <p>The interceptor fans the measurement out to every available {@link DalMetricsRecorder}.
- * When none is configured (e.g., the in-house pipeline is disabled and no Micrometer recorder is
- * active), no interceptor is contributed and the DAL incurs no measurement overhead.</p>
+ * <p>A DAL annotated with {@code @DalMetrics(enabled = false)} is skipped. Without recorders, no
+ * interceptor is contributed.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -34,6 +27,11 @@ public class DalMetricsInterceptorProvider implements DalInterceptorProvider {
 
     private final List<DalMetricsRecorder> recorders;
 
+    /**
+     * Creates the provider.
+     *
+     * @param recorders the recorders of each measurement
+     */
     public DalMetricsInterceptorProvider(List<DalMetricsRecorder> recorders) {
         this.recorders = recorders;
     }
@@ -56,8 +54,10 @@ public class DalMetricsInterceptorProvider implements DalInterceptorProvider {
     }
 
     /**
-     * Normalizes the annotation's operation set: no annotation or an empty array means all
-     * operations.
+     * Returns the operations measured under an annotation: all of them without one, or when it names none.
+     *
+     * @param definition the annotation of the DAL, or {@code null}
+     * @return the measured operations
      */
     Set<DalOperationType> measuredOperations(@Nullable DalMetrics definition) {
         return definition == null || definition.operations().length == 0
