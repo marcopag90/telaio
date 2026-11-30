@@ -12,12 +12,11 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * The {@link DalChannelDefinition} of the REST channel: reads {@link DalWeb} to answer which operations
- * a DAL exposes on {@link DalChannels#REST}.
+ * The {@link DalChannelDefinition} of {@link DalChannels#REST}: a DAL exposes the operations its
+ * {@link DalWeb} declares.
  *
- * <p>No annotation means every operation; an annotation means the listed ones; an empty list means none,
- * so the DAL is not on REST. The annotation is looked up through the class hierarchy, so a declaration on
- * a base class applies to its subclasses.</p>
+ * <p>Without the annotation every operation is exposed; with an empty list, none. The annotation is looked
+ * up through the class hierarchy.</p>
  *
  * @author Marco Pagan
  * @since 3.0.0

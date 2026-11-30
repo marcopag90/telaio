@@ -5,9 +5,8 @@ import com.paganbit.telaio.web.DalRestApiV1;
 import java.lang.annotation.*;
 
 /**
- * Annotation used to resolve and convert an entity ID dynamically based on the DAL context.
- * This annotation replaces the need for {@code @PathVariable("id")} and allows runtime conversion
- * to the proper ID type using the DAL registry.
+ * Marks the handler parameter receiving the entity identifier of the path, decoded to the identifier type
+ * of the DAL.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -18,7 +17,9 @@ import java.lang.annotation.*;
 public @interface DalId {
 
     /**
-     * The name of the path variable that contains the ID (default is "id").
+     * Returns the name of the path variable holding the id.
+     *
+     * @return the variable name, {@code id} by default
      */
     String value() default DalRestApiV1.PATH_VARIABLE_ID;
 }

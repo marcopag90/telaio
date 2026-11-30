@@ -7,12 +7,10 @@ import org.springframework.http.HttpMethod;
 import java.util.*;
 
 /**
- * The one place that maps DAL operations onto the {@code /dal/v1} REST surface: which URI serves each
- * operation and with which HTTP method.
+ * The URI and the HTTP method of each DAL operation on {@code /dal/v1}.
  *
- * <p>Two URIs exist per DAL — the collection ({@code /dal/v1/{dalName}}) serving {@code CREATE} and
- * {@code READ}, and the item ({@code /dal/v1/{dalName}/{id}}) serving {@code READ_ONE}, {@code UPDATE}
- * and {@code DELETE}.
+ * <p>The collection URI serves {@code CREATE} and {@code READ}. The item URI serves {@code READ_ONE},
+ * {@code UPDATE}, and {@code DELETE}.</p>
  *
  * @author Marco Pagan
  * @since 3.0.0
@@ -30,13 +28,13 @@ public final class DalRestOperationMapping {
     public static final String ITEM_PATH = COLLECTION_PATH + "/{" + DalApiV1.PATH_VARIABLE_ID + "}";
 
     /**
-     * Operations served by the collection URI.
+     * The operations served by the collection URI.
      */
     public static final Set<DalOperationType> COLLECTION_OPERATIONS =
         Collections.unmodifiableSet(EnumSet.of(DalOperationType.CREATE, DalOperationType.READ));
 
     /**
-     * Operations served by the item URI.
+     * The operations served by the item URI.
      */
     public static final Set<DalOperationType> ITEM_OPERATIONS = Collections.unmodifiableSet(
         EnumSet.of(DalOperationType.READ_ONE, DalOperationType.UPDATE, DalOperationType.DELETE));
@@ -53,10 +51,9 @@ public final class DalRestOperationMapping {
     }
 
     /**
-     * Returns the absolute collection path of a DAL, e.g. {@code /dal/v1/products}. Passing
-     * {@link #COLLECTION_PATH} gives the templated form {@code /dal/v1/{dalName}}.
+     * Returns the absolute collection path of a DAL, or its template when given {@link #COLLECTION_PATH}.
      *
-     * @param dalName the DAL name, or a path template
+     * @param dalName the name of the DAL, or a path template
      * @return the absolute path
      */
     public static String collectionPath(String dalName) {
@@ -64,10 +61,10 @@ public final class DalRestOperationMapping {
     }
 
     /**
-     * Returns the absolute item path template of a DAL, e.g. {@code /dal/v1/products/{id}}. Passing
-     * {@link #COLLECTION_PATH} gives the fully templated form {@code /dal/v1/{dalName}/{id}}.
+     * Returns the absolute item path template of a DAL, or the fully templated form when given
+     * {@link #COLLECTION_PATH}.
      *
-     * @param dalName the DAL name, or a path template
+     * @param dalName the name of the DAL, or a path template
      * @return the absolute path template
      */
     public static String itemPath(String dalName) {
@@ -75,7 +72,7 @@ public final class DalRestOperationMapping {
     }
 
     /**
-     * Returns the HTTP method serving the given operation.
+     * Returns the HTTP method serving an operation.
      *
      * @param operation the operation
      * @return its HTTP method
@@ -85,7 +82,7 @@ public final class DalRestOperationMapping {
     }
 
     /**
-     * Returns the operations sharing the URI of the given one, the operation itself included.
+     * Returns the operations sharing the URI of an operation, that operation included.
      *
      * @param operation the operation
      * @return the operations served by the same URI
@@ -95,12 +92,11 @@ public final class DalRestOperationMapping {
     }
 
     /**
-     * Returns the HTTP methods still served on the URI of {@code attempted}, given the operations a DAL
-     * exposes: the {@code Allow} header of a {@code 405} response. Empty when the URI serves nothing,
-     * which is the {@code 404} case.
+     * Returns the HTTP methods the URI of an attempted operation still serves, given the operations a DAL
+     * exposes: the {@code Allow} header of a {@code 405} response. Empty when the URI serves nothing.
      *
      * @param exposed   the operations the DAL exposes on REST
-     * @param attempted the operation that was attempted and is not exposed
+     * @param attempted the attempted operation, not exposed
      * @return the allowed methods, in operation order, without duplicates
      */
     public static Set<HttpMethod> allowedMethods(Set<DalOperationType> exposed, DalOperationType attempted) {

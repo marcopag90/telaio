@@ -26,7 +26,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.ProblemDetail;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import tools.jackson.databind.ObjectMapper;
@@ -34,7 +33,10 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio Web
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-web.
+ *
+ * <p>Active in a servlet web application. The {@code TELAIO} OpenAPI group is registered when springdoc
+ * is on the classpath and {@code telaio.web.openapi.enabled} is {@code true}.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -49,9 +51,7 @@ import java.util.List;
 public class TelaioWebAutoConfiguration {
 
     /**
-     * The REST channel definition that core's operation adapter assembler consults to build the
-     * (rest, DAL) chains. Reads {@link com.paganbit.telaio.web.annotation.DalWeb} to decide which
-     * operations each DAL exposes over REST.
+     * The definition of the REST channel.
      */
     @Bean
     @ConditionalOnMissingBean(DalRestChannelDefinition.class)
@@ -71,22 +71,28 @@ public class TelaioWebAutoConfiguration {
     }
 
     /**
-     * Maps Spring Security's {@code AccessDeniedException} to a generic {@code 403} {@link ProblemDetail},
-     * registered only when Spring Security is on the classpath so the web module needs it merely
-     * {@code optional}. Kept separate from {@link TelaioWebExceptionHandler} so that handler never
-     * references a Spring Security type.
+     * The access-denied advice, registered when Spring Security is on the classpath.
      */
+    // A separate bean, so that TelaioWebExceptionHandler never references a Spring Security type
     @Bean
     @ConditionalOnClass(name = "org.springframework.security.access.AccessDeniedException")
     TelaioAccessDeniedExceptionHandler telaioAccessDeniedExceptionHandler() {
         return new TelaioAccessDeniedExceptionHandler();
     }
 
+    /**
+     * Registers the {@link DalIdArgumentResolver}.
+     */
     @Configuration(proxyBeanMethods = false)
     static class TelaioWebMvcConfiguration implements WebMvcConfigurer {
 
         private final DalIdArgumentResolver dalIdArgumentResolver;
 
+        /**
+         * Creates the configuration.
+         *
+         * @param dalIdArgumentResolver the resolver of the {@code DalId} parameters
+         */
         public TelaioWebMvcConfiguration(DalIdArgumentResolver dalIdArgumentResolver) {
             this.dalIdArgumentResolver = dalIdArgumentResolver;
         }
@@ -98,17 +104,19 @@ public class TelaioWebAutoConfiguration {
     }
 
     /**
-     * Registers the branded {@code TELAIO} {@link GroupedOpenApi} group only when
-     * {@code telaio.web.openapi.enabled=true}. Opt-in because declaring any {@link GroupedOpenApi}
-     * switches springdoc into grouped mode, hiding a consuming application's own endpoints until it
-     * declares its own groups. The group's version is the Telaio library's own version resolved by
-     * {@link TelaioVersionProvider}, never the consuming application's {@code GitProperties}.
+     * The {@code TELAIO} {@link GroupedOpenApi} group, registered when {@code telaio.web.openapi.enabled}
+     * is {@code true}.
      */
+    // Opt-in because declaring any GroupedOpenApi switches springdoc into grouped mode, hiding the
+    // application's own endpoints until it declares its own groups.
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(GroupedOpenApi.class)
     @ConditionalOnProperty(prefix = "telaio.web.openapi", name = "enabled", havingValue = "true")
     static class OpenApiConfiguration {
 
+        /**
+         * The name of the group bean.
+         */
         public static final String DAL_API_V1_GROUP_BEAN_NAME = "dalApiV1Group";
 
         private static final String GROUP_NAME = "TELAIO";
@@ -126,10 +134,8 @@ public class TelaioWebAutoConfiguration {
         }
 
         /**
-         * Builds the branded {@code TELAIO} group for the DAL API. Beyond the branded {@code Info}, it
-         * registers every {@link TelaioOpenApiGroupCustomizer} bean as a <em>group-scoped</em> customizer,
-         * so modules like {@code telaio-openapi} can enrich the DAL documentation inside this group only —
-         * without leaking into a consuming application's other OpenAPI groups.
+         * Builds the group, with the Telaio {@link Info} and every {@link TelaioOpenApiGroupCustomizer}
+         * bean as a group-scoped customizer. The version is the one of the Telaio library.
          */
         @Bean(DAL_API_V1_GROUP_BEAN_NAME)
         GroupedOpenApi dalApiV1Group(ObjectProvider<TelaioOpenApiGroupCustomizer> groupCustomizers) {

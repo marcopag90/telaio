@@ -16,7 +16,6 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.servlet.HandlerMapping;
-
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
@@ -24,16 +23,11 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * Argument resolver for the {@link DalId} annotation.
+ * Resolves a {@link DalId} parameter by decoding the path variable to the id type of the DAL named in the
+ * path.
  *
- * <p>Dynamically converts the ID path variable into the appropriate Java type based on the DAL
- * context. It supports both simple IDs (e.g. {@code Long}, {@code String}) and complex IDs
- * (composite keys), which are expected to be passed as Base64-encoded JSON objects.</p>
- *
- * <p>The conversion itself is delegated to the {@link DalIdCodec}. The target DAL is resolved through its
- * registered definition, never by looking a bean up under the client-supplied path segment: an unknown
- * name, an internal DAL and a DAL that exposes nothing on REST all raise {@link DalNotFoundException}, so
- * the item routes answer exactly like the collection route and reveal none of them.</p>
+ * <p>The DAL is resolved through its definition. An unknown name, an internal DAL, and a DAL exposing
+ * nothing on REST raise {@link DalNotFoundException} before the id is decoded.</p>
  *
  * @author Marco Pagan
  * @see DalId
@@ -47,13 +41,12 @@ public class DalIdArgumentResolver implements HandlerMethodArgumentResolver {
     private final DalIdCodec dalIdCodec;
 
     /**
-     * Creates a resolver whose codec uses the given simple-type classification — typically the
-     * aggregated predicate carrying backend-contributed types.
+     * Creates the resolver.
      *
-     * @param catalog             the registry resolving the target DAL and its definition by name
-     * @param restChannel         the REST channel definition, telling whether the DAL is on REST at all
-     * @param objectMapper        the mapper backing the id codec
-     * @param simpleTypePredicate the classification deciding raw-vs-Base64 id travel
+     * @param catalog             the catalog of the DALs
+     * @param restChannel         the definition of the REST channel
+     * @param objectMapper        the mapper of the id codec
+     * @param simpleTypePredicate the predicate telling which identifier types travel as their string form
      */
     public DalIdArgumentResolver(
         DalCatalog catalog,
@@ -102,10 +95,8 @@ public class DalIdArgumentResolver implements HandlerMethodArgumentResolver {
     }
 
     /**
-     * Resolves the DAL named by the path segment through its definition. An unknown name is rejected by
-     * the registry; an internal DAL, or one that exposes nothing on REST, is rejected here with the same
-     * exception, so that neither is distinguishable from a name that does not exist — not even by the
-     * shape of its id, which is never decoded for them.
+     * Returns the DAL of a name, or raises {@link DalNotFoundException} when it is unknown, internal, or
+     * exposes nothing on REST.
      */
     private Dal<?, ?> exposedDal(String dalName) {
         DalDefinitionEntry definition = catalog.getDefinitionByName(dalName);

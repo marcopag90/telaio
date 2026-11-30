@@ -26,14 +26,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Translates the DAL exceptions that surface on the REST channel into RFC 9457 {@link ProblemDetail}
- * responses ({@code application/problem+json}) — the single, framework-native error standard for this API.
+ * Translates the exceptions of the REST channel into RFC 9457 {@link ProblemDetail} responses, on
+ * {@link DalRestApiV1Controller} only.
  *
- * <p>The advice applies to {@link DalRestApiV1Controller} only: a host application's own controllers keep
- * their own error handling (and Spring Security's default behavior for access denials). The Spring
- * Security translation lives in {@link TelaioAccessDeniedExceptionHandler}, a separate advice with the same
- * scope registered only when Spring Security is on the classpath, so this class never references a Spring
- * Security type.</p>
+ * <p>Client faults are logged at {@code DEBUG}, server faults at {@code WARN}. The bodies carry a generic
+ * detail, except the not-found {@code 404}, which carries the message of the exception; the specifics stay
+ * in the log. Access denials are handled by {@link TelaioAccessDeniedExceptionHandler}.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -49,18 +47,22 @@ public class TelaioWebExceptionHandler {
     private final DalRestChannelDefinition restChannel;
 
     /**
-     * @param definitions the DAL definitions, to find the class of the DAL a rejected call targeted
-     * @param restChannel the REST channel definition, to compute what that DAL still exposes
+     * Creates the handler.
+     *
+     * @param definitions the registry of the DAL definitions
+     * @param restChannel the definition of the REST channel
      */
     public TelaioWebExceptionHandler(DalDefinitionRegistry definitions, DalRestChannelDefinition restChannel) {
         this.definitions = definitions;
         this.restChannel = restChannel;
     }
 
+    /**
+     * Maps a validation failure to {@code 400}, with the field errors.
+     */
     @ExceptionHandler(DalEntityValidationException.class)
     ProblemDetail handleEntityValidationException(DalEntityValidationException ex) {
-        // Client error: keep it off the default log level but leave an on-demand trace (field names only,
-        // never the rejected values, which may be sensitive).
+        // Field names only, never the rejected values, which may be sensitive
         log.debug("Request validation failed ({} field error(s): {})",
             ex.getErrors().size(), ex.getErrors().stream().map(FieldError::getField).toList());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
@@ -69,11 +71,7 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * Maps a malformed {@code q} filter expression to {@code 400 Bad Request}. Raised by the filter
-     * parser before the operation reaches the {@code Dal}, so a syntactically invalid filter is rejected
-     * rather than silently ignored (which would otherwise leak every row). The body carries a stable,
-     * generic detail; the parser's own message (which echoes fragments of the client's input) stays in
-     * the on-demand debug log only.
+     * Maps a malformed filter expression to {@code 400}.
      */
     @ExceptionHandler(InvalidSyntaxException.class)
     ProblemDetail handleInvalidFilterSyntax(InvalidSyntaxException ex) {
@@ -82,27 +80,18 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * Maps a well-formed {@code q} filter that cannot be applied to the target entity — an unknown or
-     * non-persistent field, a field the principal is not allowed to read, or a function that is unknown or
-     * unsupported by the persistence backend — to {@code 400 Bad Request}. Raised uniformly by every
-     * backend's filter converter (and, for the RBAC case, by the security interceptor before the read).
-     * The body carries a stable, generic detail; the field name stays in the on-demand debug log only.
+     * Maps a filter the entity, the backend, or the principal cannot honor to {@code 400}.
      */
     @ExceptionHandler(DalInvalidFilterException.class)
     ProblemDetail handleInvalidFilter(DalInvalidFilterException ex) {
-        // The wrapped cause names the failing conversion/function; its type is enough to tell the cases
-        // apart, and its message (which may echo the rejected literal) stays out of the log.
+        // The type of the cause tells the cases apart; its message may echo the rejected literal
         log.debug("Invalid filter expression rejected: {} ({})", ex.getMessage(),
             ex.getCause() != null ? ex.getCause().getClass().getName() : "no cause");
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid filter expression");
     }
 
     /**
-     * Maps a {@code sort} parameter the read cannot honor — an unknown or non-persistent property, a
-     * property the backend cannot order by, or one the principal is not allowed to read — to
-     * {@code 400 Bad Request}. Raised uniformly by every backend (and, for the RBAC case, by the
-     * security interceptor before the read). The body carries a stable, generic detail; the property
-     * name stays in the on-demand debug log only.
+     * Maps a sort the entity, the backend, or the principal cannot honor to {@code 400}.
      */
     @ExceptionHandler(DalInvalidSortException.class)
     ProblemDetail handleInvalidSort(DalInvalidSortException ex) {
@@ -111,11 +100,7 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * Maps a malformed {@code {id}} path segment (invalid Base64 for a composite key, or a value
-     * that cannot be converted into the DAL's ID type) to {@code 400 Bad Request}. Raised by the
-     * shared wire-contract codec while resolving the {@code @DalId} argument — malformed client
-     * input. The body carries a stable, generic detail; the codec's reason
-     * stays in the on-demand debug log only.
+     * Maps a malformed id path segment to {@code 400}.
      */
     @ExceptionHandler(DalIdCodecException.class)
     ProblemDetail handleMalformedId(DalIdCodecException ex) {
@@ -124,15 +109,10 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * Maps a missing entity or DAL to {@code 404 Not Found}.
-     *
-     * <p>{@link DalNotFoundException} is matched here (rather than by the broader
-     * {@link DalRegistryException} handler below) because, although it extends
-     * {@code DalRegistryException}, a missing DAL service is a not-found condition, not an
-     * internal error. Spring resolves the most specific {@code @ExceptionHandler}, so a
-     * {@code DalNotFoundException} lands here while any other {@code DalRegistryException}
-     * falls through to the {@code 500} handler.</p>
+     * Maps a missing entity or DAL to {@code 404}.
      */
+    // DalNotFoundException extends DalRegistryException; Spring picks the most specific handler, so it
+    // lands here while every other registry failure falls through to the 500 handler.
     @ExceptionHandler({DalEntityNotFoundException.class, DalNotFoundException.class})
     ProblemDetail handleNotFound(RuntimeException ex) {
         log.debug("Resource not found: {}", ex.getMessage());
@@ -140,10 +120,7 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * Maps an optimistic-locking failure to {@code 409 Conflict}. Raised when a versioned entity
-     * (JPA {@code @Version}) is modified concurrently between its load and the write or remove operation
-     * that follows — the client should re-read the resource and retry. The body stays generic;
-     * the conflicting state is never exposed.
+     * Maps a concurrent modification of a versioned entity to {@code 409}.
      */
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ProblemDetail handleOptimisticLockingFailure(OptimisticLockingFailureException ex) {
@@ -153,8 +130,7 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * Maps a DAL registry resolution failure (other than {@link DalNotFoundException}) to
-     * {@code 500 Internal Server Error}. The internal cause is logged, never exposed in the body.
+     * Maps any other registry failure to {@code 500}; the cause is logged, never exposed.
      */
     @ExceptionHandler(DalRegistryException.class)
     ProblemDetail handleRegistryException(DalRegistryException ex) {
@@ -164,12 +140,8 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * Maps core's rejection of a non-exposed operation to {@code 405 Method Not Allowed} (with an
-     * {@code Allow} header listing the methods the target URI still serves, computed from the DAL's
-     * {@code @DalWeb} through the REST channel definition) or, when the URI serves nothing, to
-     * {@code 404 Not Found} so the URI's existence is not revealed. Both intentionally carry an empty body
-     * (the {@code 404} variant must not hint that the operation exists), so this method does not return a
-     * {@link ProblemDetail}.
+     * Maps a non-exposed operation to {@code 405} with the {@code Allow} header, or to {@code 404} when the
+     * URI serves nothing, both with an empty body.
      */
     @ExceptionHandler(DalOperationNotExposedException.class)
     ResponseEntity<Void> handleOperationNotExposed(DalOperationNotExposedException ex) {
@@ -185,9 +157,7 @@ public class TelaioWebExceptionHandler {
     }
 
     /**
-     * The methods the target URI still serves. Core raises the exception only for a registered DAL, but a
-     * host component may raise it with a name of its own: an unknown name then answers {@code 404} rather
-     * than failing inside the handler.
+     * Returns the methods the URI still serves; an unknown DAL name serves none.
      */
     private Set<HttpMethod> allowedMethods(DalOperationNotExposedException ex) {
         try {

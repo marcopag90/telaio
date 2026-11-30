@@ -13,7 +13,7 @@ sensible defaults suitable for both development and production.
 
 | Property          | Type    | Default | Description                                                                                                                                                                                             |
 |-------------------|---------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `openapi.enabled` | boolean | `true`  | Whether to register the branded `TELAIO` OpenAPI group with springdoc. If your app uses `GroupedOpenApi` elsewhere, you may want to set this to `false` to avoid switching springdoc into grouped mode. |
+| `openapi.enabled` | boolean | `false` | Whether to register the branded `TELAIO` OpenAPI group with springdoc. Opt-in: enabling it switches springdoc into grouped mode, so an app with its own endpoints must declare its own `GroupedOpenApi` to keep them documented. |
 
 **Example**:
 

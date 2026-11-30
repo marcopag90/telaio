@@ -233,7 +233,7 @@ Allow: GET
 
 | Property          | Type    | Default | Purpose                                                                                                                                                                                                                                          |
 |-------------------|---------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `openapi.enabled` | Boolean | `true`  | Whether to register the branded `TELAIO` OpenAPI group. On by default; enabling it declares a `GroupedOpenApi`, which switches springdoc into grouped mode, so the consuming app must then declare its own groups to keep its endpoints visible. |
+| `openapi.enabled` | Boolean | `false` | Whether to register the branded `TELAIO` OpenAPI group. Opt-in: enabling it declares a `GroupedOpenApi`, which switches springdoc into grouped mode, so the consuming app must then declare its own groups to keep its endpoints visible. |
 
 ## See Also
 

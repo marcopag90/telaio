@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * Exposes the registered DAL services over REST, delegating each request to the
- * {@link DalOperationAdapter} assembled for the {@link DalChannels#REST} channel.
+ * The {@link DalRestApiV1} controller, delegating each request to the {@link DalOperationAdapter} of the
+ * DAL on {@link DalChannels#REST}.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -28,6 +28,12 @@ public class DalRestApiV1Controller implements DalRestApiV1 {
     private final DalOperationAdapterRegistry adapterRegistry;
     private final FilterStringConverter filterStringConverter;
 
+    /**
+     * Creates the controller.
+     *
+     * @param adapterRegistry       the registry of the operation adapters
+     * @param filterStringConverter the parser of the filter expressions
+     */
     DalRestApiV1Controller(
         DalOperationAdapterRegistry adapterRegistry,
         FilterStringConverter filterStringConverter
@@ -48,10 +54,7 @@ public class DalRestApiV1Controller implements DalRestApiV1 {
     }
 
     /**
-     * Parses the {@code q} parameter. A syntax error propagates as the parser's
-     * {@code InvalidSyntaxException}; a function name the parser has no definition for surfaces from
-     * Turkraft as an {@link UnsupportedOperationException}, which is client input rather than a server
-     * fault and is therefore reported as a {@link DalInvalidFilterException}.
+     * Parses the filter expression, reporting an unknown function as a {@link DalInvalidFilterException}.
      */
     private FilterNode parseFilter(String filter) {
         try {
