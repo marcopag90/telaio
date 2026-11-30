@@ -37,12 +37,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Integration tests for {@link JpaDal} behavior that requires a real JPA metamodel and repository
- * against H2: {@link JpaDal#defaultSort()} (delegates to {@code EntityDefaultSortResolver}),
- * {@link JpaDal#executeReadOne(Object)} (proves {@code ByIdSpecification} works through JpaDal), and
- * {@link JpaDal#executeRead}. The DAL is hand-built with a real repository + {@link EntityManager}
- * and mocked {@code AbstractDal} collaborators (only null-checked on the paths under test), avoiding
- * the cost of booting a full Telaio application context.
+ * Integration tests for {@link JpaDal} on H2: the default sort, the reads by id and by filter, and the sort
+ * validation.
  */
 @DataJpaTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

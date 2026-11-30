@@ -19,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
+/**
+ * Integration tests for {@link ByIdSpecification} on H2: the predicate of each id shape.
+ */
 @DataJpaTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @ContextConfiguration(classes = ByIdSpecificationTest.TestConfig.class)
@@ -29,7 +32,7 @@ class ByIdSpecificationTest {
 
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void extractValueFromField_throwsException() throws IllegalAccessException {
+    void valueFromField_whenTheFieldCannotBeRead_throws() throws IllegalAccessException {
         final var mockEntityType = mock(EntityType.class);
         final var mockField = mock(Field.class);
         final var byidSpecification = new ByIdSpecification<>(mockEntityType, 1L);
@@ -45,7 +48,7 @@ class ByIdSpecificationTest {
     }
 
     @Test
-    void toPredicate_singleIdAttribute() {
+    void toPredicate_withSimpleId_matchesIt() {
         final var entityClass = TestConfig.EntityWithSingleIdAttribute.class;
         final var entityType = spy(testEntityManager.getEntityManager().getMetamodel().entity(entityClass));
         final var criteriaBuilder = testEntityManager.getEntityManager().getCriteriaBuilder();
@@ -63,7 +66,7 @@ class ByIdSpecificationTest {
     }
 
     @Test
-    void toPredicate_withSingleEmbeddableId() {
+    void toPredicate_withEmbeddedId_matchesIt() {
         final var entityClass = TestConfig.EntityWithSingleEmbeddableType.class;
         final var entityType = spy(testEntityManager.getEntityManager().getMetamodel().entity(entityClass));
         final var criteriaBuilder = testEntityManager.getEntityManager().getCriteriaBuilder();
@@ -84,7 +87,7 @@ class ByIdSpecificationTest {
     }
 
     @Test
-    void toPredicate_withPluralAttributes() {
+    void toPredicate_withCompositeId_matchesEveryAttribute() {
         final var entityClass = TestConfig.EntityWithPluralAttributes.class;
         final var entityType = spy(testEntityManager.getEntityManager().getMetamodel().entity(entityClass));
         final var criteriaBuilder = testEntityManager.getEntityManager().getCriteriaBuilder();

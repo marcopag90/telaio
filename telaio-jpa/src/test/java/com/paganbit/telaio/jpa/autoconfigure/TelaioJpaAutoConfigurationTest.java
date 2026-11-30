@@ -4,8 +4,8 @@ import com.paganbit.telaio.core.json.JsonPropertyPathResolver;
 import com.paganbit.telaio.jpa.filter.JsonAwareFilterSpecificationConverter;
 import com.turkraft.springfilter.converter.FilterSpecificationConverter;
 import com.turkraft.springfilter.converter.FilterSpecificationConverterImpl;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -16,10 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * {@link ApplicationContextRunner} tests for {@link TelaioJpaAutoConfiguration}: the JSON-aware
- * decorator is registered as the primary converter next to Turkraft's, backs off when Turkraft's
- * converter is absent or when the application declares its own, and the whole autoconfiguration
- * backs off when the Turkraft jpa artifact is not on the classpath.
+ * Unit tests for {@link TelaioJpaAutoConfiguration}: the conditions under which the converter is
+ * registered.
  */
 class TelaioJpaAutoConfigurationTest {
 
@@ -101,13 +99,9 @@ class TelaioJpaAutoConfigurationTest {
             .run(context -> assertThat(context).doesNotHaveBean(TelaioJpaAutoConfiguration.class));
     }
 
+    @RequiredArgsConstructor
     static class ConverterByTypeConsumer {
 
-        FilterSpecificationConverter converter;
-
-        @Autowired
-        public void setConverter(FilterSpecificationConverter converter) {
-            this.converter = converter;
-        }
+        private final FilterSpecificationConverter converter;
     }
 }

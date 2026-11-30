@@ -15,9 +15,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit tests for {@link JpaSortPropertyValidator} against a stubbed metamodel: which paths resolve to
- * orderable attributes, and where the sort walk is deliberately stricter than the filter one (no Map
- * accessors, no terminal plural attribute, no subtype fallback).
+ * Unit tests for {@link JpaSortPropertyValidator} on a stubbed metamodel: the paths accepted and rejected.
  */
 class JpaSortPropertyValidatorTest {
 
@@ -42,7 +40,7 @@ class JpaSortPropertyValidatorTest {
     @ValueSource(strings = {
         "name", "dims", "dims.width", "lines.amount"
     })
-    void acceptsOrderablePaths(String path) {
+    void validate_acceptsOrderablePaths(String path) {
         assertThatCode(() -> JpaSortPropertyValidator.validate(path, widget)).doesNotThrowAnyException();
     }
 
@@ -51,7 +49,7 @@ class JpaSortPropertyValidatorTest {
         "profit", "dims.nope", "lines.subtotal",        // unknown or not mapped
         "name.length", "lines.amount.abs"               // a segment on a basic attribute
     })
-    void rejectsNonPersistentPaths(String path) {
+    void validate_rejectsNonPersistentPaths(String path) {
         assertThatThrownBy(() -> JpaSortPropertyValidator.validate(path, widget))
             .isInstanceOf(DalInvalidSortException.class)
             .hasMessageContaining("Unknown sort property");
@@ -62,14 +60,14 @@ class JpaSortPropertyValidatorTest {
         "tags", "lines",                                // nothing to order a collection itself by
         "attributes", "attributes.value.width"          // PropertyPath has no Map vocabulary at all
     })
-    void rejectsPathsSpringDataCannotOrderBy(String path) {
+    void validate_rejectsPathsSpringDataCannotOrderBy(String path) {
         assertThatThrownBy(() -> JpaSortPropertyValidator.validate(path, widget))
             .isInstanceOf(DalInvalidSortException.class)
             .hasMessageContaining("is not sortable");
     }
 
     @Test
-    void rejectsAnAttributeThatIsNeitherSingularNorPlural() {
+    void validate_rejectsAnAttributeNeitherSingularNorPlural() {
         // Fail closed: an attribute kind the walk does not know cannot be ordered by.
         doReturn(mock(Attribute.class)).when(widget).getAttribute("weird");
 
@@ -79,7 +77,7 @@ class JpaSortPropertyValidatorTest {
     }
 
     @Test
-    void rejectsAttributesDeclaredOnSubtypesOfAPolymorphicRoot() {
+    void validate_rejectsTheAttributesOfTheSubtypesOfAPolymorphicRoot() {
         // Deliberate divergence from the filter walk: Spring Data's PropertyPath resolves sorted paths
         // against the root Java type, so a subtype attribute would still fail while the query is built.
         ManagedDomainType<?> polymorphicRoot = mock(ManagedDomainType.class);

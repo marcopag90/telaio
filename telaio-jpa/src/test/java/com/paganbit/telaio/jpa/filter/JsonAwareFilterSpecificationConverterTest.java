@@ -36,11 +36,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit tests for {@link JsonAwareFilterSpecificationConverter}'s decorator wiring: that every
- * {@link FilterSpecificationConverter} method either delegates verbatim or wraps the delegate's result,
- * and that the lazy {@code toPredicate} rewrite translates a JSON wire name to its Java property name
- * before delegating. The end-to-end resolution against a real JPA metamodel lives in
- * {@link JsonAwareFilterSpecificationConverterIntegrationTest}.
+ * Unit tests for {@link JsonAwareFilterSpecificationConverter}: the delegation of each method and the
+ * rewrite in {@code toPredicate}.
  */
 @ExtendWith(MockitoExtension.class)
 class JsonAwareFilterSpecificationConverterTest {
@@ -72,7 +69,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void convertStringDelegatesParsingThenWrapsTheResultingNode() {
+    void convert_withString_delegatesTheParsingAndWrapsTheNode() {
         FilterNode node = new FieldNode("cost_price");
         FilterSpecification<Object> delegateSpec = mock();
         when(delegateSpec.getFilter()).thenReturn(node);
@@ -87,18 +84,18 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void convertFilterNodeWrapsWithoutDelegatingUntilToPredicate() {
+    void convert_withFilterNode_wrapsWithoutDelegatingUntilToPredicate() {
         FilterNode node = new FieldNode("cost_price");
 
         FilterSpecification<Object> result = converter.convert(node);
 
         assertThat(result.getFilter()).isSameAs(node);
-        // No conversion happens up front for a pre-parsed node — the delegate is untouched until toPredicate.
+        // No conversion happens up front for a pre-parsed node: the delegate is untouched until toPredicate.
         verifyNoInteractions(delegate);
     }
 
     @Test
-    void convertSpecificationDelegatesToStringSerialization() {
+    void convert_withSpecification_delegatesTheSerialization() {
         FilterSpecification<Object> spec = mock();
         when(delegate.convert(spec)).thenReturn(QUERY);
 
@@ -106,7 +103,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void getConvertibleTypesDelegates() {
+    void getConvertibleTypes_delegates() {
         Set<ConvertiblePair> types = Set.of(new ConvertiblePair(String.class, FilterSpecification.class));
         when(delegate.getConvertibleTypes()).thenReturn(types);
 
@@ -114,7 +111,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void genericConvertDispatchesStringSourceToQueryConversion() {
+    void genericConvert_withStringSource_convertsTheQuery() {
         FilterNode node = new FieldNode("cost_price");
         FilterSpecification<Object> delegateSpec = mock();
         when(delegateSpec.getFilter()).thenReturn(node);
@@ -127,7 +124,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void genericConvertDispatchesFilterNodeSourceToNodeConversion() {
+    void genericConvert_withFilterNodeSource_convertsTheNode() {
         FilterNode node = new FieldNode("cost_price");
 
         Object result = converter.convert(node, descriptor(FilterNode.class), descriptor(FilterSpecification.class));
@@ -137,7 +134,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void genericConvertDispatchesSpecificationSourceToStringSerialization() {
+    void genericConvert_withSpecificationSource_serializesIt() {
         FilterSpecification<Object> spec = mock();
         when(delegate.convert(spec)).thenReturn(QUERY);
 
@@ -147,7 +144,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void genericConvertFallsBackToDelegateForUnrelatedSource() {
+    void genericConvert_withUnrelatedSource_fallsBackToTheDelegate() {
         TypeDescriptor sourceType = descriptor(Integer.class);
         TypeDescriptor targetType = descriptor(String.class);
         Integer source = 42;
@@ -181,7 +178,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void toPredicateRewritesJsonFieldNameToJavaNameThenDelegates() {
+    void toPredicate_rewritesTheJsonNameToTheJavaNameAndDelegates() {
         FieldNode jsonNamedNode = new FieldNode("cost_price");
 
         FilterSpecification<Widget> rewrittenSpec = mock();
@@ -205,7 +202,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void toPredicateRejectsUnknownFieldName() {
+    void toPredicate_rejectsAnUnknownField() {
         FieldNode unknownNode = new FieldNode("not_a_field");
 
         Root<Widget> root = widgetRoot(widgetModel());
@@ -222,9 +219,9 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void toPredicateRejectsPropertyTheMetamodelDoesNotMap() {
+    void toPredicate_rejectsAPropertyTheMetamodelDoesNotMap() {
         // Jackson exposes "name", so the name rewrite passes; the metamodel has no such attribute
-        // (@Transient-like), so the filter is a client fault — not a Hibernate failure at query time.
+        // (@Transient-like), so the filter is a client fault, not a Hibernate failure at query time.
         FieldNode transientNode = new FieldNode("name");
 
         Root<Widget> root = widgetRoot(widgetModel());
@@ -240,7 +237,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void toPredicateWrapsOnlyUnsupportedFunctionsAsInvalidFilter() {
+    void toPredicate_wrapsOnlyUnsupportedFunctionsAsInvalidFilter() {
         FilterSpecification<Widget> rewrittenSpec = mock();
         Root<Widget> root = widgetRoot(widgetModel());
         CriteriaQuery<?> query = mock(CriteriaQuery.class);
@@ -270,7 +267,7 @@ class JsonAwareFilterSpecificationConverterTest {
     }
 
     @Test
-    void unsupportedFilterNodeOverloadIsNeverInvokedForStringQuery() {
+    void convert_withString_neverInvokesTheFilterNodeOverloadOfTheDelegate() {
         FilterSpecification<Object> delegateSpec = mock();
         when(delegateSpec.getFilter()).thenReturn(new FieldNode("cost_price"));
         when(delegate.<Object>convert(QUERY)).thenReturn(delegateSpec);
@@ -295,7 +292,7 @@ class JsonAwareFilterSpecificationConverterTest {
         private BigDecimal costPrice;
 
         /**
-         * Exposed on the wire but not mapped by the (stubbed) metamodel — the {@code @Transient} case.
+         * Exposed on the wire but not mapped by the (stubbed) metamodel: the {@code @Transient} case.
          */
         private String name;
     }

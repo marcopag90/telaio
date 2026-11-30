@@ -48,21 +48,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Executes every operator and function the Turkraft Spring Filter language offers to the JPA backend
- * through the real {@link JpaDal} read path (autoconfigured {@code @Primary} converter, real
- * {@code FilterBuilder}, Boot's {@code JpaTransactionManager}) against an H2 schema seeded with a fixed
- * six-row dataset, and asserts the rows each filter selects.
- *
- * <p>The vocabulary under test is the 21 shared core definitions plus the 45 functions of
- * {@code jpa-language}, one of which cannot run here: {@code jsonText} compiles to PostgreSQL's
- * {@code jsonb_extract_path_text} (no H2 equivalent). Backend-specific semantics are pinned as they are —
- * {@code today()} is the current day <em>name</em>, {@code ~} keeps SQL {@code %}/{@code _} wildcards live,
- * {@code is empty} on a string never matches — so a change in Turkraft's behavior fails here first. Error
- * classification is pinned too: unknown fields and unsupported functions are client faults, unconvertible
- * literals are server faults, the same way on every backend.</p>
- *
- * <p>Uses a plain {@code @SpringBootTest} because {@code @DataJpaTest} excludes Turkraft's and telaio's
- * autoconfigurations; the class-level transaction rolls the seed back after each test.</p>
+ * Integration tests of the filter language on the JPA backend: the rows each operator and function selects
+ * on an H2 dataset, and the classification of the failures. The {@code jsonText} function has no H2
+ * equivalent and is not run.
  */
 @SpringBootTest(
     classes = JpaDalFilterLanguageIntegrationTest.TestApp.class,
@@ -96,7 +84,7 @@ class JpaDalFilterLanguageIntegrationTest {
     }
 
     @Test
-    void wiringUsesTheAutoconfiguredCollaborators() {
+    void wiring_usesTheAutoconfiguredCollaborators() {
         assertThat(specificationConverter).isInstanceOf(JsonAwareFilterSpecificationConverter.class);
         assertThat(dal.getTransactionManager()).isInstanceOf(JpaTransactionManager.class);
         assertThat(read("").getTotalElements()).isEqualTo(6);
@@ -104,7 +92,7 @@ class JpaDalFilterLanguageIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("positiveCases")
-    void filterSelectsExpectedRows(String filter, Set<String> expectedCodes) {
+    void filter_selectsTheExpectedRows(String filter, Set<String> expectedCodes) {
         Page<Widget> page = read(filter);
 
         assertThat(page.getContent()).extracting(Widget::getCode)
@@ -114,12 +102,12 @@ class JpaDalFilterLanguageIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidFilters")
-    void inapplicableFilterIsRejectedAsClientFault(String filter) {
+    void inapplicableFilter_isRejectedAsClientFault(String filter) {
         assertThatThrownBy(() -> read(filter)).isInstanceOf(DalInvalidFilterException.class);
     }
 
     @Test
-    void malformedFilterIsRejectedByTheParser() {
+    void malformedFilter_isRejectedByTheParser() {
         assertThatThrownBy(() -> filterStringConverter.convert("(((")).isInstanceOf(InvalidSyntaxException.class);
     }
 
@@ -291,7 +279,7 @@ class JpaDalFilterLanguageIntegrationTest {
      * Literals that do not convert to the attribute's type. By decision these are <em>not</em> client
      * faults: they fail inside the persistence layer (Turkraft falls back to the raw literal, which becomes
      * a SQL {@code CAST} rejected at execution, or Hibernate rejects the value while building the predicate)
-     * and surface as a {@link DataAccessException} — a server fault, exactly as on the Mongo backend.
+     * and surface as a {@link DataAccessException}, a server fault, exactly as on the Mongo backend.
      */
     static Stream<Arguments> unconvertibleLiterals() {
         return Stream.of(
@@ -304,7 +292,7 @@ class JpaDalFilterLanguageIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("unconvertibleLiterals")
-    void unconvertibleLiteralIsAServerFaultOnThisBackend(String filter) {
+    void unconvertibleLiteral_isAServerFault(String filter) {
         assertThatThrownBy(() -> read(filter))
             .isInstanceOf(DataAccessException.class)
             .isNotInstanceOf(DalInvalidFilterException.class)
@@ -403,7 +391,8 @@ class JpaDalFilterLanguageIntegrationTest {
         widget.setDueDate(LocalDate.ofInstant(created, ZoneOffset.UTC));
         widget.setStartTime(LocalTime.parse(startTime));
         widget.setExternalId(UUID.fromString(code.substring(1).repeat(8) + "-" + code.substring(1).repeat(4)
-            + "-" + code.substring(1).repeat(4) + "-" + code.substring(1).repeat(4) + "-" + code.substring(1).repeat(12)));
+            + "-" + code.substring(1).repeat(4) + "-" + code.substring(1).repeat(4)
+            + "-" + code.substring(1).repeat(12)));
         Dimensions dims = new Dimensions();
         dims.setWidth(width);
         dims.setHeightMm(heightMm);
