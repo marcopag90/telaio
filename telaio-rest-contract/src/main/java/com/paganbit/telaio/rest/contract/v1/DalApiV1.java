@@ -15,7 +15,7 @@ public final class DalApiV1 {
     public static final String BASE_PATH = "/dal/v1";
 
     /**
-     * Path variable holding the DAL service name.
+     * Path variable holding the name of the DAL.
      */
     public static final String PATH_VARIABLE_DAL_NAME = "dalName";
 

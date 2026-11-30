@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
  * A single field-level validation failure, carried in the {@link DalApiV1#PROBLEM_PROPERTY_ERRORS}
  * extension property of a {@code 400 Bad Request} problem response.
  *
- * @param object      the object instance that failed the validation
+ * @param object      the name of the object that failed the validation
  * @param field       the field that failed the validation
  * @param rejectValue the rejected value that caused the failure, or {@code null}
  * @param message     the validation error message, or {@code null}
@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 public record ValidationError(
 
     @JsonProperty(value = "object", required = true)
-    @Schema(description = "The object instance that failed the validation")
+    @Schema(description = "The name of the object that failed the validation")
     String object,
 
     @JsonProperty(value = "field", required = true)
