@@ -29,13 +29,13 @@ class JsonFieldNameFilterRewriterTest {
         new JsonFieldNameFilterRewriter(new JsonPropertyPathResolver(JsonMapper.builder().build()));
 
     @Test
-    void translatesRenamedFieldName() {
+    void rewrite_withRename_translatesIt() {
         FieldNode rewritten = (FieldNode) rewriter.rewrite(new FieldNode("cost_price"), Product.class);
         assertThat(rewritten.getName()).isEqualTo("costPrice");
     }
 
     @Test
-    void leavesNonRenamedAndJavaNamesUnchanged() {
+    void rewrite_withoutRenameOrWithJavaName_leavesItUnchanged() {
         assertThat(((FieldNode) rewriter.rewrite(new FieldNode("name"), Product.class)).getName())
             .isEqualTo("name");
         // A filter already using the Java attribute name must keep working.
@@ -44,7 +44,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rejectsUnknownRootField() {
+    void rewrite_withUnknownRootField_rejectsIt() {
         FieldNode unknown = new FieldNode("not_a_field");
 
         assertThatThrownBy(() -> rewriter.rewrite(unknown, Product.class))
@@ -53,7 +53,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rejectsUnknownNestedFieldButNamesTheOffendingSegment() {
+    void rewrite_withUnknownNestedField_namesTheOffendingSegment() {
         FieldNode unknownNested = new FieldNode("dims.depth");
 
         assertThatThrownBy(() -> rewriter.rewrite(unknownNested, Product.class))
@@ -63,7 +63,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void passesThroughMapKeysAndDollarSegments() {
+    void rewrite_passesThroughMapKeysAndDollarSegments() {
         // Map keys are dynamic, "$id" is a backend accessor: neither is checked against the bean.
         assertThat(((FieldNode) rewriter.rewrite(new FieldNode("attributes.color"), Product.class)).getName())
             .isEqualTo("attributes.color");
@@ -72,7 +72,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rejectsUnknownFieldInsideFunctionArguments() {
+    void rewrite_withUnknownFieldInsideFunctionArguments_rejectsIt() {
         FilterFunction function = mock(FilterFunction.class);
         FunctionNode node = new FunctionNode(function, List.of(new FieldNode("nope")));
 
@@ -81,7 +81,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rewritesFieldsInsideInfixTreeWithoutTouchingLiteralsOrOperators() {
+    void rewrite_insideInfixTree_touchesFieldsOnly() {
         FilterInfixOperator and = mock(FilterInfixOperator.class);
         FilterInfixOperator gt = mock(FilterInfixOperator.class);
         FilterInfixOperator eq = mock(FilterInfixOperator.class);
@@ -107,7 +107,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rewritesFieldsInsideFunctionArguments() {
+    void rewrite_insideFunctionArguments_translatesFields() {
         FilterFunction function = mock(FilterFunction.class);
         FunctionNode node = new FunctionNode(function, List.of(new FieldNode("cost_price")));
 
@@ -118,7 +118,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rewritesFieldsInsideCollectionLikeNodes() {
+    void rewrite_insideCollectionLikeNodes_translatesFields() {
         // `field ~ ['a', 'b']` parses to a CollectionLikeNode, not to an InfixOperationNode.
         FilterInfixOperator like = mock(FilterInfixOperator.class);
         CollectionLikeNode node = new CollectionLikeNode(
@@ -133,7 +133,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rewritesFieldsInsidePrefixAndPriorityWrappers() {
+    void rewrite_insidePrefixAndPriorityWrappers_translatesFields() {
         FilterPrefixOperator not = mock(FilterPrefixOperator.class);
         PrefixOperationNode node = new PrefixOperationNode(not, new PriorityNode(new FieldNode("cost_price")));
 
@@ -145,7 +145,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rewritesFieldInsidePostfixOperations() {
+    void rewrite_insidePostfixOperations_translatesFields() {
         // `field is null` parses to a PostfixOperationNode.
         FilterPostfixOperator isNull = mock(FilterPostfixOperator.class);
         PostfixOperationNode node = new PostfixOperationNode(new FieldNode("cost_price"), isNull);
@@ -157,7 +157,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void rewritesFieldsInsideCollectionNodes() {
+    void rewrite_insideCollectionNodes_translatesFields() {
         // `field in [1, other]` parses to an InfixOperationNode whose right operand is a CollectionNode.
         FilterInfixOperator in = mock(FilterInfixOperator.class);
         InfixOperationNode node = new InfixOperationNode(new FieldNode("cost_price"), in,
@@ -173,7 +173,7 @@ class JsonFieldNameFilterRewriterTest {
     }
 
     @Test
-    void returnsLeavesWithoutFieldReferenceAsIs() {
+    void rewrite_withLeafWithoutFieldReference_returnsItAsIs() {
         InputNode literal = new InputNode(42);
         PlaceholderNode placeholder = new PlaceholderNode(mock(FilterPlaceholder.class));
 

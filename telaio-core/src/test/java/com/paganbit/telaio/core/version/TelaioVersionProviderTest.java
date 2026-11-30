@@ -5,9 +5,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies that {@link TelaioVersionProvider} resolves the Telaio library's own version from its
- * build-filtered classpath resource, never the unfiltered placeholder or the {@code unknown}
- * fallback.
+ * Unit tests for {@link TelaioVersionProvider}: the version comes from the build-filtered classpath
+ * resource, never from the placeholder or the {@code unknown} fallback.
  */
 class TelaioVersionProviderTest {
 

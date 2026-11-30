@@ -43,6 +43,6 @@ class DalChannelTest {
     @Test
     void inProcess_isTheChannelWithTheInProcessId() {
         assertThat(DalChannel.IN_PROCESS.id()).isEqualTo("in-process");
-        assertThat(DalChannel.IN_PROCESS).isEqualTo(DalChannel.of("in-process"));
+        assertThat(DalChannel.of("in-process")).isEqualTo(DalChannel.IN_PROCESS);
     }
 }

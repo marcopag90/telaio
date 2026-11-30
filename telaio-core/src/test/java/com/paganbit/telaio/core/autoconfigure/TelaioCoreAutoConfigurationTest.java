@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 
 /**
- * Tests for {@link TelaioCoreAutoConfiguration}: every default bean is provided and backs off to a user-defined
+ * Unit tests for {@link TelaioCoreAutoConfiguration}: every default bean is provided and backs off to a user-defined
  * one, the context needs an ObjectMapper, simple-type contributions are aggregated, and the adapter assembly
  * builds one chain per DAL for each channel definition.
  */

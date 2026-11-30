@@ -12,7 +12,7 @@ import static org.mockito.Mockito.mock;
 
 /**
  * Unit tests for {@link FilterNodes}: every {@code FieldNode} of a tree is collected, in depth-first
- * order, whatever node kind carries it — including the patterns of a {@code CollectionLikeNode}, which
+ * order, whatever node kind carries it, including the patterns of a {@code CollectionLikeNode}, which
  * the node does not expose as children. Operators and functions are mocked: only the tree shape matters.
  */
 class FilterNodesTest {
@@ -23,14 +23,14 @@ class FilterNodesTest {
     private final FilterFunction function = mock(FilterFunction.class);
 
     @Test
-    void returnsTheFieldItselfForABareFieldNode() {
+    void fieldNodes_withBareFieldNode_returnsIt() {
         FieldNode field = new FieldNode("name");
 
         assertThat(FilterNodes.fieldNodes(field)).containsExactly(field);
     }
 
     @Test
-    void returnsEmptyForATreeWithoutFieldReferences() {
+    void fieldNodes_withoutFieldReferences_returnsEmpty() {
         FilterNode literals = new InfixOperationNode(new InputNode(1), infix, new InputNode(2));
 
         assertThat(FilterNodes.fieldNodes(literals)).isEmpty();
@@ -39,7 +39,7 @@ class FilterNodesTest {
     }
 
     @Test
-    void collectsFieldsDepthFirstAcrossEveryNodeKind() {
+    void fieldNodes_collectsDepthFirstAcrossEveryNodeKind() {
         // (a > 1 and not (b in [2, c])) or (f(d.e, 3) is null)
         FilterNode comparison = new InfixOperationNode(new FieldNode("a"), infix, new InputNode(1));
         FilterNode membership = new InfixOperationNode(
@@ -56,7 +56,7 @@ class FilterNodesTest {
     }
 
     @Test
-    void includesThePatternsOfCollectionLikeNodes() {
+    void fieldNodes_includesThePatternsOfCollectionLikeNodes() {
         // `left ~ ['a*', other]`: the node's children expose the left operand only.
         CollectionLikeNode like = new CollectionLikeNode(
             new FieldNode("left"), infix, List.of(new InputNode("a*"), new FieldNode("other")));
@@ -68,7 +68,7 @@ class FilterNodesTest {
     }
 
     @Test
-    void returnsAnUnmodifiableList() {
+    void fieldNodes_returnsAnUnmodifiableList() {
         List<FieldNode> fields = FilterNodes.fieldNodes(new FieldNode("name"));
         FieldNode other = new FieldNode("other");
 

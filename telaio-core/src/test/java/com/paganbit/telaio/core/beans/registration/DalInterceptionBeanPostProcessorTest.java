@@ -84,7 +84,7 @@ class DalInterceptionBeanPostProcessorTest {
 
     @Test
     void postProcessAfterInitialization_withSeveralProviders_appliesInterceptorsInOrder() {
-        // Registered out of order on purpose — the lower order value must end up outermost
+        // Registered out of order on purpose: the lower order value must end up outermost
         when(interceptorProviders.stream()).thenAnswer(inv -> Stream.of(
             provider(tracing("inner"), 0),
             provider(tracing("outer"), -100)));
