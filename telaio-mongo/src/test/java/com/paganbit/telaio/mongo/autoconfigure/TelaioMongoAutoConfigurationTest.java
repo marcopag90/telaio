@@ -9,10 +9,10 @@ import com.paganbit.telaio.mongo.jackson.ObjectIdJacksonModule;
 import com.turkraft.springfilter.converter.FilterQueryConverter;
 import com.turkraft.springfilter.converter.FilterQueryConverterImpl;
 import com.turkraft.springfilter.converter.FilterStringConverter;
+import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -30,10 +30,8 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
 /**
- * {@link ApplicationContextRunner} tests for {@link TelaioMongoAutoConfiguration}: both beans are
- * additive and overridable, the transaction-manager fallback prefers a user-declared
- * {@link MongoTransactionManager}, and the whole autoconfiguration backs off when the Turkraft
- * mongo artifact is not on the classpath.
+ * Unit tests for {@link TelaioMongoAutoConfiguration}: the conditions under which each bean is registered,
+ * and the resolution of the transaction manager.
  */
 class TelaioMongoAutoConfigurationTest {
 
@@ -52,7 +50,7 @@ class TelaioMongoAutoConfigurationTest {
     }
 
     /**
-     * A template whose converter exposes a real (empty) mapping context — the authority the
+     * A template whose converter exposes a real (empty) mapping context, the authority the
      * JSON-aware converter checks filtered fields against.
      */
     private static MongoOperations mongoOperations() {
@@ -138,14 +136,10 @@ class TelaioMongoAutoConfigurationTest {
             });
     }
 
+    @RequiredArgsConstructor
     static class ConverterByTypeConsumer {
 
-        FilterQueryConverter converter;
-
-        @Autowired
-        public void setConverter(FilterQueryConverter converter) {
-            this.converter = converter;
-        }
+        private final FilterQueryConverter converter;
     }
 
     @Test
@@ -211,14 +205,10 @@ class TelaioMongoAutoConfigurationTest {
             });
     }
 
+    @RequiredArgsConstructor
     static class ByTypeConsumer {
 
-        PlatformTransactionManager transactionManager;
-
-        @Autowired
-        public void setTransactionManager(PlatformTransactionManager transactionManager) {
-            this.transactionManager = transactionManager;
-        }
+        private final PlatformTransactionManager transactionManager;
     }
 
     @Test

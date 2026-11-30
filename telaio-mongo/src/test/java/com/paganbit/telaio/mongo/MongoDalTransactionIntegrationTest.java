@@ -33,14 +33,8 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.Mockito.mock;
 
 /**
- * Integration tests for {@link MongoDal} running under a real {@link MongoTransactionManager} against
- * a live single-node replica set. In Testcontainers 2.x the replica set is opt-in
- * ({@code MongoDBContainer.withReplicaSet()}) — a plain {@code MongoDBContainer} is a standalone
- * {@code mongod}, which rejects multi-document transactions at the server level. The tests prove the
- * transactional contract of the public {@code delete} operation: the document removed inside the
- * transaction is restored when a lifecycle hook fails afterwards, and gone once the transaction
- * commits. Non-transactional behavior is covered by {@link MongoDalIntegrationTest}, which
- * intentionally runs against a standalone server.
+ * Integration tests for {@link MongoDal} under a {@link MongoTransactionManager} on a single-node replica
+ * set: the rollback and the commit of a delete.
  */
 @DataMongoTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

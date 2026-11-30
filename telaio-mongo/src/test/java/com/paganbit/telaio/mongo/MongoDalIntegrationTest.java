@@ -47,17 +47,8 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
 /**
- * Integration tests for {@link MongoDal} behavior that requires real Spring Data Mongo mapping
- * metadata, repository and template against a live server (Testcontainers, standalone
- * {@code mongod} — transactions intentionally unavailable; the transactional paths are covered by
- * {@link MongoDalTransactionIntegrationTest}): {@link MongoDal#defaultSort()},
- * {@link MongoDal#executeReadOne(Object)} (raw {@code _id} lookup and {@code $and} composition with
- * the default filter), {@link MongoDal#executeRead}
- * (including an {@code $expr} query with count + paging — the exact query shape
- * {@code JsonAwareFilterQueryConverter} produces), and the version-checked instance delete. The DAL
- * is hand-built with a real repository + {@link MongoOperations} and mocked {@code AbstractDal}
- * collaborators (only null-checked on the paths under test), avoiding the cost of booting a full
- * Telaio application context.
+ * Integration tests for {@link MongoDal} on a standalone server: the default sort, the reads by id and by
+ * filter, the version-checked delete, and the sort validation.
  */
 @DataMongoTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -101,7 +92,7 @@ class MongoDalIntegrationTest {
         target.setPropertyMerger(mock(DalPropertyMerger.class));
         target.setFilterBuilder(mock(FilterBuilder.class));
         target.setFilterStringConverter(mock(FilterStringConverter.class));
-        // Standalone mongod: no real transactions — the pass-through manager lets read() run end-to-end.
+        // Standalone mongod: no real transactions; the pass-through manager lets read() run end-to-end.
         target.setTransactionManager(new PassThroughTransactionManager());
         target.setTransactionPolicy(dalTransactionPolicy);
     }
@@ -171,7 +162,7 @@ class MongoDalIntegrationTest {
 
     /**
      * Runs the exact query shape {@code JsonAwareFilterQueryConverter} produces ({@code $expr}
-     * aggregation expression) through {@code find} + {@code count} + paging against a real server —
+     * aggregation expression) through {@code find} + {@code count} + paging against a real server,
      * proving Spring Data's query mapping, {@code countDocuments} and {@code Pageable} all accept it.
      */
     @Test

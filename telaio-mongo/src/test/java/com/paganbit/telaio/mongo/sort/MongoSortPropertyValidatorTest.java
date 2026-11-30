@@ -16,9 +16,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Unit tests for {@link MongoSortPropertyValidator}: which sort property paths a real (empty) mapping
- * context accepts as persistent, where the walk stops, and which segments are rejected — the same walk
- * as the filter-side validator.
+ * Unit tests for {@link MongoSortPropertyValidator} on an empty mapping context: the paths accepted and
+ * rejected.
  */
 class MongoSortPropertyValidatorTest {
 
@@ -31,7 +30,7 @@ class MongoSortPropertyValidatorTest {
         "payload", "payload.kind", "payload.nested.level", "events.type",
         "owner", "owner.$id", "owner.$ref", "owner.$db", "parent", "parent.$id"
     })
-    void acceptsPersistentPaths(String path) {
+    void validate_acceptsPersistentPaths(String path) {
         assertThatCode(() -> validator.validate(path, Doc.class)).doesNotThrowAnyException();
     }
 
@@ -42,7 +41,7 @@ class MongoSortPropertyValidatorTest {
         "owner.name", "owner.$id.x", "owner.$x",              // a reference is never dereferenced
         "attributes.$id", "payload.$x"                        // a dynamic key must not look like an operator
     })
-    void rejectsNonPersistentPaths(String path) {
+    void validate_rejectsNonPersistentPaths(String path) {
         assertThatThrownBy(() -> validator.validate(path, Doc.class))
             .isInstanceOf(DalInvalidSortException.class);
     }
