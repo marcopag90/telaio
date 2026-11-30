@@ -5,20 +5,23 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * Paging and sorting parameters of a DAL read, rendered as the {@code page}, {@code size} and
- * repeatable {@code sort} query parameters (Spring Data web convention).
+ * The paging and sorting of a DAL read: the {@code page}, {@code size}, and {@code sort} query parameters.
  *
- * <p>{@code null} page or size means "do not send the parameter" — the server then applies its
- * own defaults (page {@code 0}, size {@code 20} unless configured otherwise).</p>
+ * <p>A {@code null} page or size is not sent, and the server applies its default.</p>
  *
- * @param page zero-based page index, or {@code null} for the server default
- * @param size page size, or {@code null} for the server default
- * @param sort sort orders, applied in sequence; never {@code null}, possibly empty
+ * @param page the zero-based page index, or {@code null} for the server default
+ * @param size the page size, or {@code null} for the server default
+ * @param sort the sort orders, in sequence, possibly empty
  * @author Marco Pagan
  * @since 1.1.0
  */
 public record DalPageRequest(@Nullable Integer page, @Nullable Integer size, List<DalSort> sort) {
 
+    /**
+     * Creates the request, copying the sort orders.
+     *
+     * @throws IllegalArgumentException when the page is negative or the size is below 1
+     */
     public DalPageRequest {
         if (page != null && page < 0) {
             throw new IllegalArgumentException("page must not be negative");
@@ -29,17 +32,32 @@ public record DalPageRequest(@Nullable Integer page, @Nullable Integer size, Lis
         sort = List.copyOf(sort);
     }
 
-    /** No explicit paging or sorting: the server applies its defaults. */
+    /**
+     * Returns a request without paging or sorting.
+     *
+     * @return the request
+     */
     public static DalPageRequest unpaged() {
         return new DalPageRequest(null, null, List.of());
     }
 
-    /** Explicit page index and size, no sorting. */
+    /**
+     * Returns a request with a page index and size, without sorting.
+     *
+     * @param page the zero-based page index
+     * @param size the page size
+     * @return the request
+     */
     public static DalPageRequest of(int page, int size) {
         return new DalPageRequest(page, size, List.of());
     }
 
-    /** A copy of this request with the given sort orders. */
+    /**
+     * Returns a copy of this request with the given sort orders.
+     *
+     * @param sort the sort orders
+     * @return the copy
+     */
     public DalPageRequest withSort(DalSort... sort) {
         return new DalPageRequest(page, size, List.of(sort));
     }

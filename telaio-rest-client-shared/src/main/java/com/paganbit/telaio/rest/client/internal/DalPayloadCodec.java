@@ -13,11 +13,12 @@ import tools.jackson.databind.node.ObjectNode;
 import java.util.*;
 
 /**
- * Converts request payloads and response bodies of the DAL API v1 with its own pinned mapper:
- * deserialization is lenient regardless of the supplied mapper's configuration (the
- * response-leniency contract of {@code DalClient}), and request JSON never depends on the host
- * application's Jackson configuration (an app-wide {@code NON_NULL} inclusion must not drop an
- * explicit null-set from a {@link Map} payload).
+ * Converts the request payloads and the response bodies of the DAL API v1 with a mapper pinned for the
+ * wire contract.
+ *
+ * <p>Deserialization is lenient: unknown members, missing creator properties, and null primitives are
+ * tolerated. A {@link Map} payload keeps its {@code null} values at every {@link Map} or collection level;
+ * any other object, nested or not, has its {@code null} members dropped.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -26,6 +27,11 @@ public final class DalPayloadCodec {
 
     private final ObjectMapper objectMapper;
 
+    /**
+     * Creates the codec, deriving the pinned mapper from the given one.
+     *
+     * @param objectMapper the mapper whose modules and configuration are retained
+     */
     public DalPayloadCodec(ObjectMapper objectMapper) {
         Objects.requireNonNull(objectMapper, "objectMapper must not be null");
         this.objectMapper = objectMapper.rebuild()
@@ -41,17 +47,19 @@ public final class DalPayloadCodec {
     }
 
     /**
-     * The lenient mapper shared by the client
+     * Returns the pinned mapper.
+     *
+     * @return the mapper
      */
     public ObjectMapper mapper() {
         return objectMapper;
     }
 
     /**
-     * Serializes a {@code create}/{@code update} input into its wire JSON: a {@link Map} keeps
-     * its {@code null} values at every {@code Map} level (explicit null-set), any other object
-     * (DTO) has its {@code null} members dropped recursively. Null preservation follows the
-     * container type at each nesting level.
+     * Serializes a payload to its wire JSON.
+     *
+     * @param input the payload, a {@link Map} or any other object
+     * @return the JSON
      */
     public String toWireJson(Object input) {
         Objects.requireNonNull(input, "input must not be null");
@@ -66,19 +74,25 @@ public final class DalPayloadCodec {
     }
 
     /**
-     * Deserializes an entity node leniently into the target type.
+     * Deserializes an entity node.
+     *
+     * @param node       the node
+     * @param entityType the entity type
+     * @param <E>        the entity type
+     * @return the entity
      */
     public <E> E toEntity(JsonNode node, Class<E> entityType) {
         return objectMapper.treeToValue(node, entityType);
     }
 
     /**
-     * Deserializes a {@code PagedModel}-shaped response into a {@link DalPage}, element by
-     * element (two-step: tree first, entities second — unknown top-level members are ignored).
+     * Deserializes a {@code PagedModel} body into a {@link DalPage}.
      *
-     * @throws DalClientMalformedResponseException if the body is not a v1 page shape — the
-     *                                             frozen wire contract makes drift conspicuous
-     *                                             instead of fabricating page metadata
+     * @param root       the body, or {@code null}
+     * @param entityType the entity type
+     * @param <E>        the entity type
+     * @return the page
+     * @throws DalClientMalformedResponseException when the body is not a page
      */
     public <E> DalPage<E> toPage(@Nullable JsonNode root, Class<E> entityType) {
         if (root == null || !root.path("content").isArray() || !root.path("page").isObject()) {

@@ -5,23 +5,26 @@ import org.springframework.http.HttpMethod;
 import java.util.Set;
 
 /**
- * The attempted operation is not exposed by the target DAL: a deliberately bodyless
- * {@code 405 Method Not Allowed} (with the {@code Allow} header listing what the URI still
- * exposes) or, when the URI exposes nothing at all, a bodyless {@code 404 Not Found}.
- *
- * <p>This is a configuration mismatch between client and server (the DAL's {@code operations}
- * exposure), not a data condition — which is why it is never mapped to an empty result.</p>
+ * Thrown when the target DAL does not expose the operation: a {@code 405} with the {@code Allow} header, or
+ * a bodyless {@code 404} when the URI exposes nothing.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 // S110: depth comes from the JDK exception chain
-// Telaio adds only two deliberate levels (DalClientException, DalClientResponseException).
+// Telaio adds two levels (DalClientException, DalClientResponseException).
 @SuppressWarnings("java:S110")
 public class DalClientOperationNotExposedException extends DalClientResponseException {
 
     private final transient Set<HttpMethod> allowedMethods;
 
+    /**
+     * Creates the exception.
+     *
+     * @param message        the message
+     * @param statusCode     the HTTP status code
+     * @param allowedMethods the methods of the {@code Allow} header, possibly empty
+     */
     public DalClientOperationNotExposedException(
         String message,
         int statusCode,
@@ -32,8 +35,9 @@ public class DalClientOperationNotExposedException extends DalClientResponseExce
     }
 
     /**
-     * The HTTP methods the target URI still exposes (from the {@code Allow} header); empty —
-     * never {@code null} — for the bodyless-404 case where the URI exposes nothing.
+     * Returns the HTTP methods the URI still exposes.
+     *
+     * @return the methods, empty for the {@code 404} case
      */
     public Set<HttpMethod> allowedMethods() {
         return allowedMethods;

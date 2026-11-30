@@ -11,14 +11,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Builds the relative URI templates of the five DAL API v1 operations.
+ * Builds the relative URI templates of the DAL API v1 operations.
  *
- * <p>Dynamic values (DAL name, identifier segment, filter, paging parameters) are exposed as URI
- * variables of a {@link DalRequestUri}; the HTTP client's {@code UriBuilderFactory} resolves the
- * template against its configured base URL and strictly encodes the expanded values. The
- * {@code uri(String, Map)} contract is identical on {@code RestClient} and {@code WebClient},
- * keeping this factory fully transport-neutral. The identifier variable is expected to be already in its
- * wire representation (see {@code DalIdCodec}).</p>
+ * <p>The dynamic values are the URI variables of a {@link DalRequestUri}, expanded and encoded by the HTTP
+ * client against its base URL. The id variable is expected in its wire representation.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -29,15 +25,17 @@ public final class DalUriFactory {
     private static final String DAL_NAME = "dalName";
 
     /**
-     * A relative URI template with its expansion variables, ready for
-     * {@code uri(template, variables)}.
+     * A relative URI template with its variables.
      *
-     * @param template  the relative URI template (placeholders only, no expanded values)
+     * @param template  the template, with placeholders only
      * @param variables the values to expand, keyed by placeholder name
      * @since 1.1.0
      */
     public record DalRequestUri(String template, Map<String, Object> variables) {
 
+        /**
+         * Creates the request URI, copying the variables.
+         */
         public DalRequestUri {
             Objects.requireNonNull(template, "template must not be null");
             Objects.requireNonNull(variables, "variables must not be null");
@@ -45,13 +43,25 @@ public final class DalUriFactory {
         }
     }
 
-    /** Template of the collection resource ({@code /dal/v1/{dalName}}) without query. */
+    /**
+     * Returns the template of the collection resource.
+     *
+     * @param dalName the name of the DAL
+     * @return the template
+     */
     public DalRequestUri collection(String dalName) {
         Objects.requireNonNull(dalName, DAL_NAME_MUST_NOT_BE_NULL);
         return new DalRequestUri(DalApiV1.BASE_PATH + "/{dalName}", Map.of(DAL_NAME, dalName));
     }
 
-    /** Template of the collection resource with the {@code q}, paging and sort query parameters. */
+    /**
+     * Returns the template of the collection resource with the filter, paging, and sort query parameters.
+     *
+     * @param dalName     the name of the DAL
+     * @param filter      the filter expression, or {@code null} or blank for none
+     * @param pageRequest the paging and sorting
+     * @return the template
+     */
     public DalRequestUri collection(String dalName, @Nullable String filter, DalPageRequest pageRequest) {
         Objects.requireNonNull(dalName, DAL_NAME_MUST_NOT_BE_NULL);
         Objects.requireNonNull(pageRequest, "pageRequest must not be null");
@@ -84,7 +94,13 @@ public final class DalUriFactory {
         return new DalRequestUri(DalApiV1.BASE_PATH + "/{dalName}" + query, variables);
     }
 
-    /** Template of the entity resource ({@code /dal/v1/{dalName}/{id}}). */
+    /**
+     * Returns the template of the entity resource.
+     *
+     * @param dalName   the name of the DAL
+     * @param encodedId the id, in its wire representation
+     * @return the template
+     */
     public DalRequestUri entity(String dalName, String encodedId) {
         Objects.requireNonNull(dalName, DAL_NAME_MUST_NOT_BE_NULL);
         Objects.requireNonNull(encodedId, "encodedId must not be null");

@@ -5,11 +5,10 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * One page of a DAL read, mirroring the stable {@code PagedModel} JSON shape emitted by the
- * server ({@code {"content": [...], "page": {"size", "number", "totalElements", "totalPages"}}}).
+ * One page of a DAL read, in the {@code PagedModel} shape of the server.
  *
- * @param content the page content; never {@code null}, possibly empty
- * @param page    the page metadata
+ * @param content the content, possibly empty
+ * @param page    the metadata
  * @param <T>     the entity type
  * @author Marco Pagan
  * @since 1.1.0
@@ -17,32 +16,47 @@ import java.util.stream.Stream;
 public record DalPage<T>(List<T> content, Metadata page) {
 
     /**
-     * Page metadata of the {@code PagedModel} wire shape.
+     * The metadata of a page.
      *
      * @param size          the requested page size
      * @param number        the zero-based page index
-     * @param totalElements the total number of elements across all pages
+     * @param totalElements the total number of elements
      * @param totalPages    the total number of pages
      */
     public record Metadata(int size, int number, long totalElements, long totalPages) {
     }
 
+    /**
+     * Creates the page, copying the content.
+     */
     public DalPage {
         content = List.copyOf(content);
         Objects.requireNonNull(page, "page must not be null");
     }
 
-    /** Whether this page carries any element. */
+    /**
+     * Returns whether the page has elements.
+     *
+     * @return {@code true} when the content is not empty
+     */
     public boolean hasContent() {
         return !content.isEmpty();
     }
 
-    /** Whether this is the last page. */
+    /**
+     * Returns whether this is the last page.
+     *
+     * @return {@code true} on the last page
+     */
     public boolean isLast() {
         return page.number() >= page.totalPages() - 1;
     }
 
-    /** The page content as a stream. */
+    /**
+     * Returns the content as a stream.
+     *
+     * @return the stream
+     */
     public Stream<T> stream() {
         return content.stream();
     }

@@ -13,16 +13,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Maps a non-2xx response of the DAL API v1 (status, headers and fully-read body bytes — no
- * blocking or reactive I/O types) onto the client exception hierarchy:
+ * Maps a non-2xx response of the DAL API v1 onto the client exceptions.
+ *
  * <ul>
- *   <li>{@code 400} with the {@code errors} problem extension → validation failure; without it
- *       → bad request</li>
- *   <li>{@code 403} → forbidden</li>
- *   <li>{@code 404} with a problem body → not found; bodiless → operation not exposed</li>
- *   <li>{@code 405} (bodiless, with {@code Allow}) → operation not exposed</li>
- *   <li>{@code 409} → optimistic-lock conflict</li>
- *   <li>{@code 5xx} → server failure; anything else → generic response exception</li>
+ *   <li>{@code 400} with the {@code errors} extension: {@link DalClientValidationException}; without it:
+ *       {@link DalClientBadRequestException}</li>
+ *   <li>{@code 403}: {@link DalClientForbiddenException}</li>
+ *   <li>{@code 404} with a problem body: {@link DalClientNotFoundException}; bodyless:
+ *       {@link DalClientOperationNotExposedException}; with another body:
+ *       {@link DalClientResponseException}</li>
+ *   <li>{@code 405}: {@link DalClientOperationNotExposedException}, with the {@code Allow} header</li>
+ *   <li>{@code 409}: {@link DalClientConflictException}</li>
+ *   <li>{@code 5xx}: {@link DalClientServerException}</li>
+ *   <li>anything else: {@link DalClientResponseException}</li>
  * </ul>
  *
  * @author Marco Pagan
@@ -32,6 +35,11 @@ public final class DalErrorMapper {
 
     private final ObjectMapper objectMapper;
 
+    /**
+     * Creates the mapper.
+     *
+     * @param objectMapper the mapper reading the problem bodies
+     */
     public DalErrorMapper(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
@@ -41,8 +49,8 @@ public final class DalErrorMapper {
      *
      * @param status  the response status
      * @param headers the response headers
-     * @param body    the fully-read response body, or {@code null}/empty when absent
-     * @return the mapped exception (never returns normally at call sites — callers throw it)
+     * @param body    the response body, or {@code null} or empty when absent
+     * @return the exception
      */
     public DalClientException map(HttpStatusCode status, HttpHeaders headers, byte @Nullable [] body) {
         JsonNode problemNode = readProblemNode(headers, body);
@@ -66,7 +74,7 @@ public final class DalErrorMapper {
                     detailOr(problem, "Resource not found"), code, problem);
             }
             if (body == null || body.length == 0) {
-                // Deliberately bodyless on the server: the URI exposes no operation at all.
+                // Bodyless on the server: the URI exposes no operation at all.
                 return new DalClientOperationNotExposedException(
                     "The target URI exposes no operation", code, java.util.Set.of());
             }
@@ -110,7 +118,7 @@ public final class DalErrorMapper {
     private ProblemDetail toProblemDetail(HttpStatusCode status, JsonNode node) {
         ProblemDetail problem = ProblemDetail.forStatus(status.value());
         // Hardened member by member: a hostile or broken server must never make the mapper
-        // throw anything but the mapped DalClientException — unparseable members are skipped.
+        // throw anything but the mapped DalClientException. Unparseable members are skipped.
         node.properties().forEach(property -> {
             String name = property.getKey();
             JsonNode value = property.getValue();
