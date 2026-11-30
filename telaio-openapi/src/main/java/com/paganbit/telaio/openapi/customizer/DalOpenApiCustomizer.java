@@ -23,21 +23,11 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Springdoc customizer that replaces the opaque, generic operations springdoc derives from the dynamic
- * {@link DalRestApiV1} controller with concrete, per-DAL operations describing each registered DAL's entity,
- * id, and error responses.
+ * {@link TelaioOpenApiGroupCustomizer} that replaces the templated operations of {@link DalRestApiV1} with
+ * the operations of each DAL on the REST channel.
  *
- * <p>It removes the two templated paths ({@code /dal/v1/{dalName}} and {@code /dal/v1/{dalName}/{id}}),
- * then iterates the {@link DalCatalog} and delegates to {@link DalPathsGenerator} to synthesize a typed
- * path-set for every DAL on the REST channel, documenting only the operations the DAL exposes there as
- * answered by the {@link DalRestChannelDefinition} (its {@code @DalWeb}). Internal DALs and DALs that
- * expose nothing on REST are not documented at all.</p>
- *
- * <p>It is a {@link TelaioOpenApiGroupCustomizer} — a plain (non-global) {@code OpenApiCustomizer}. Springdoc
- * therefore applies it to the <em>default</em> {@code /v3/api-docs} document (the natural place for a
- * non-grouped application), while the branded {@code TELAIO} {@code GroupedOpenApi} adds it as a
- * group-scoped customizer. Crucially it is <em>not</em> a {@code GlobalOpenApiCustomizer}, so it never
- * leaks the DAL operations into a consuming application's own OpenAPI groups.</p>
+ * <p>Internal DALs and DALs exposing nothing on REST are not documented. A DAL whose generation fails is
+ * skipped and logged. The tags no operation references are removed.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -52,10 +42,12 @@ public class DalOpenApiCustomizer implements TelaioOpenApiGroupCustomizer {
     private final DalEntitySchemaResolver schemaResolver;
 
     /**
-     * @param catalog        the registry of DALs and their definitions
-     * @param restChannel    the REST channel definition answering which operations each DAL exposes
-     * @param pathsGenerator the per-DAL path synthesizer
-     * @param schemaResolver the entity and error-body schema resolver
+     * Creates the customizer.
+     *
+     * @param catalog        the catalog of the DALs
+     * @param restChannel    the definition of the REST channel
+     * @param pathsGenerator the generator of the paths of each DAL
+     * @param schemaResolver the resolver of the entity and error schemas
      */
     public DalOpenApiCustomizer(
         DalCatalog catalog,
@@ -77,20 +69,17 @@ public class DalOpenApiCustomizer implements TelaioOpenApiGroupCustomizer {
         schemaResolver.ensureComponents(openApi);
         removeGenericTemplatedPaths(openApi);
 
-        // Register the shared RFC 9457 error-body schema once and reuse the $ref across every operation's
-        // 400/404/500 responses.
+        // The RFC 9457 error-body schema is registered once and referenced by every error response
         Schema<?> problemDetailRef = schemaResolver.resolveAndRegister(ProblemDetail.class, openApi);
 
         for (DalDefinitionEntry entry : catalog.getAllDefinitions()) {
             if (entry.internal()) {
-                // Internal DALs are on no channel: they are not documented.
-                log.debug("DAL '{}' is internal — not documented in OpenAPI", entry.name());
+                log.debug("DAL '{}' is internal: not documented in OpenAPI", entry.name());
                 continue;
             }
             Set<DalOperationType> exposed = restChannel.exposedOperations(entry.dalClass());
             if (exposed.isEmpty()) {
-                // Not on REST: no endpoint, so nothing to document.
-                log.debug("DAL '{}' exposes no operation on REST — not documented in OpenAPI", entry.name());
+                log.debug("DAL '{}' exposes no operation on REST: not documented in OpenAPI", entry.name());
                 continue;
             }
             try {
@@ -98,7 +87,7 @@ public class DalOpenApiCustomizer implements TelaioOpenApiGroupCustomizer {
                 pathsGenerator.generate(openApi, entry.name(), dal.getEntityClass(), dal.getIdClass(),
                     problemDetailRef, exposed);
             } catch (RuntimeException ex) {
-                // A single misbehaving DAL must not break documentation for all the others.
+                // One failing DAL must not break the documentation of the others
                 log.warn("Skipping OpenAPI generation for DAL '{}': {}", entry.name(), ex.getMessage());
             }
         }
@@ -107,8 +96,7 @@ public class DalOpenApiCustomizer implements TelaioOpenApiGroupCustomizer {
     }
 
     /**
-     * Removes the generic, templated operations springdoc generated from the dynamic controller so the
-     * synthesized per-DAL operations stand alone.
+     * Removes the templated collection and item paths of the controller.
      */
     private void removeGenericTemplatedPaths(OpenAPI openApi) {
         openApi.getPaths().remove(DalRestOperationMapping.collectionPath(DalRestOperationMapping.COLLECTION_PATH));
@@ -116,9 +104,7 @@ public class DalOpenApiCustomizer implements TelaioOpenApiGroupCustomizer {
     }
 
     /**
-     * Drops top-level tags that no operation references — notably the dynamic controller's
-     * {@code @Tag("DAL API v1")}, which springdoc adds to the document but which becomes orphaned once the
-     * generic operations are removed, otherwise surfacing as an empty, non-expandable section in Swagger UI.
+     * Removes the tags no operation references, the tag of the controller among them.
      */
     private void pruneUnusedTags(OpenAPI openApi) {
         if (openApi.getTags() == null || openApi.getTags().isEmpty()) {

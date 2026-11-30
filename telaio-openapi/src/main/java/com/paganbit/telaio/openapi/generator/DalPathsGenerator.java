@@ -25,16 +25,12 @@ import java.util.*;
 import java.util.function.Predicate;
 
 /**
- * Synthesizes a concrete set of OpenAPI operations for a single DAL, mirroring the five operations the
- * generic {@link DalRestApiV1} controller routes dynamically — but typed to the DAL's actual entity and
- * id, with real request/response schemas, a documented {@code q} filter parameter, pagination parameters,
- * and the standard error responses.
+ * Builds the OpenAPI operations of one DAL, typed to its entity and id, on a collection path and an item
+ * path.
  *
- * <p>Two paths are produced per DAL — the collection path ({@code /dal/v1/<name>}) and the item path
- * ({@code /dal/v1/<name>/{id}}) — and each exposed operation lands on the path and HTTP method
- * {@link DalRestOperationMapping} assigns it, so the document cannot drift from the controller contract.
- * Operations are tagged per DAL when {@code tagPerDal} is enabled, so Swagger UI groups each DAL's
- * operations together.</p>
+ * <p>Each exposed operation lands on the path and the HTTP method of {@link DalRestOperationMapping}. A
+ * path left without operations is not added. The operations are tagged with the capitalized DAL name, or
+ * with {@code DAL} when tagging per DAL is off.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -50,12 +46,21 @@ public class DalPathsGenerator {
     private static final String DEFAULT_TAG = "DAL";
     private static final String ACCESS_DENIED_MESSAGE = "Access denied";
     private static final String CONCURRENT_MODIFICATION_MESSAGE =
-        "Concurrent modification of a versioned entity — re-read and retry";
+        "Concurrent modification of a versioned entity: re-read and retry";
     private static final String DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE = "DAL service or entity not found";
     private static final String MALFORMED_READ_REQUEST_MESSAGE =
         "Malformed or inapplicable filter, or invalid pagination parameters";
     private static final String UNEXPECTED_ERROR_MESSAGE = "Unexpected error";
 
+    /**
+     * Creates the generator.
+     *
+     * @param schemaResolver      the resolver of the entity schemas
+     * @param filterDescriber     the describer of the {@code q} parameter
+     * @param objectMapper        the mapper rendering the example of a composite id
+     * @param simpleTypePredicate the predicate telling which identifier types travel as their string form
+     * @param tagPerDal           whether the operations are tagged with the DAL name
+     */
     public DalPathsGenerator(
         DalEntitySchemaResolver schemaResolver,
         FilterParameterDescriber filterDescriber,
@@ -71,18 +76,14 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Adds the collection and item paths for one DAL to the document, documenting only the
-     * {@code exposedOperations}. An operation a DAL does not expose is omitted; a path item that ends up
-     * with no operation (e.g., the item path when only collection operations are exposed) is not added at
-     * all.
+     * Adds the paths of a DAL to a document, with its exposed operations only.
      *
-     * @param openApi           the document to enrich (paths and components are assumed initialized)
-     * @param dalName           the DAL registration name (the {@code dalName} path segment)
-     * @param entityClass       the DAL's managed entity type
-     * @param idClass           the DAL's identifier type
-     * @param problemDetailRef  a {@code $ref} schema for the RFC 9457 {@code ProblemDetail} error body,
-     *                          shared across every {@code 400}/{@code 404}/{@code 500} response
-     * @param exposedOperations the CRUD operations the DAL exposes on the REST channel
+     * @param openApi           the document, with its paths and components initialized
+     * @param dalName           the name of the DAL
+     * @param entityClass       the entity type of the DAL
+     * @param idClass           the id type of the DAL
+     * @param problemDetailRef  the {@code $ref} schema of the {@code ProblemDetail} error body
+     * @param exposedOperations the operations the DAL exposes on the REST channel
      */
     @SuppressWarnings("squid:S1075")
     public void generate(
@@ -214,7 +215,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * The response key of an {@link ApiResponses} entry: the status code as the OpenAPI document spells it.
+     * The key of an {@link ApiResponses} entry: the status code.
      */
     private static String code(HttpStatus status) {
         return String.valueOf(status.value());
@@ -225,8 +226,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Capitalizes the first character of the DAL name for display as the Swagger UI section title, leaving
-     * the rest unchanged. The route still uses the original DAL name.
+     * Capitalizes the first character of the DAL name, for the tag.
      */
     private static String capitalize(String value) {
         if (value.isEmpty()) {
@@ -253,8 +253,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Builds a placeholder JSON skeleton of a composite id ({@code fieldJsonName -> sample value}), used to
-     * generate a copy-pasteable Base64 example for the {@code id} path parameter in Swagger UI.
+     * Builds the placeholder JSON of a composite id, keyed by JSON name.
      */
     private Map<String, Object> idSkeleton(Class<?> idClass) {
         Map<String, Object> skeleton = new LinkedHashMap<>();
@@ -331,9 +330,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Models the {@code PagedModel} DTO returned by the DAL read endpoint: a {@code content} array
-     * plus a {@code page} metadata object. The controller returns {@code PagedModel} explicitly, so
-     * this shape is fixed regardless of the host application's Spring Data page serialization mode.
+     * The shape of the read response: a {@code content} array and a {@code page} metadata object.
      */
     private Schema<?> pageSchema(Schema<?> entityRef) {
         ObjectSchema pageMetadata = new ObjectSchema();
@@ -358,7 +355,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * An RFC 9457 error response: the {@code ProblemDetail} schema served as {@code application/problem+json}.
+     * An error response: the {@code ProblemDetail} schema as {@code application/problem+json}.
      */
     private ApiResponse problemResponse(String description, Schema<?> problemDetailRef) {
         Content content = new Content().addMediaType(

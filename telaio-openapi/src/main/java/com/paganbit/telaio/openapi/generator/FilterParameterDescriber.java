@@ -16,13 +16,10 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Builds the OpenAPI {@code q} query {@link Parameter} for a DAL entity.
+ * Builds the {@code q} query {@link Parameter} of a DAL entity.
  *
- * <p>The description is intentionally terse — a one-line pointer to the Turkraft Spring Filter language.
- * The operator set is Spring Filter's standard (no value in repeating it on every endpoint) and the
- * filterable fields are already visible in the entity schema, so neither is duplicated here. When examples
- * are enabled, a single ready-to-paste example filter, derived from the entity's own fields (using the
- * <em>JSON</em> wire names via {@link JsonPropertyPathResolver}), is attached.</p>
+ * <p>The description points to the Spring Filter language. With examples enabled, one example filter
+ * derived from the fields of the entity, under their JSON names, is attached.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -37,6 +34,13 @@ public class FilterParameterDescriber {
     private final Predicate<Class<?>> simpleTypePredicate;
     private final boolean includeExamples;
 
+    /**
+     * Creates the describer.
+     *
+     * @param jsonPathResolver    the resolver of the JSON names of the fields
+     * @param simpleTypePredicate the predicate telling which field types are filterable
+     * @param includeExamples     whether an example filter is attached
+     */
     public FilterParameterDescriber(
         JsonPropertyPathResolver jsonPathResolver,
         Predicate<Class<?>> simpleTypePredicate,
@@ -48,10 +52,10 @@ public class FilterParameterDescriber {
     }
 
     /**
-     * Builds the {@code q} filter parameter for the given entity type.
+     * Builds the {@code q} parameter of an entity type.
      *
-     * @param entityClass the DAL entity whose fields are filterable
-     * @return the populated {@code q} query parameter
+     * @param entityClass the entity type
+     * @return the parameter
      */
     public Parameter describe(Class<?> entityClass) {
         Parameter parameter = new Parameter()
@@ -71,8 +75,7 @@ public class FilterParameterDescriber {
     }
 
     /**
-     * Reflects over the entity's instance fields (including inherited ones) and keeps those that are
-     * serialized (resolvable to a JSON name) and of a simple, filterable type.
+     * Returns the serialized, simple-typed instance fields of an entity, inherited ones included.
      */
     private List<FieldInfo> filterableFields(Class<?> entityClass) {
         List<FieldInfo> result = new ArrayList<>();
@@ -90,9 +93,8 @@ public class FilterParameterDescriber {
     }
 
     /**
-     * Maps a declared field to a {@link FieldInfo} when it is a distinct, serialized, simple-typed field,
-     * returning {@code null} otherwise. {@code seen} tracks field names already encountered across the
-     * class hierarchy so a subclass field shadows a superclass field of the same name.
+     * Maps a field to a {@link FieldInfo}, or to {@code null} when it is static, synthetic, shadowed by a
+     * subclass field, not simple-typed, or not serialized.
      */
     private @Nullable FieldInfo toFilterableField(Class<?> entityClass, Field field, Set<String> seen) {
         if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
@@ -109,8 +111,8 @@ public class FilterParameterDescriber {
     }
 
     /**
-     * Derives a single, conservative example filter: prefer a {@code String} field (like match), then a
-     * numeric field (greater-than), then any field (equality).
+     * Returns one example filter: a like on the first {@code String} field, else a greater-than on the
+     * first numeric field, else an equality on the first field.
      */
     private @Nullable String exampleFilter(List<FieldInfo> fields) {
         for (FieldInfo field : fields) {
@@ -137,7 +139,7 @@ public class FilterParameterDescriber {
     }
 
     /**
-     * A filterable field's JSON wire name and its (boxed-or-raw) declared type.
+     * A filterable field: its JSON name and its declared type.
      */
     private record FieldInfo(String jsonName, Class<?> type) {
     }

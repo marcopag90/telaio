@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * Configuration properties for Telaio OpenAPI, bound to the {@code telaio.openapi} prefix.
+ * Configuration properties of telaio-openapi, bound to the {@code telaio.openapi} prefix.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -14,44 +14,72 @@ import org.springframework.validation.annotation.Validated;
 public class TelaioOpenApiProperties {
 
     /**
-     * Whether per-DAL OpenAPI operations are auto-generated. On by default: this contributes a plain
-     * springdoc {@code OpenApiCustomizer} (not a {@code GroupedOpenApi}), so it only enriches the
-     * specification springdoc already builds and never switches springdoc into grouped mode.
+     * Whether the operations of each DAL are generated.
      */
     private boolean enabled = true;
 
     /**
-     * Whether a ready-to-paste example filter, derived from each entity's fields, is attached to the
-     * generated {@code q} filter parameter.
+     * Whether an example filter, derived from the fields of the entity, is attached to the {@code q}
+     * parameter.
      */
     private boolean includeExamples = false;
 
     /**
-     * Whether each DAL's operations are tagged with the DAL name, so Swagger UI groups them per DAL.
-     * When {@code false}, all generated operations share a single {@code DAL} tag.
+     * Whether the operations of each DAL are tagged with its name; otherwise they share the {@code DAL}
+     * tag.
      */
     private boolean tagPerDal = true;
 
+    /**
+     * Returns whether the operations of each DAL are generated.
+     *
+     * @return {@code true} to generate them, the default
+     */
     public boolean isEnabled() {
         return enabled;
     }
 
+    /**
+     * Sets whether the operations of each DAL are generated.
+     *
+     * @param enabled {@code true} to generate them
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
 
+    /**
+     * Returns whether an example filter is attached to the {@code q} parameter.
+     *
+     * @return {@code true} to attach an example, {@code false} by default
+     */
     public boolean isIncludeExamples() {
         return includeExamples;
     }
 
+    /**
+     * Sets whether an example filter is attached to the {@code q} parameter.
+     *
+     * @param includeExamples {@code true} to attach an example
+     */
     public void setIncludeExamples(boolean includeExamples) {
         this.includeExamples = includeExamples;
     }
 
+    /**
+     * Returns whether the operations of each DAL are tagged with its name.
+     *
+     * @return {@code true} to tag per DAL, the default
+     */
     public boolean isTagPerDal() {
         return tagPerDal;
     }
 
+    /**
+     * Sets whether the operations of each DAL are tagged with its name.
+     *
+     * @param tagPerDal {@code true} to tag per DAL
+     */
     public void setTagPerDal(boolean tagPerDal) {
         this.tagPerDal = tagPerDal;
     }
