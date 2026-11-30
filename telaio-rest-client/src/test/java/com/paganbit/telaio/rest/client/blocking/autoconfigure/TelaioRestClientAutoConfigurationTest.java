@@ -35,6 +35,10 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+/**
+ * Unit tests for {@link TelaioRestClientAutoConfiguration}: the beans registered, the primary client, and
+ * the connection resolution.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TelaioRestClientAutoConfigurationTest {
 
@@ -42,7 +46,7 @@ class TelaioRestClientAutoConfigurationTest {
         .withConfiguration(AutoConfigurations.of(TelaioRestClientAutoConfiguration.class));
 
     @Test
-    void registryIsAlwaysRegisteredEvenWithoutConnections() {
+    void registry_isRegisteredWithoutConnections() {
         runner.run(context -> {
             assertThat(context).hasSingleBean(TelaioClientRegistry.class);
             assertThat(context).doesNotHaveBean(TelaioClient.class);
@@ -50,7 +54,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void backsOffWithoutRestClientOnClasspath() {
+    void autoconfiguration_withoutRestClientOnClasspath_backsOff() {
         runner.withClassLoader(new FilteredClassLoader(RestClient.class))
             .run(context -> {
                 assertThat(context).doesNotHaveBean(TelaioClientRegistry.class);
@@ -59,7 +63,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void singleConnectionExposesPrimaryClient() {
+    void singleConnection_exposesThePrimaryClient() {
         runner.withPropertyValues("telaio.rest-client.connections.main.base-url=http://remote")
             .run(context -> {
                 assertThat(context).hasSingleBean(TelaioClientRegistry.class);
@@ -70,7 +74,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void multipleConnectionsWithoutDefaultExposeOnlyTheRegistry() {
+    void severalConnectionsWithoutDefault_exposeTheRegistryOnly() {
         runner.withPropertyValues(
                 "telaio.rest-client.connections.billing.base-url=http://billing",
                 "telaio.rest-client.connections.inventory.base-url=http://inventory")
@@ -83,7 +87,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void defaultNamedConnectionBacksThePrimaryClientAmongMany() {
+    void defaultConnectionAmongSeveral_backsThePrimaryClient() {
         runner.withPropertyValues(
                 "telaio.rest-client.connections.default.base-url=http://main",
                 "telaio.rest-client.connections.billing.base-url=http://billing")
@@ -95,7 +99,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void unknownConnectionFailsWithDescriptiveMessage() {
+    void get_withUnknownConnection_throwsIllegalArgumentException() {
         runner.withPropertyValues("telaio.rest-client.connections.main.base-url=http://remote")
             .run(context -> {
                 TelaioClientRegistry registry = context.getBean(TelaioClientRegistry.class);
@@ -106,7 +110,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void missingBaseUrlFailsLazilyWithDescriptiveMessage() {
+    void get_withMissingBaseUrl_throwsIllegalState() {
         // Two connections, no 'default': no eager primary bean, so the failure surfaces on get().
         runner.withPropertyValues(
                 "telaio.rest-client.connections.main.default-headers.X-A[0]=1",
@@ -120,7 +124,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void blankBaseUrlFailsLazilyWithDescriptiveMessage() {
+    void get_withBlankBaseUrl_throwsIllegalState() {
         runner.withPropertyValues(
                 "telaio.rest-client.connections.main.base-url=  ",
                 "telaio.rest-client.connections.other.base-url=http://other")
@@ -133,7 +137,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void defaultHeadersAreAppliedToOutgoingRequests() {
+    void defaultHeaders_areSentWithEveryRequest() {
         AtomicReference<@Nullable MockRestServiceServer> serverRef = new AtomicReference<>();
         runner.withBean(TelaioRestClientCustomizer.class,
                 () -> (name, builder) -> serverRef.set(MockRestServiceServer.bindTo(builder).build()))
@@ -157,7 +161,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void userProvidedFilterStringConverterRendersTheFilterTrees() {
+    void userFilterStringConverter_rendersTheFilterTrees() {
         FilterStringConverter converter = mock(FilterStringConverter.class);
         when(converter.convert(any(FilterNode.class))).thenReturn("custom");
         AtomicReference<@Nullable MockRestServiceServer> serverRef = new AtomicReference<>();
@@ -181,7 +185,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void userProvidedObjectMapperBacksTheBuiltClients() {
+    void userObjectMapper_backsTheClients() {
         runner.withBean(ObjectMapper.class, () -> JsonMapper.builder().build())
             .withPropertyValues("telaio.rest-client.connections.main.base-url=http://remote")
             .run(context -> {
@@ -191,7 +195,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void userDefinedBeansBackOffTheAutoConfiguration() {
+    void userBeans_backOffTheAutoconfiguration() {
         runner.withUserConfiguration(UserBeans.class)
             .withPropertyValues("telaio.rest-client.connections.main.base-url=http://remote")
             .run(context -> {
@@ -201,7 +205,7 @@ class TelaioRestClientAutoConfigurationTest {
     }
 
     @Test
-    void customizersAreAppliedPerConnectionWithItsName() {
+    void customizers_runPerConnectionWithItsName() {
         List<String> seen = new ArrayList<>();
         runner.withBean(TelaioRestClientCustomizer.class,
                 () -> (name, builder) -> seen.add(name))
