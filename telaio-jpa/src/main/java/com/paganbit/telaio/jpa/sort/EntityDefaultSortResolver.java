@@ -7,19 +7,10 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Resolves a stable default {@link Sort} for a JPA entity by inspecting its primary key attributes
- * via the JPA metamodel.
+ * Resolves the default {@link Sort} of a JPA entity from its primary key.
  *
- * <p>Handles all standard JPA identity patterns:
- * <ul>
- *   <li>{@code @Id} — sorts by the single ID field ascending</li>
- *   <li>{@code @EmbeddedId} — sorts by each field of the embeddable, prefixed with the
- *       embedded attribute name (e.g. {@code key.idOne ASC}), ordered alphabetically</li>
- *   <li>{@code @IdClass} — sorts by each mapped ID attribute ascending, ordered alphabetically</li>
- * </ul>
- *
- * <p>Attribute names within composite keys are sorted alphabetically to guarantee deterministic
- * ordering regardless of metamodel traversal order.
+ * <p>The sort is ascending by the id attribute, or by each attribute of a composite id in name order. The
+ * attributes of an {@code @EmbeddedId} are prefixed with the id attribute name.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -30,11 +21,11 @@ public final class EntityDefaultSortResolver {
     }
 
     /**
-     * Resolves the default sort for the given entity type.
+     * Returns the default sort of an entity.
      *
      * @param <E>        the entity type
-     * @param entityType the JPA metamodel entity type
-     * @return a {@link Sort} derived from the entity's primary key attributes
+     * @param entityType the metamodel type of the entity
+     * @return the sort
      */
     @SuppressWarnings("unchecked")
     public static <E> Sort resolve(EntityType<E> entityType) {

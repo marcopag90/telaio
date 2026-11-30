@@ -16,20 +16,11 @@ import org.springframework.context.annotation.Primary;
 import javax.sql.DataSource;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio JPA.
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-jpa.
  *
- * <p>Most JPA DAL setup is performed by user-declared {@code @DalService}-annotated classes; their
- * registration and proxy wiring are driven by the post-processors contributed by
- * {@link TelaioCoreAutoConfiguration}. This autoconfiguration enforces the ordering and classpath guard
- * ({@code @ConditionalOnClass(DataSource.class)}) that must be satisfied before any JPA DAL is processed,
- * and contributes the one JPA-specific bean below.</p>
- *
- * <p>It registers a {@link JsonAwareFilterSpecificationConverter} as the {@link Primary @Primary}
- * {@link FilterSpecificationConverter}, decorating Turkraft's autoconfigured
- * {@link FilterSpecificationConverterImpl}. This lets filter queries reference {@code @JsonProperty} wire
- * names; {@code JpaDal} picks it up automatically through its
- * {@code @Autowired} setter. The decorator is purely additive and overridable — a consuming application
- * may still define its own primary converter.</p>
+ * <p>Active with a {@link DataSource} and Spring Filter on the classpath. Registers the
+ * {@link JsonAwareFilterSpecificationConverter} as the primary {@link FilterSpecificationConverter},
+ * decorating the one of Spring Filter.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -39,13 +30,12 @@ import javax.sql.DataSource;
 public class TelaioJpaAutoConfiguration {
 
     /**
-     * Decorates Turkraft's converter so JSON wire names resolve to their underlying Java properties.
-     * Conditional on Turkraft's converter being present, and marked {@link Primary @Primary} so it is
-     * the converter injected into {@code JpaDal}.
+     * The primary converter, registered when the converter of Spring Filter is present and no other
+     * converter bean is declared.
      *
-     * @param delegate     Turkraft's autoconfigured converter to delegate the actual conversion to
-     * @param pathResolver the path resolver, used to translate {@code @JsonProperty} renames
-     * @return the JSON-aware primary converter
+     * @param delegate     the converter of Spring Filter
+     * @param pathResolver the resolver of the JSON names of the properties
+     * @return the converter
      */
     @Bean
     @Primary

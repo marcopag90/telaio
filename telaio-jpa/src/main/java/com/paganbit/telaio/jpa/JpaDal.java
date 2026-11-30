@@ -19,30 +19,12 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * JPA-based implementation of {@link com.paganbit.telaio.core.Dal Dal}.
- * <p>
- * Provides CRUD execution through {@link JpaDalRepository} and exposes JPA-specific
- * metadata through {@link JpaDalMetadata}.
- * <p>
- * Like {@link AbstractDal}, this class relies on setter-based injection so that concrete
- * subclasses stay free of boilerplate. In a Spring context a subclass typically needs no
- * constructor at all:
- * <pre>{@code
- * @DalService(name = "products")
- * public class ProductDalService extends JpaDal<Product, Long> { }
- * }</pre>
- * The {@link JpaDalRepository} and {@link EntityManager} are resolved by Spring through the
- * {@link #setRepository(JpaDalRepository) repository} and
- * {@link #setEntityManager(EntityManager) entityManager} setters. Spring's generic-aware
- * autowiring selects the {@code JpaDalRepository<E, I>} bean matching the concrete type
- * arguments, so multiple repositories for <em>different</em> entity types coexist without
- * ambiguity. The rare case of two beans sharing the exact same {@code <E, I>} is resolved by
- * overriding the relevant setter with a {@link org.springframework.beans.factory.annotation.Qualifier @Qualifier}
- * or by marking one bean {@link org.springframework.context.annotation.Primary @Primary}.
- * <p>
- * The {@link #JpaDal(JpaDalRepository, EntityManager) two-argument constructor} is retained for
- * non-Spring (unit-test) instantiation and for fully explicit programmatic wiring; when used,
- * the supplied collaborators are kept unless Spring's autowiring later replaces them.
+ * {@link com.paganbit.telaio.core.Dal Dal} over JPA: writes through a {@link JpaDalRepository}, reads
+ * through {@link Specification}s.
+ *
+ * <p>The repository and the {@link EntityManager} are injected through the setters or given to the
+ * two-argument constructor; the {@link FilterSpecificationConverter} is injected through its setter. The
+ * default sort follows the primary key of the entity.</p>
  *
  * @param <E> the entity type
  * @param <I> the entity identifier type
@@ -52,43 +34,36 @@ import java.util.Optional;
 public class JpaDal<E, I> extends AbstractDal<E, I> implements JpaDalMetadata<E, I> {
 
     /**
-     * The repository used for CRUD operations on the entity.
-     * This repository is expected to be a JPA repository that extends {@link JpaDalRepository}.
-     * {@code null} only between construction and setter injection; non-null once the bean is fully
-     * initialized (see {@link #afterPropertiesSet()}). Access internally via {@link #getRepository()}.
+     * The repository of the writes; {@code null} only before injection.
      */
     protected @Nullable JpaDalRepository<E, I> repository;
 
     /**
-     * The JPA EntityManager used for managing entity persistence and queries.
-     * This is typically injected by Spring and provides access to the JPA context.
-     * {@code null} only between construction and setter injection.
+     * The entity manager; {@code null} only before injection.
      */
     protected @Nullable EntityManager entityManager;
 
     /**
-     * The JPA EntityType for the entity, used to access metadata about the entity.
-     * This is obtained from the EntityManager's metamodel in {@link #afterPropertiesSet()}.
-     * Access internally via {@link #getEntityType()}.
+     * The metamodel type of the entity, resolved in {@link #afterPropertiesSet()}.
      */
     protected @Nullable EntityType<E> entityType;
 
     /**
-     * The specification converter used to convert filter nodes into JPA specifications.
-     * Allows dynamic filtering of entities based on various criteria.
-     * {@code null} only between construction and setter injection.
+     * The converter of the filters into specifications; {@code null} only before injection.
      */
     protected @Nullable FilterSpecificationConverter specificationConverter;
 
+    /**
+     * Creates a DAL whose collaborators are set through the setters.
+     */
     protected JpaDal() {
     }
 
     /**
-     * Constructor for explicit wiring (unit tests or programmatic {@code @Bean} declarations
-     * that prefer to pass collaborators directly).
+     * Creates a DAL with its repository and entity manager.
      *
-     * @param repository    the JPA repository backing this DAL
-     * @param entityManager the JPA entity manager
+     * @param repository    the repository of the writes
+     * @param entityManager the entity manager
      */
     public JpaDal(JpaDalRepository<E, I> repository, EntityManager entityManager) {
         this.repository = repository;
@@ -107,18 +82,33 @@ public class JpaDal<E, I> extends AbstractDal<E, I> implements JpaDalMetadata<E,
         entityType = em.getMetamodel().entity(getEntityClass());
     }
 
+    /**
+     * Sets the repository of the writes.
+     *
+     * @param repository the repository
+     */
     @Autowired
     public void setRepository(JpaDalRepository<E, I> repository) {
         Objects.requireNonNull(repository, "JpaDalRepository must not be null");
         this.repository = repository;
     }
 
+    /**
+     * Sets the entity manager.
+     *
+     * @param entityManager the entity manager
+     */
     @Autowired
     public void setEntityManager(EntityManager entityManager) {
         Objects.requireNonNull(entityManager, "EntityManager must not be null");
         this.entityManager = entityManager;
     }
 
+    /**
+     * Sets the converter of the filters into specifications.
+     *
+     * @param specificationConverter the converter
+     */
     @Autowired
     public void setSpecificationConverter(FilterSpecificationConverter specificationConverter) {
         Objects.requireNonNull(specificationConverter, "FilterSpecificationConverter must not be null");
@@ -181,11 +171,10 @@ public class JpaDal<E, I> extends AbstractDal<E, I> implements JpaDalMetadata<E,
     }
 
     /**
-     * Combines the provided specification with the default {@link #defaultFilter()}.
-     * This method ensures that the default filter is applied to all queries.
+     * Returns a specification combined with the default filter, or the same one without a default filter.
      *
-     * @param specification the specification to combine with the default filter
-     * @return a combined specification that includes the default filter
+     * @param specification the specification to combine
+     * @return the combined specification
      */
     protected Specification<E> combineWithDefaultSpecification(Specification<E> specification) {
         Specification<E> defaultSpecification;

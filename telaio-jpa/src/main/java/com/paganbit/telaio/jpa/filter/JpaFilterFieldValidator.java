@@ -12,16 +12,12 @@ import java.util.Arrays;
 import java.util.Iterator;
 
 /**
- * Checks that every field path of a filter addresses a <em>persistent</em> attribute of the JPA
- * metamodel, so that a property the wire exposes but the persistence unit does not map
- * ({@code @Transient}, computed getter) is rejected as a client fault instead of failing while
- * Hibernate builds the query.
+ * Checks that every field path of a filter addresses a persistent attribute of the JPA metamodel.
  *
- * <p>Paths are walked segment by segment through managed types (entities and embeddables); plural
- * attributes are unwrapped to their element type, and attributes declared on a subtype of a polymorphic
- * root are accepted the way Hibernate resolves them. A {@code Map} attribute may only be followed by one
- * of the {@code key}/{@code keys}/{@code value}/{@code values} accessors, after which the walk continues on
- * the key or value type. A segment applied to a basic attribute can never resolve and is rejected.</p>
+ * <p>Paths are walked through managed types. Plural attributes are unwrapped to their element type, and
+ * the attributes of the subtypes of a polymorphic root are accepted. A {@code Map} attribute may be
+ * followed by {@code key}, {@code keys}, {@code value}, or {@code values} only. Nothing may follow a basic
+ * attribute.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -32,11 +28,11 @@ final class JpaFilterFieldValidator {
     }
 
     /**
-     * Validates every field reference of {@code filter} against {@code root}.
+     * Validates every field path of a filter.
      *
-     * @param filter the filter tree, with field names already translated to Java property names
+     * @param filter the filter, with its field names in Java property names
      * @param root   the metamodel type the filter is rooted at
-     * @throws DalInvalidFilterException if a path segment does not address a persistent attribute
+     * @throws DalInvalidFilterException when a path segment does not address a persistent attribute
      */
     static void validate(FilterNode filter, ManagedType<?> root) {
         for (FieldNode field : FilterNodes.fieldNodes(filter)) {

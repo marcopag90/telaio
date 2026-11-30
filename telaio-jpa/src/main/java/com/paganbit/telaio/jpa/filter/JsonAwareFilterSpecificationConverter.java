@@ -17,28 +17,13 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * A {@link FilterSpecificationConverter} decorator that makes the Turkraft Spring Filter query language
- * understand Jackson {@code @JsonProperty} wire names.
+ * {@link FilterSpecificationConverter} decorator that accepts the JSON names of the properties in a
+ * filter.
  *
- * <p>Turkraft resolves filter field references straight against the JPA metamodel, so a property exposed
- * under a different name with {@code @JsonProperty} (e.g. {@code costPrice} ↔ {@code "cost_price"}) is
- * unreachable by the name clients actually use — {@code q=cost_price>100} fails with
- * <em>Unable to locate Attribute [cost_price]</em>. This decorator translates the JSON names in the
- * parsed filter back to Java property names before delegating to the real converter.</p>
- *
- * <p>The rewrite is performed lazily inside {@link FilterSpecification#toPredicate}, where the entity
- * type is known from {@link Root#getJavaType()} — the single-argument {@code convert(FilterNode)} carries
- * no type information on its own. Field names that are already Java names pass through untouched (see
- * {@link JsonFieldNameFilterRewriter}), so queries that worked before keep working and renamed fields now
- * work too.</p>
- *
- * <p>A filter that cannot be applied because of its <em>shape</em> — an unknown field (rejected by the
- * rewriter), a field the wire exposes but the persistence unit does not map (rejected by
- * {@link JpaFilterFieldValidator} against the metamodel), or a function this backend has no processor
- * for — surfaces as a {@link DalInvalidFilterException}, a client fault.
- * A literal that does not convert to the field's type
- * is deliberately <em>not</em> intercepted: the persistence layer reports it (as a data-access failure)
- * exactly as it would for any other query, and the same holds on every backend.</p>
+ * <p>The names are translated to Java names in {@link FilterSpecification#toPredicate}, where the entity
+ * type is known; Java names pass through unchanged. An unknown field, a field the persistence unit does
+ * not map, or a function without processor raise {@link DalInvalidFilterException}. A literal that does
+ * not convert to the type of its field is reported by the persistence layer.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -51,8 +36,8 @@ public class JsonAwareFilterSpecificationConverter implements FilterSpecificatio
     /**
      * Creates the decorator.
      *
-     * @param delegate     the converter performing the actual conversion
-     * @param pathResolver the path resolver, used to translate {@code @JsonProperty} renames
+     * @param delegate     the converter performing the conversion
+     * @param pathResolver the resolver of the JSON names of the properties
      */
     public JsonAwareFilterSpecificationConverter(
         FilterSpecificationConverter delegate,
@@ -99,8 +84,8 @@ public class JsonAwareFilterSpecificationConverter implements FilterSpecificatio
     }
 
     /**
-     * Wraps a parsed filter in a {@link FilterSpecification} that rewrites JSON field names to Java
-     * property names against the query's root entity type, then delegates predicate building.
+     * Wraps a filter in a {@link FilterSpecification} that translates and validates its field names
+     * against the root entity type, then delegates the predicate.
      */
     private <T> FilterSpecification<T> wrap(FilterNode node) {
         return new FilterSpecification<>() {
