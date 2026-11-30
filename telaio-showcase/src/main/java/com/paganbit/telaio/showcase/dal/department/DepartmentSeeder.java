@@ -6,8 +6,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
- * Demo departments — reference data the employee seeder looks up by name, hence
- * {@link DemoSeeder#REFERENCE_DATA} ordering.
+ * Seeds the demo departments, which the employee seeder looks up by name.
  */
 @Component
 @Order(DemoSeeder.REFERENCE_DATA)

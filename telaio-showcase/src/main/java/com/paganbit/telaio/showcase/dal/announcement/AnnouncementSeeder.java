@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
- * Demo announcements, one per {@link AnnouncementType}.
+ * Seeds the demo announcements, one per {@link AnnouncementType}.
  */
 @Component
 class AnnouncementSeeder extends AbstractDemoSeeder {

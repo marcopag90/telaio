@@ -7,14 +7,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.support.BasicAuthenticationInterceptor;
 
 /**
- * Wires the per-connection concerns of the Telaio REST client. The single {@code self} connection
- * (configured under {@code telaio.rest-client.connections}) points the app at its own DAL API for
- * the DAL-to-DAL round-trip demonstrated by {@code SupportTicketDalService}.
+ * Telaio REST client configuration of the showcase: basic authentication on the {@code self} connection,
+ * which points the application at its own DAL API.
  *
- * <p>Authentication is supplied the idiomatic way — a {@link TelaioRestClientCustomizer} that adds a
- * {@link BasicAuthenticationInterceptor} to the {@code self} connection's builder. Credentials
- * default to the in-memory {@code user} account (username == password); override them with
- * {@code telaio.showcase.self-client.username/password}.
+ * <p>The credentials default to the {@code user} account; {@code telaio.showcase.self-client.username} and
+ * {@code telaio.showcase.self-client.password} override them.</p>
  */
 @Configuration
 public class TelaioRestClientConfig {

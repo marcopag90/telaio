@@ -12,36 +12,13 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 
 /**
- * <h2>Use case — a read-only resource via per-operation exposure, with audit and an implicit read filter</h2>
- * <p>
- * Exposes the {@link Article} entity as a <b>read-only</b> REST resource, leaving field-level RBAC at its
- * default (no filtering):
- * <ul>
- *   <li><b>Read-only by exposure</b> — {@code @DalWeb(operations = {READ, READ_ONE})} publishes only
- *       the two read operations on the REST channel. Create/update/delete are <em>structurally</em>
- *       absent: they are omitted from the OpenAPI document and a write request is rejected by core's
- *       exposure interceptor before reaching the DAL. Because the collection and item URIs still answer
- *       their read sibling, a write returns {@code 405 Method Not Allowed}. This states "this resource has
- *       no writes" more honestly than documenting write endpoints that deny everyone at runtime. For
- *       identity-aware authorization (writes allowed for some principals, denied with an auditable
- *       {@code 403} for others) see {@code bulletins}.</li>
- *   <li><b>Field-level RBAC</b> is left at the default (no field hidden). See {@code product} and
- *       {@code employee} for the two RBAC strategies.</li>
- *   <li><b>Audit</b> via {@code @DalAudit} (every exposed operation recorded).</li>
- *   <li><b>Metrics</b> are <b>ON by default</b>, so no annotation is needed; latency and counts are collected.</li>
- * </ul>
+ * DAL of {@link Article}, read-only on REST, with a default filter.
  *
- * <h3>Implicit default filter</h3>
- * Overriding {@link #defaultFilter()} injects a query constraint that is AND-combined with the caller's
- * own {@code q} filter on <em>every</em> read (see {@code AbstractDal#combineWithDefaultFilter}). Here it
- * implements row-level visibility: non-power-users (anyone who is not {@code DEVELOPER}/{@code ADMIN}) can
- * only ever see {@code PUBLISHED} articles, regardless of the filter they send. Returning {@code null}
- * disables the constraint for power-users, who see drafts and archived articles too. The constraint is
- * built with {@code ArticleFilter}, the type-safe builder generated at compile time from the
- * {@code @Filterable} annotation on {@link Article} (Turkraft {@code typesafe-processor}). Compared to the
- * equivalent manual {@code filterBuilder.field(propertyName(Article::getStatus))} pairing — which is
- * already refactor-safe on the field name — the generated builder also type-checks the operator and its
- * value against the field's type.
+ * <p>{@code @DalWeb} exposes only the read operations on REST, so a write answers {@code 405}. The default
+ * filter limits the principals who are neither {@code DEVELOPER} nor {@code ADMIN} to the {@code PUBLISHED}
+ * articles; it is built with {@code ArticleFilter}.</p>
+ *
+ * <p>Without {@code @DalSecurity}, every operation is allowed. Only the read operations are audited.</p>
  */
 @DalService(name = "articles")
 @DalWeb(operations = {DalOperationType.READ, DalOperationType.READ_ONE})

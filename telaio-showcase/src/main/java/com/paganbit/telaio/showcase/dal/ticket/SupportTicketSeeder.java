@@ -4,8 +4,7 @@ import com.paganbit.telaio.showcase.seed.AbstractDemoSeeder;
 import org.springframework.stereotype.Component;
 
 /**
- * Demo support ticket. Written through the repository, not the DAL, so no feed activity is published
- * at startup.
+ * Seeds the demo support ticket, through the repository, so no feed entry is published.
  */
 @Component
 class SupportTicketSeeder extends AbstractDemoSeeder {

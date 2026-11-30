@@ -8,8 +8,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
- * Demo articles: one per {@link ArticleStatus}, so the role-based implicit filter of
- * {@code ArticleDalService} has something to hide from plain users.
+ * Seeds the demo articles, covering every {@link ArticleStatus}.
  */
 @Component
 class ArticleSeeder extends AbstractDemoSeeder {

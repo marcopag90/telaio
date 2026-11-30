@@ -14,10 +14,8 @@ import lombok.Setter;
 import java.math.BigDecimal;
 
 /**
- * Demonstrates field-level RBAC via Jackson {@code @JsonView}: the entity is exposed directly and each
- * field declares the {@link EmployeeView} at which it becomes visible/writable. Filtering is performed
- * by {@link EmployeeRbacAdapter} (a {@link com.paganbit.telaio.security.adapter.JsonViewDalRbacAdapter}).
- * Fields without a {@code @JsonView} would be hidden from every role (secure by default).
+ * An employee, the entity of {@link EmployeeDalService}. Each field is visible to the roles of its
+ * {@link EmployeeView}; a field without {@code @JsonView} is hidden from every role.
  */
 @Getter
 @Setter
@@ -43,16 +41,7 @@ public class Employee {
     private String fullName;
 
     /**
-     * The employee's department, exposed as a nested object on read. The association is read-only
-     * ({@code @JsonProperty READ_ONLY}): a shared {@code @ManyToOne} reference must not be edited through
-     * the child (an RFC 7396 nested merge would mutate the shared parent), so it is re-pointed via the
-     * write-only {@link #departmentId} instead. {@code @JsonView(User)} makes it visible to every role;
-     * its nested fields appear because {@code EmployeeView.User} extends {@link Department.PublicView}.
-     *
-     * <p>Fetched {@code LAZY}: the entity keeps lazy loading, and the {@code Employee.withDepartment}
-     * {@code @NamedEntityGraph} is applied selectively to the DAL's read methods via
-     * {@link EmployeeRepository}'s {@code @EntityGraph} overrides — so the department is loaded on
-     * read/list/update (serialized outside the session) without a global EAGER fetch.
+     * The department, read-only and visible to every role; {@link #departmentId} re-points it.
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id", insertable = false, updatable = false)
@@ -61,9 +50,7 @@ public class Employee {
     private Department department;
 
     /**
-     * Write-only foreign key used to (re-)point {@link #department}: a PATCH carrying
-     * {@code {"departmentId": N}} associates the employee with department {@code N} without touching the
-     * shared {@code Department} row. Not serialized on output (the nested {@link #department} is shown).
+     * The identifier of the department, write-only; a write re-points the employee to that department.
      */
     @Column(name = "department_id")
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)

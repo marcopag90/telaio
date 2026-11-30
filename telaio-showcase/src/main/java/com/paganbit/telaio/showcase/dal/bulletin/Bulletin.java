@@ -8,6 +8,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * A bulletin, the entity of {@link BulletinDalService}.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

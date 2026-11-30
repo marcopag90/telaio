@@ -6,8 +6,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 
 /**
- * Demo products, including the internal-only pricing fields the property-based RBAC of
- * {@code ProductDalService} hides from non-power users.
+ * Seeds the demo products, with the fields only {@code DEVELOPER} reads.
  */
 @Component
 class ProductSeeder extends AbstractDemoSeeder {

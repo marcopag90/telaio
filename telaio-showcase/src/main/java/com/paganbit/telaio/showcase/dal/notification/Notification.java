@@ -12,10 +12,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.Instant;
 
 /**
- * A notification stored in MongoDB — the showcase's document-store entity. The {@code String} id is
- * mapped onto {@code _id} (Spring Data generates an ObjectId hex string when unset) and travels
- * unchanged in the {@code /dal/v1/notifications/{id}} URL. {@link Version} enables optimistic
- * locking, including the version-checked delete.
+ * A notification, the entity of {@link NotificationDalService}, stored in MongoDB. The identifier is a string,
+ * generated when unset; {@link Version} enables optimistic locking.
  */
 @Getter
 @Setter

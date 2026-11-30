@@ -11,18 +11,8 @@ import java.util.Set;
 import static com.paganbit.telaio.introspection.PropertyNameResolver.propertyName;
 
 /**
- * Property-based field-level RBAC for {@link Product}. Each role maps to the set of fields it
- * may read or write, keyed by the <em>Java</em> property name via {@code propertyName(Product::getX)}.
- *
- * <p>Two things to note:
- * <ul>
- *   <li>{@code costPrice} and {@code internalSku} carry {@code @JsonProperty} renames on the entity
- *       ({@code cost_price}, {@code internal_sku}). We still reference them by their Java getters here; the
- *       adapter translates to the JSON name when filtering the payload, so the rename is transparent.</li>
- *   <li>The derived {@code marginPercentage} and the transient {@code profit} are <b>readable</b> (for
- *       {@code DEVELOPER}) but never appear in the writable maps — they are computed by
- *       {@link ProductDalService}, so a client must not be able to set them.</li>
- * </ul>
+ * {@link PropertyBasedDalRbacAdapter} of {@link Product}: the readable and writable properties of each role,
+ * by Java property name. The computed {@code marginPercentage} and {@code profit} are never writable.
  */
 @Component
 public class ProductRbacAdapter extends PropertyBasedDalRbacAdapter<Product> {

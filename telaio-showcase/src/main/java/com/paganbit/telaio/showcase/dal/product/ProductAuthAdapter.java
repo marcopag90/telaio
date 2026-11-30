@@ -5,6 +5,10 @@ import com.paganbit.telaio.showcase.role.UserRole;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
+/**
+ * {@link DalAuthAdapter} of {@link ProductDalService} that allows the reads to every principal and the writes
+ * to {@code ADMIN} and {@code DEVELOPER}.
+ */
 @Component
 public class ProductAuthAdapter implements DalAuthAdapter<Long> {
 

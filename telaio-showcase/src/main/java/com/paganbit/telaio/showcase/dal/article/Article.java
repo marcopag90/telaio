@@ -15,6 +15,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 
+/**
+ * An article, the entity of {@link ArticleDalService}. {@code @Filterable} generates its type-safe filter
+ * builder, {@code ArticleFilter}.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

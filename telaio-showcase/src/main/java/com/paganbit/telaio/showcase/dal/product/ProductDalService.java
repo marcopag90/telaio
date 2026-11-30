@@ -12,29 +12,14 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
- * <h2>Use case — custom authorization, property-based RBAC, lifecycle hooks and a transactional side-effect</h2>
- * <p>
- * The most complete example, exercising the DAL's main extension points together:
- * <ul>
- *   <li><b>Custom CRUD authorization</b> — {@link ProductAuthAdapter} (a handwritten
- *       {@code DalAuthAdapter}) allows reads for everyone but restricts writes to {@code ADMIN}/{@code DEVELOPER}.</li>
- *   <li><b>Property-based field-level RBAC</b> — {@link ProductRbacAdapter} extends
- *       {@code PropertyBasedDalRbacAdapter} and lists readable/writable fields per role; sensitive fields
- *       like {@code cost_price} / {@code internal_sku} are visible only to {@code DEVELOPER}.</li>
- *   <li><b>Derived persistent field</b> — {@code marginPercentage} is recomputed from {@code price} and
- *       {@code costPrice} in {@link #finalizeBeforeCreate}/{@link #finalizeBeforeUpdate}, so the client can
- *       never set it directly (it is also excluded from the writable RBAC maps).</li>
- *   <li><b>Transient calculated field</b> — {@code profit} ({@code price - costPrice}) is populated after
- *       every read and write so each API response carries it without persisting it.</li>
- *   <li><b>Multi-entity transaction</b> — {@link #finalizeAfterCreate}/{@link #finalizeAfterUpdate} write a
- *       {@link ProductPriceHistory} row through a second repository. Because the {@code finalize*} hooks run
- *       <em>inside</em> the operation's transaction (see {@code AbstractDal#create}/{@code #update}), the
- *       history row and the product row commit — or roll back — atomically.</li>
- * </ul>
- * <p>Metrics are left ON (the default). Audit is enabled via {@code @DalAudit}: combined with the RBAC
- * adapter it also demonstrates <b>DENIED</b> audit events — a {@code q=} filter or {@code sort=} key on a
- * property the caller cannot read is rejected with the same generic 400 as an unknown field, but the
- * audit trail records the probing attempt as a denial (see {@code article} for plain success auditing).
+ * DAL of {@link Product} with custom authorization, property-based RBAC, and lifecycle hooks.
+ *
+ * <p>{@link ProductAuthAdapter} restricts the writes, and {@link ProductRbacAdapter} filters the fields per
+ * role. The hooks compute the margin and the profit, and record a {@link ProductPriceHistory} row in the
+ * transaction of each create and update.</p>
+ *
+ * <p>Every operation is audited. A filter or sort on a property the principal cannot read is audited as
+ * denied.</p>
  */
 @DalService(name = "products")
 @DalAudit
@@ -80,7 +65,8 @@ public class ProductDalService extends JpaDal<Product, Long> {
     }
 
     /**
-     * Derives the persistent {@code marginPercentage} from price and cost: {@code (price - cost) / price * 100}.
+     * Derives the persistent {@code marginPercentage}, {@code (price - cost) / price * 100}, when the price is
+     * positive; otherwise leaves it unchanged.
      */
     private void recomputeMargin(Product product) {
         BigDecimal price = product.getPrice();

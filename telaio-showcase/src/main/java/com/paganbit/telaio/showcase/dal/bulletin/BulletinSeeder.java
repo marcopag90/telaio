@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
- * Demo bulletin — readable by everyone, writable by ADMIN only ({@code AdminWritesDalAuthAdapter}).
+ * Seeds the demo bulletin.
  */
 @Component
 class BulletinSeeder extends AbstractDemoSeeder {

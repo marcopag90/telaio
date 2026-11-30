@@ -4,7 +4,7 @@ import com.paganbit.telaio.showcase.seed.AbstractDemoSeeder;
 import org.springframework.stereotype.Component;
 
 /**
- * Demo translations — composite-id ({@link TranslationId}) rows.
+ * Seeds the demo translations.
  */
 @Component
 class TranslationSeeder extends AbstractDemoSeeder {

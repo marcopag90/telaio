@@ -3,30 +3,25 @@ package com.paganbit.telaio.showcase.dal.employee;
 import com.paganbit.telaio.showcase.dal.department.Department;
 
 /**
- * Hierarchical Jackson {@code @JsonView} marker classes for {@link Employee} field-level RBAC.
- *
- * <p>The inheritance chain encodes the privilege order: {@code Developer} sees everything an
- * {@code Admin} sees, which in turn includes everything a {@code User} sees. The
- * {@link com.paganbit.telaio.security.adapter.JsonViewDalRbacAdapter} applies the principal's
- * most-privileged view, and Jackson honors the inheritance.</p>
+ * The {@code @JsonView} hierarchy of {@link Employee}: each view shows the fields of the views it extends.
  */
 public interface EmployeeView {
 
     /**
-     * Fields visible to any authenticated user. Extends {@link Department.PublicView} so a department
-     * nested in an employee response renders its public fields under every employee view.
+     * The fields visible to every role. It extends {@link Department.PublicView}, so a nested department
+     * shows its fields.
      */
     interface User extends Department.PublicView {
     }
 
     /**
-     * Adds admin-only fields; includes everything in {@link User}.
+     * The fields visible to {@code ADMIN} and {@code DEVELOPER}.
      */
     interface Admin extends User {
     }
 
     /**
-     * Adds the most sensitive internal fields; includes everything in {@link Admin}.
+     * The fields visible to {@code DEVELOPER} only.
      */
     interface Developer extends Admin {
     }

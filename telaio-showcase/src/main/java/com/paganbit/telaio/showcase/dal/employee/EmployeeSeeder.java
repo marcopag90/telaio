@@ -8,9 +8,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 
 /**
- * Demo employees, linked to the departments seeded beforehand (see the reference-data ordering in
- * {@code DepartmentSeeder}); includes the sensitive fields the JsonView RBAC of
- * {@code EmployeeDalService} reveals per role.
+ * Seeds the demo employees, in the demo departments.
  */
 @Component
 class EmployeeSeeder extends AbstractDemoSeeder {

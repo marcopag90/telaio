@@ -5,15 +5,17 @@ import org.springframework.data.repository.CrudRepository;
 import java.util.Objects;
 
 /**
- * {@link DemoSeeder} base guarding the population step with an "is the store already seeded?" check:
- * {@link #populate()} runs only when the aggregate's repository is empty, which keeps restarts against
- * the persistent docker-compose databases from duplicating rows or documents. Works for any Spring
- * Data store — the guard only needs {@link CrudRepository#count()}.
+ * {@link DemoSeeder} that populates its aggregate only when the repository of the aggregate is empty.
  */
 public abstract class AbstractDemoSeeder implements DemoSeeder {
 
     private final CrudRepository<?, ?> repository;
 
+    /**
+     * Creates the seeder.
+     *
+     * @param repository the repository of the aggregate
+     */
     protected AbstractDemoSeeder(CrudRepository<?, ?> repository) {
         this.repository = Objects.requireNonNull(repository, "repository must not be null");
     }
@@ -27,7 +29,7 @@ public abstract class AbstractDemoSeeder implements DemoSeeder {
     }
 
     /**
-     * Writes the aggregate's demo data. Invoked at most once per empty store.
+     * Writes the demo data of the aggregate. Invoked only when the repository is empty.
      */
     protected abstract void populate();
 }
