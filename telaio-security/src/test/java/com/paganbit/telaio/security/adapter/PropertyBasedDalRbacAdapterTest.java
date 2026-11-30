@@ -25,6 +25,10 @@ import static com.paganbit.telaio.introspection.PropertyNameResolver.propertyPat
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
 
+/**
+ * Unit tests for {@link PropertyBasedDalRbacAdapter}: the readable and writable maps applied to inputs and
+ * outputs, per role and per operation.
+ */
 @ExtendWith(MockitoExtension.class)
 class PropertyBasedDalRbacAdapterTest {
 
@@ -473,7 +477,7 @@ class PropertyBasedDalRbacAdapterTest {
 
     @Test
     void input_descendantOnlyGrant_filtersNestedObjectRecursively() {
-        // 'address' itself is not writable, only 'address.street' — the nested map must be
+        // 'address' itself is not writable, only 'address.street', the nested map must be
         // recursed into and reduced to the granted children.
         NestedWriteAdapter adapter = new NestedWriteAdapter();
         adapter.setObjectMapper(objectMapper);
@@ -492,7 +496,7 @@ class PropertyBasedDalRbacAdapterTest {
         // Contract, not accident: an EXACT grant on a parent path ("address") admits the whole
         // subtree, including children that carry no grant of their own ("zipCode"). This is the
         // permissive input mirror of the strict output pruning proven in
-        // output_parentGrantWithoutChildren_removesEmptiedNestedObject — grant a bare parent on the
+        // output_parentGrantWithoutChildren_removesEmptiedNestedObject, grant a bare parent on the
         // writable side only when every nested field is meant to be writable.
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
 
@@ -534,7 +538,7 @@ class PropertyBasedDalRbacAdapterTest {
     @Test
     void input_listElements_scalarSkippedAndAllDeniedElementDropped() {
         // In a filtered list only element maps with surviving fields are kept: scalar elements and
-        // elements whose fields are all denied disappear — here that empties the list entirely.
+        // elements whose fields are all denied disappear, here that empties the list entirely.
         CollectionWriteAdapter adapter = new CollectionWriteAdapter();
         adapter.setObjectMapper(objectMapper);
         doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
@@ -641,7 +645,7 @@ class PropertyBasedDalRbacAdapterTest {
     void output_nonObjectTree_isReturnedUntouched() {
         // An entity serializing to a non-object tree (here: an array) has no fields to prune.
         // Limitation pinned here: pruning applies to OBJECT trees only, so a type serializing to an
-        // array of objects would bypass field filtering entirely — expose such types through this
+        // array of objects would bypass field filtering entirely, expose such types through this
         // adapter only if every element field may be read by every principal.
         ArrayEntityAdapter adapter = new ArrayEntityAdapter();
         adapter.setObjectMapper(objectMapper);
@@ -699,7 +703,7 @@ class PropertyBasedDalRbacAdapterTest {
 
     @Test
     void filter_renamedField_isCheckedUnderBothSpellings() {
-        // The grant is authored with the Java name; the filter may use the wire name or the Java name —
+        // The grant is authored with the Java name; the filter may use the wire name or the Java name,
         // both resolve to the same property, and the hidden one is denied under both spellings too.
         RenameAdapter adapter = new RenameAdapter();
         adapter.setObjectMapper(objectMapper);
@@ -726,7 +730,7 @@ class PropertyBasedDalRbacAdapterTest {
     @Test
     void filter_childOfBareParentGrant_isDeniedLikeOnOutput() {
         // A bare 'address' grant prunes every child from the response
-        // (output_parentGrantWithoutChildren_removesEmptiedNestedObject) — so the children are not
+        // (output_parentGrantWithoutChildren_removesEmptiedNestedObject), so the children are not
         // filterable either; the parent itself still is.
         ParentOnlyReadableAdapter adapter = new ParentOnlyReadableAdapter();
         adapter.setObjectMapper(objectMapper);
@@ -975,7 +979,7 @@ class PropertyBasedDalRbacAdapterTest {
 
         @Override
         protected Map<GrantedAuthority, Set<String>> writableFieldsByRole() {
-            // 'members' itself is not writable, only its nested 'name' — forcing element-wise recursion.
+            // 'members' itself is not writable, only its nested 'name', forcing element-wise recursion.
             return Map.of(UserAuthority.USER, Set.of("name", "members.name"));
         }
     }
@@ -1010,7 +1014,7 @@ class PropertyBasedDalRbacAdapterTest {
 
         @Override
         protected Map<GrantedAuthority, Set<String>> writableFieldsByRole() {
-            // 'address' itself is not writable, only its nested 'street' — forcing map recursion.
+            // 'address' itself is not writable, only its nested 'street', forcing map recursion.
             return Map.of(UserAuthority.USER, Set.of("name", "address.street"));
         }
     }
@@ -1214,7 +1218,7 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     /**
-     * Serializes to a JSON array, not an object — no fields to prune.
+     * Serializes to a JSON array, not an object, so there are no fields to prune.
      */
     static class StringListEntity extends ArrayList<String> {
     }

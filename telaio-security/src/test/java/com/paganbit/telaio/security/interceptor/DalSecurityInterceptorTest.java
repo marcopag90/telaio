@@ -31,6 +31,10 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalSecurityInterceptor}: the authorization, the filter and sort property checks, and
+ * the RBAC filtering of each operation.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalSecurityInterceptorTest {
 
@@ -118,7 +122,7 @@ class DalSecurityInterceptorTest {
 
     @Test
     void read_whenFilterReferencesHiddenField_rejectsBeforeProceeding() throws Throwable {
-        // The security property: the adapter denies the field, so the read never runs — otherwise the
+        // The security property: the adapter denies the field, so the read never runs, otherwise the
         // narrowed page would leak the hidden value (bisection through `cost_price > 100`).
         FilterNode filter = comparison("cost_price");
         when(invocation.getMethod()).thenReturn(readMethod());
@@ -229,7 +233,7 @@ class DalSecurityInterceptorTest {
 
     @Test
     void read_checksTheFilterFieldsBeforeTheSortProperties() throws Throwable {
-        // Pinned ordering: filter fields first, then sort keys — a request failing both reports the filter.
+        // Pinned ordering: filter fields first, then sort keys, a request failing both reports the filter.
         FilterNode filter = comparison("name");
         Pageable pageable = PageRequest.of(0, 10, Sort.by("price"));
         Page<Object> page = new PageImpl<>(List.of());
@@ -454,7 +458,7 @@ class DalSecurityInterceptorTest {
 
     @Test
     void objectMethod_passesThroughWithoutSecurityChecks() throws Throwable {
-        // Object.toString() has no @DalOperation — interceptor must delegate immediately
+        // Object.toString() has no @DalOperation, interceptor must delegate immediately
         when(invocation.getMethod()).thenReturn(Object.class.getMethod("toString"));
         when(invocation.proceed()).thenReturn(null);
 
@@ -468,7 +472,7 @@ class DalSecurityInterceptorTest {
     @Test
     void dalAdapterMethodWithoutAnnotation_throwsIllegalStateException() throws Throwable {
         // A method declared on a DalOperationAdapter sub-interface but missing @DalOperation
-        // must fail explicitly — not silently bypass security
+        // must fail explicitly, not silently bypass security
         when(invocation.getMethod()).thenReturn(UnannotatedAdapter.class.getMethod("unannotated"));
 
         assertThrows(IllegalStateException.class, () -> interceptor.invoke(invocation));
@@ -480,7 +484,7 @@ class DalSecurityInterceptorTest {
     }
 
     /**
-     * A {@code field <op> 1} comparison; the operator is a mock — only the tree shape matters here.
+     * A {@code field <op> 1} comparison; the operator is a mock, only the tree shape matters here.
      */
     private FilterNode comparison(String field) {
         return new InfixOperationNode(new FieldNode(field), infix, new InputNode(1));

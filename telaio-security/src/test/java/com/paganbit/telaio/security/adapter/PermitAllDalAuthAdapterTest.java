@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Unit tests for {@link PermitAllDalAuthAdapter}: every operation is allowed.
  */
 @ExtendWith(MockitoExtension.class)
-class PermitAllAuthAdapterTest {
+class PermitAllDalAuthAdapterTest {
 
     @Mock
     private Authentication mockAuthentication;
