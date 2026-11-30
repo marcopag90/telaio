@@ -16,27 +16,12 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * A {@link FilterQueryConverter} decorator that makes the Turkraft Spring Filter query language
- * understand Jackson {@code @JsonProperty} wire names.
+ * {@link FilterQueryConverter} decorator that accepts the JSON names of the properties in a filter.
  *
- * <p>Turkraft resolves filter field references by reflection against the entity class, so a property
- * exposed under a different name with {@code @JsonProperty} (e.g. {@code costPrice} ↔
- * {@code "cost_price"}) is unreachable by the name clients actually use. This decorator translates the
- * JSON names in the parsed filter back to Java property names via {@link JsonFieldNameFilterRewriter}
- * before delegating to the real converter; names that are already Java names pass through untouched.
- * String filters are parsed with the framework's {@link FilterStringConverter} first, so the rewrite
- * applies to them as well.</p>
- *
- * <p>A filter that cannot be applied because of its <em>shape</em> — an unknown field (rejected by the
- * rewriter), a field the wire exposes but the document does not store (rejected by
- * {@link MongoFilterFieldValidator} against the mapping context), or a function this backend has no
- * processor for — surfaces as a {@link DalInvalidFilterException}, a client fault. A literal that does not convert to the field's type
- * (e.g. a malformed {@code ObjectId} or {@code UUID}) is deliberately <em>not</em> intercepted: the
- * conversion failure propagates as a data-access failure, exactly as on every other backend.</p>
- *
- * <p>The delegate builds {@code $expr}-wrapped queries from typed BSON values (temporal literals become
- * BSON dates, identifiers become {@code ObjectId}s); being {@code $expr}-based, filtered reads generally
- * cannot use indexes.</p>
+ * <p>The names are translated to Java names before the conversion; Java names pass through unchanged,
+ * and string filters are parsed first. An unknown field, a field the document does not store, or a
+ * function without processor raise {@link DalInvalidFilterException}. A literal that does not convert to
+ * the type of its field is reported by the conversion. The queries are {@code $expr}-based.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -51,11 +36,10 @@ public class JsonAwareFilterQueryConverter implements FilterQueryConverter {
     /**
      * Creates the decorator.
      *
-     * @param delegate              the converter performing the actual conversion
-     * @param filterStringConverter parser for the string form of a filter
-     * @param pathResolver          the path resolver, used to translate {@code @JsonProperty} renames
-     * @param mappingContext        the Spring Data mapping context, used to check that filtered fields are
-     *                              persistent
+     * @param delegate              the converter performing the conversion
+     * @param filterStringConverter the parser of the string filters
+     * @param pathResolver          the resolver of the JSON names of the properties
+     * @param mappingContext        the mapping context telling which properties are stored
      */
     public JsonAwareFilterQueryConverter(
         FilterQueryConverter delegate,
@@ -95,8 +79,7 @@ public class JsonAwareFilterQueryConverter implements FilterQueryConverter {
     }
 
     /**
-     * Translates JSON wire names to Java property names, then checks that every field path addresses a
-     * persistent property of the document.
+     * Translates the field names to Java names, then validates them against the mapping.
      */
     private FilterNode rewrite(FilterNode filter, Class<?> entityClass) {
         FilterNode rewritten = rewriter.rewrite(filter, entityClass);
@@ -105,8 +88,7 @@ public class JsonAwareFilterQueryConverter implements FilterQueryConverter {
     }
 
     /**
-     * Runs the delegate conversion, translating "no processor for this function" into a
-     * {@link DalInvalidFilterException}; every other failure propagates unchanged.
+     * Runs a conversion, reporting a function without processor as a {@link DalInvalidFilterException}.
      */
     private static <R> R guarded(Supplier<R> conversion) {
         try {

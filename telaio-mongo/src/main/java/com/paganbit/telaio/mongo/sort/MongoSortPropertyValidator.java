@@ -10,13 +10,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Checks that a sort property path addresses a <em>persistent</em> property of the mapping context.
- * An unknown path, or a property the document does not store (a computed getter), is rejected with a
- * {@link DalInvalidSortException} — a client fault, instead of silently ordering on a missing field.
+ * Checks that a sort property path addresses a persistent property of the mapping context.
  *
- * <p>Paths are walked segment by segment through embedded documents; collections are unwrapped to
- * their element type. Dynamic keys below a schemaless property are accepted unless they look like an
- * operator; a stored reference is never dereferenced.</p>
+ * <p>Paths are walked through embedded documents; collections are unwrapped to their element type. Below
+ * a {@code Map} or {@code Object} property the segments are dynamic keys, accepted unless they start with
+ * {@code $}. A reference may be followed by {@code $id}, {@code $ref}, or {@code $db} only. Nothing may
+ * follow a simple property.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -27,6 +26,11 @@ public final class MongoSortPropertyValidator {
 
     private final MappingContext<? extends MongoPersistentEntity<?>, MongoPersistentProperty> mappingContext;
 
+    /**
+     * Creates the validator.
+     *
+     * @param mappingContext the mapping context telling which properties are stored
+     */
     public MongoSortPropertyValidator(
         MappingContext<? extends MongoPersistentEntity<?>, MongoPersistentProperty> mappingContext
     ) {
@@ -34,11 +38,11 @@ public final class MongoSortPropertyValidator {
     }
 
     /**
-     * Validates one sort property path against the mapping of {@code entityClass}.
+     * Validates one sort property path.
      *
-     * @param path        the dot-notation property path, already translated to Java property names
+     * @param path        the dot-notation property path, in Java property names
      * @param entityClass the document class the path is rooted at
-     * @throws DalInvalidSortException if a segment does not address a persistent property
+     * @throws DalInvalidSortException when a segment does not address a persistent property
      */
     public void validate(String path, Class<?> entityClass) {
         MongoPersistentEntity<?> root = mappingContext.getRequiredPersistentEntity(entityClass);
@@ -68,8 +72,7 @@ public final class MongoSortPropertyValidator {
     }
 
     /**
-     * A stored reference is never dereferenced: it may stand alone or be followed by exactly one of the
-     * raw {@link #REFERENCE_KEYS} of the reference document.
+     * A reference may stand alone or be followed by exactly one of the {@link #REFERENCE_KEYS}.
      */
     private static void validateReferenceKeys(List<String> tail, String path) {
         boolean allowed = tail.isEmpty() || (tail.size() == 1 && REFERENCE_KEYS.contains(tail.getFirst()));
@@ -79,8 +82,7 @@ public final class MongoSortPropertyValidator {
     }
 
     /**
-     * The segments below a schemaless property are dynamic keys the mapping cannot describe; they are
-     * accepted as long as none looks like an operator.
+     * The segments below a schemaless property are dynamic keys, accepted unless they start with {@code $}.
      */
     private static void validateDynamicKeys(List<String> keys, String path) {
         for (String key : keys) {
@@ -91,8 +93,7 @@ public final class MongoSortPropertyValidator {
     }
 
     /**
-     * Whether the property (or the element type of collection property) carries dynamic keys that the
-     * mapping context cannot describe: a {@code Map} or a plain {@code Object}.
+     * Whether a property, or the element of a collection property, is a {@code Map} or an {@code Object}.
      */
     private static boolean isSchemaless(MongoPersistentProperty property) {
         TypeInformation<?> element = property.getTypeInformation().getRequiredActualType();

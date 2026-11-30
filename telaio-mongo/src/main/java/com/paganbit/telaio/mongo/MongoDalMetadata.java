@@ -4,9 +4,7 @@ import com.paganbit.telaio.core.DalMetadata;
 import org.springframework.data.mongodb.core.mapping.MongoPersistentEntity;
 
 /**
- * Mongo-specific metadata contract for DAL services.
- * <p>
- * Extends {@link DalMetadata} with access to repository and Spring Data mapping metadata details.
+ * The {@link DalMetadata} of a Mongo DAL: its repository and the mapping metadata of its entity.
  *
  * @param <E> the entity type
  * @param <I> the entity identifier type
@@ -16,16 +14,16 @@ import org.springframework.data.mongodb.core.mapping.MongoPersistentEntity;
 public interface MongoDalMetadata<E, I> extends DalMetadata<E, I> {
 
     /**
-     * Returns the Mongo repository used for CRUD operations on the entity.
+     * Returns the repository of the entity.
      *
-     * @return the Mongo repository
+     * @return the repository
      */
     MongoDalRepository<E, I> getRepository();
 
     /**
-     * Returns the Spring Data {@link MongoPersistentEntity} for the managed entity.
+     * Returns the mapping metadata of the entity.
      *
-     * @return the Spring Data mapping metadata of the entity
+     * @return the persistent entity
      */
     MongoPersistentEntity<E> getPersistentEntity();
 }
