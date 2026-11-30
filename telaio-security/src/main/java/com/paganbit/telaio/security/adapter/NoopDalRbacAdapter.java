@@ -3,7 +3,7 @@ package com.paganbit.telaio.security.adapter;
 /**
  * {@link DalRbacAdapter} that filters nothing.
  *
- * @param <T> the exposed entity type
+ * @param <T> the entity type
  * @author Marco Pagan
  * @since 1.0.0
  */

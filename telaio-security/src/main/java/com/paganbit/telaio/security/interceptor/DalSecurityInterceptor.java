@@ -39,7 +39,8 @@ import java.util.function.Predicate;
  * </ol>
  *
  * <p>A denied property that does not exist on the entity is not reported here; the read rejects it
- * as a validation failure. A method without {@link DalOperation} passes through unchanged. The
+ * as a validation failure. A method without {@link DalOperation} passes through unchanged, except on a
+ * {@link DalOperationAdapter}, where it is rejected with an {@link IllegalStateException}. The
  * {@link Authentication} is read from the current Spring Security context.</p>
  *
  * @author Marco Pagan
@@ -57,7 +58,7 @@ public class DalSecurityInterceptor implements MethodInterceptor {
     /**
      * Creates the interceptor of one DAL.
      *
-     * @param dalName           the registration name of the DAL
+     * @param dalName           the name of the DAL
      * @param authAdapter       the adapter authorizing each operation
      * @param rbacAdapter       the adapter filtering payloads, results, filters, and sorts
      * @param messageResolver   the resolver of the denial messages

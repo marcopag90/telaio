@@ -11,7 +11,7 @@ public interface DalAccessDeniedMessageResolver {
     /**
      * Returns the denial message of a create operation.
      *
-     * @param dalName the DAL name
+     * @param dalName the name of the DAL
      * @return the message
      */
     String forCreate(String dalName);
@@ -19,7 +19,7 @@ public interface DalAccessDeniedMessageResolver {
     /**
      * Returns the denial message of a read operation.
      *
-     * @param dalName the DAL name
+     * @param dalName the name of the DAL
      * @return the message
      */
     String forRead(String dalName);
@@ -27,8 +27,8 @@ public interface DalAccessDeniedMessageResolver {
     /**
      * Returns the denial message of a read-one operation.
      *
-     * @param dalName the DAL name
-     * @param id      the identifier of the target entity
+     * @param dalName the name of the DAL
+     * @param id      the entity identifier
      * @return the message
      */
     String forReadOne(String dalName, Object id);
@@ -36,8 +36,8 @@ public interface DalAccessDeniedMessageResolver {
     /**
      * Returns the denial message of an update operation.
      *
-     * @param dalName the DAL name
-     * @param id      the identifier of the target entity
+     * @param dalName the name of the DAL
+     * @param id      the entity identifier
      * @return the message
      */
     String forUpdate(String dalName, Object id);
@@ -45,8 +45,8 @@ public interface DalAccessDeniedMessageResolver {
     /**
      * Returns the denial message of a delete operation.
      *
-     * @param dalName the DAL name
-     * @param id      the identifier of the target entity
+     * @param dalName the name of the DAL
+     * @param id      the entity identifier
      * @return the message
      */
     String forDelete(String dalName, Object id);
