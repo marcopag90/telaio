@@ -13,14 +13,13 @@ import java.net.http.HttpResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Cross-cutting — the application root is a public convenience entry point: an anonymous {@code GET /}
- * must redirect to the Swagger UI (not answer {@code 401}), and the redirect target itself must be
- * anonymously reachable, so the two assertions together guarantee the redirect is coherent end-to-end.
+ * Integration tests for the root path: an anonymous request is redirected to Swagger UI, which is reachable
+ * anonymously.
  */
 class SwaggerRedirectIT extends AbstractShowcaseIT {
 
     @Test
-    void rootRedirectsAnonymouslyToSwaggerUi() throws Exception {
+    void root_anonymous_redirectsToSwaggerUi() throws Exception {
         try (HttpClient client = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .build()) {
@@ -41,7 +40,7 @@ class SwaggerRedirectIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void swaggerUiIsReachableAnonymously() {
+    void swaggerUi_anonymous_isReachable() {
         ResponseEntity<String> response =
             exchange(null, HttpMethod.GET, "http://localhost:" + port + "/swagger-ui/index.html", null);
 

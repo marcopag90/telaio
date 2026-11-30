@@ -11,10 +11,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Use case — the simplest possible DAL. {@code announcements} has no {@code @DalSecurity}, no audit,
- * and metrics disabled, so this verifies the bare CRUD contract any {@code @DalService} gets for free:
- * the full create → read → list → patch → delete lifecycle, Bean Validation mapped to 400, 404 on a
- * missing id, and that authentication is still required by the application.
+ * Integration tests for the {@code announcements} DAL: the CRUD lifecycle, the validation and not-found
+ * errors, and authentication.
  */
 class AnnouncementCrudIT extends AbstractShowcaseIT {
 
@@ -22,20 +20,20 @@ class AnnouncementCrudIT extends AbstractShowcaseIT {
 
     private Map<String, Object> validAnnouncement() {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("title", "IT — New feature shipped");
+        payload.put("title", "IT: New feature shipped");
         payload.put("message", "The end-to-end test suite is now the release gate.");
         payload.put("type", "INFO");
         return payload;
     }
 
     @Test
-    void fullCrudLifecycle() {
+    void crud_completesTheFullLifecycle() {
         // CREATE -> 201 with the persisted entity (id assigned, fields echoed)
         ResponseEntity<String> created = create(USER, DAL, body(validAnnouncement()));
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode createdBody = tree(created);
         assertThat(createdBody.get("id")).isNotNull();
-        assertThat(createdBody.get("title").asString()).isEqualTo("IT — New feature shipped");
+        assertThat(createdBody.get("title").asString()).isEqualTo("IT: New feature shipped");
         assertThat(createdBody.get("type").asString()).isEqualTo("INFO");
         String id = createdBody.get("id").asString();
 
@@ -66,7 +64,7 @@ class AnnouncementCrudIT extends AbstractShowcaseIT {
         assertThat(patched.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode patchedBody = tree(patched);
         assertThat(patchedBody.get("type").asString()).isEqualTo("CRITICAL");
-        assertThat(patchedBody.get("title").asString()).isEqualTo("IT — New feature shipped");
+        assertThat(patchedBody.get("title").asString()).isEqualTo("IT: New feature shipped");
 
         // DELETE -> 204, then the row is gone (404)
         ResponseEntity<String> deleted = delete(USER, DAL, id);
@@ -75,7 +73,7 @@ class AnnouncementCrudIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void blankTitleIsRejectedWith400AndFieldError() {
+    void create_withBlankTitle_returns400WithFieldError() {
         Map<String, Object> payload = validAnnouncement();
         payload.put("title", "");
 
@@ -95,7 +93,7 @@ class AnnouncementCrudIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void missingRequiredTypeIsRejectedWith400() {
+    void create_withoutType_returns400() {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("title", "No type");
         payload.put("message", "Missing the required type.");
@@ -104,12 +102,12 @@ class AnnouncementCrudIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void getByUnknownIdReturns404() {
+    void readOne_withUnknownId_returns404() {
         assertThat(getOne(USER, DAL, 999_999_999L).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
-    void unauthenticatedRequestIsRejectedWith401() {
+    void read_unauthenticated_returns401() {
         assertThat(list(null, DAL, null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 }

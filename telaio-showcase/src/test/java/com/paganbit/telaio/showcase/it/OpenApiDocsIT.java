@@ -11,10 +11,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * End-to-end verification that the Telaio OpenAPI documentation is served correctly: booting the whole
- * showcase over real HTTP, the branded {@code TELAIO} group must expose concrete CRUD operations and
- * schemas for every registered DAL (replacing the generic templated controller operations), while a
- * consumer's own group ({@code ACTUATOR}) stays free of DAL operations.
+ * Integration tests for the OpenAPI documentation: the {@code TELAIO} group documents every DAL with its
+ * operations and schemas, and the {@code ACTUATOR} group has no DAL operation.
  */
 class OpenApiDocsIT extends AbstractShowcaseIT {
 
@@ -30,7 +28,7 @@ class OpenApiDocsIT extends AbstractShowcaseIT {
         List.of("announcements", "employees", "departments", "products", "translations", "notifications");
 
     @Test
-    void telaioGroup_shouldExposeEachDalWithItsConfiguredOperations() {
+    void telaioGroup_exposesEachDalWithItsOperations() {
         JsonNode paths = apiDocs("TELAIO").get("paths");
 
         for (String dal : FULL_CRUD_DALS) {
@@ -65,7 +63,7 @@ class OpenApiDocsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void telaioGroup_shouldRegisterEntitySchemas() {
+    void telaioGroup_registersTheEntitySchemas() {
         JsonNode schemas = apiDocs("TELAIO").get("components").get("schemas");
 
         assertThat(schemas.has("Announcement")).isTrue();
@@ -77,13 +75,13 @@ class OpenApiDocsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void telaioGroup_shouldNotExposeOrphanControllerTag() {
+    void telaioGroup_omitsTheControllerTag() {
         // The dynamic controller's @Tag("DAL API v1") must not survive as an empty section.
         assertThat(apiDocs("TELAIO").path("tags").toString()).doesNotContain("DAL API v1");
     }
 
     @Test
-    void employeeSchema_shouldHonorJacksonReadWriteAccess() {
+    void employeeSchema_honorsJacksonReadWriteAccess() {
         JsonNode employee = apiDocs("TELAIO")
             .get("components").get("schemas").get("Employee").get("properties");
 
@@ -94,7 +92,7 @@ class OpenApiDocsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void compositeIdDal_shouldDocumentBase64IdParamWithExample() {
+    void compositeIdDal_documentsTheBase64IdWithExample() {
         JsonNode doc = apiDocs("TELAIO");
 
         JsonNode idParam = null;
@@ -114,7 +112,7 @@ class OpenApiDocsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void actuatorGroup_shouldNotLeakDalOperations() {
+    void actuatorGroup_hasNoDalOperation() {
         JsonNode paths = apiDocs("ACTUATOR").path("paths");
 
         for (String dal : DAL_NAMES) {

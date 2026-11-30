@@ -27,11 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Round-trip guard between telaio-rest-client and telaio-web: drives the real showcase application
- * (full security chain, PostgreSQL via Testcontainers) through the typed {@code TelaioRestClient}
- * instead of raw HTTP. This is the wire-contract drift detector — if the client-side encoding
- * (paths, composite-id Base64, paging, problem parsing) ever diverges from the server, it fails
- * here first.
+ * Integration tests for the Telaio REST client against the showcase: the CRUD lifecycle with simple and
+ * composite identifiers, the paged reads, and the validation errors.
  */
 class TelaioClientRoundTripIT extends AbstractShowcaseIT {
 
@@ -67,7 +64,7 @@ class TelaioClientRoundTripIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void simpleIdCrudLifecycleThroughTypedClient() {
+    void client_withSimpleId_completesTheCrudLifecycle() {
         String title = "client-it-" + UUID.randomUUID();
 
         // CREATE via DTO: the null id must be dropped from the wire payload.
@@ -97,7 +94,7 @@ class TelaioClientRoundTripIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void compositeIdLifecycleProvesCodecParityWithTheServer() {
+    void client_withCompositeId_completesTheCrudLifecycle() {
         TranslationId id = new TranslationId("client.it." + UUID.randomUUID(), "en");
 
         // CREATE via DTO with the composite id as nested JSON (nested-path payload).
@@ -105,7 +102,7 @@ class TelaioClientRoundTripIT extends AbstractShowcaseIT {
         assertThat(created.id()).isEqualTo(id);
         assertThat(created.value()).isEqualTo("Hello");
 
-        // READ ONE / UPDATE / DELETE address the row by the client-encoded Base64 id — the exact
+        // READ ONE / UPDATE / DELETE address the row by the client-encoded Base64 id: the exact
         // inverse of the server's DalIdArgumentResolver decode (shared DalIdCodec).
         assertThat(translations.readOne(id))
             .hasValueSatisfying(fetched -> assertThat(fetched.value()).isEqualTo("Hello"));
@@ -118,7 +115,7 @@ class TelaioClientRoundTripIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void filteredAndSortedPageRead() {
+    void read_withFilterAndSort_returnsThePage() {
         String marker = "client-page-" + UUID.randomUUID();
         announcements.create(new Announcement(null, marker + "-b", "Second.", "INFO"));
         announcements.create(new Announcement(null, marker + "-a", "First.", "INFO"));
@@ -141,7 +138,7 @@ class TelaioClientRoundTripIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void validationFailureSurfacesFieldErrors() {
+    void create_withInvalidPayload_surfacesFieldErrors() {
         Announcement blankTitle = new Announcement(null, "", "Blank title must be rejected.", "INFO");
         assertThatThrownBy(() -> announcements.create(blankTitle))
             .isInstanceOf(DalClientValidationException.class)
@@ -154,7 +151,7 @@ class TelaioClientRoundTripIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void unpagedReadUsesServerDefaults() {
+    void read_unpaged_usesTheServerDefaults() {
         DalPage<Announcement> page = announcements.read(DalPageRequest.unpaged());
 
         assertThat(page.page().size()).isEqualTo(20);

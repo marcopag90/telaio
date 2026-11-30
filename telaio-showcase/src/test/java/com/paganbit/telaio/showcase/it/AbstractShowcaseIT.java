@@ -19,14 +19,12 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Base class for the showcase end-to-end integration tests. Boots the whole application on a random
- * port against a real PostgreSQL (Testcontainers) and drives it over genuine HTTP through the full
- * Spring Security filter chain — exactly as a client would.
+ * Base of the showcase integration tests: the whole application on a random port, against real databases,
+ * called over HTTP through the security filter chain.
  *
- * <p>All subclasses share the <em>identical</em> annotations below so Spring caches a single
- * application context (and therefore a single database container) across the entire suite. Helpers
- * authenticate with the showcase's three in-memory users, whose username equals their password:
- * {@value #DEVELOPER}, {@value #ADMIN}, {@value #USER}; pass {@code null} for an anonymous request.
+ * <p>Every subclass keeps the same annotations, so one application context serves the whole suite. The
+ * helpers authenticate as {@value #DEVELOPER}, {@value #ADMIN}, or {@value #USER}, whose password is their
+ * name, or anonymously with {@code null}.</p>
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -120,9 +118,8 @@ abstract class AbstractShowcaseIT {
     // --- Assertions ---------------------------------------------------------------------------
 
     /**
-     * Asserts the generic client fault for a well-formed {@code q=} filter the request cannot honor —
-     * unknown, non-persistent or non-readable field, unknown function — which is deliberately the same
-     * body in every case.
+     * Asserts the generic client fault for a well-formed {@code q=} filter the request cannot honor
+     * (unknown, non-persistent, or non-readable field, or unknown function), the same body in every case.
      */
     protected void assertInvalidFilter(ResponseEntity<String> response) {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -130,8 +127,8 @@ abstract class AbstractShowcaseIT {
     }
 
     /**
-     * Asserts the generic client fault for a {@code sort=} property the request cannot honor — unknown,
-     * non-persistent or non-readable — which is deliberately the same body in every case.
+     * Asserts the generic client fault for a {@code sort=} property the request cannot honor
+     * (unknown, non-persistent, or non-readable), the same body in every case.
      */
     protected void assertInvalidSort(ResponseEntity<String> response) {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);

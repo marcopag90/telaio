@@ -13,24 +13,22 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Use case — a DAL with a <em>composite</em> id ({@code translations}, keyed by message key + locale).
- * Exercises the full {@code @DalId} Base64 round-trip end to end: on CREATE the id is a nested JSON object
- * in the body, while READ/PATCH/DELETE address the row by a Base64 URL-safe encoded JSON id in the path
- * (decoded by {@code DalIdArgumentResolver} and resolved by the JPA composite-key specification).
+ * Integration tests for the {@code translations} DAL, keyed by a composite identifier: the CRUD lifecycle
+ * and the not-found error.
  */
 class TranslationCompositeIdCrudIT extends AbstractShowcaseIT {
 
     private static final String DAL = "translations";
 
     @Test
-    void fullCompositeIdLifecycle() {
+    void crud_withCompositeId_completesTheFullLifecycle() {
         Map<String, Object> id = compositeId("it.test.key", "en");
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", id);
         payload.put("value", "Hello");
 
-        // CREATE — the composite id is supplied as a nested object in the body.
+        // CREATE: the composite id is supplied as a nested object in the body.
         ResponseEntity<String> created = create(USER, DAL, body(payload));
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode createdBody = tree(created);
@@ -40,24 +38,24 @@ class TranslationCompositeIdCrudIT extends AbstractShowcaseIT {
 
         String encodedId = encodeId(id);
 
-        // READ ONE — addressed by the Base64-encoded composite id.
+        // READ ONE: addressed by the Base64-encoded composite id.
         ResponseEntity<String> fetched = getOne(USER, DAL, encodedId);
         assertThat(fetched.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(tree(fetched).get("value").asString()).isEqualTo("Hello");
 
-        // PATCH — same encoded id; only the supplied field changes.
+        // PATCH: same encoded id; only the supplied field changes.
         ResponseEntity<String> patched = patch(USER, DAL, encodedId, body(Map.of("value", "Hi")));
         assertThat(patched.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(tree(patched).get("value").asString()).isEqualTo("Hi");
 
-        // DELETE — same encoded id; then the row is gone.
+        // DELETE: same encoded id; then the row is gone.
         ResponseEntity<String> deleted = delete(USER, DAL, encodedId);
         assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(getOne(USER, DAL, encodedId).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
-    void unknownCompositeIdReturns404() {
+    void readOne_withUnknownCompositeId_returns404() {
         String encodedId = encodeId(compositeId("does.not.exist", "zz"));
 
         assertThat(getOne(USER, DAL, encodedId).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);

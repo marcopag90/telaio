@@ -16,14 +16,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Use case — the MongoDB-backed DAL. {@code notifications} extends {@code MongoDal} and runs every
- * operation through the real {@code MongoTransactionManager} declared in {@code MongoConfiguration}
- * (the Testcontainers Mongo is a single-node replica set for that reason), while the other DALs of the
- * same application run on PostgreSQL. This verifies the contract is identical on the second backend:
- * the full create → read → list → patch → delete lifecycle over {@code /dal/v1}, a {@code String}
- * document id in the URL, optimistic-locking {@code version} bumps, {@code q=} filtering converted to
- * a Mongo query, Bean Validation mapped to 400, 404 on a missing id, authentication still required,
- * and the channel-agnostic audit pipeline recording the operations.
+ * Integration tests for the MongoDB {@code notifications} DAL: the CRUD lifecycle with the version bumps,
+ * the filters, the validation and not-found errors, authentication, and audit.
  */
 class NotificationCrudIT extends AbstractShowcaseIT {
 
@@ -40,21 +34,21 @@ class NotificationCrudIT extends AbstractShowcaseIT {
     private Map<String, Object> validNotification() {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("recipient", "it@example.com");
-        payload.put("subject", "IT — Mongo backend");
+        payload.put("subject", "IT: Mongo backend");
         payload.put("message", "Stored in MongoDB, served by the same /dal/v1 surface.");
         payload.put("channel", "EMAIL");
         return payload;
     }
 
     @Test
-    void fullCrudLifecycle() {
+    void crud_completesTheFullLifecycle() {
         // CREATE -> 201 with the persisted document (String id assigned, version initialized)
         ResponseEntity<String> created = create(USER, DAL, body(validNotification()));
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode createdBody = tree(created);
         String id = createdBody.get("id").asString();
         assertThat(id).isNotBlank();
-        assertThat(createdBody.get("subject").asString()).isEqualTo("IT — Mongo backend");
+        assertThat(createdBody.get("subject").asString()).isEqualTo("IT: Mongo backend");
         assertThat(createdBody.get("channel").asString()).isEqualTo("EMAIL");
         long initialVersion = createdBody.get("version").asLong();
 
@@ -77,7 +71,7 @@ class NotificationCrudIT extends AbstractShowcaseIT {
         assertThat(patched.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode patchedBody = tree(patched);
         assertThat(patchedBody.get("channel").asString()).isEqualTo("SMS");
-        assertThat(patchedBody.get("subject").asString()).isEqualTo("IT — Mongo backend");
+        assertThat(patchedBody.get("subject").asString()).isEqualTo("IT: Mongo backend");
         assertThat(patchedBody.get("version").asLong()).isGreaterThan(initialVersion);
 
         // DELETE -> 204, then the document is gone (404)
@@ -87,7 +81,7 @@ class NotificationCrudIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void filterIsConvertedToAMongoQuery() {
+    void read_withFilter_convertsItToAMongoQuery() {
         Map<String, Object> webhook = validNotification();
         webhook.put("channel", "WEBHOOK");
         webhook.put("recipient", "https://hooks.example.com/it");
@@ -109,7 +103,7 @@ class NotificationCrudIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void temporalFilterComparesAsBsonDate() {
+    void read_withTemporalFilter_comparesAsBsonDate() {
         Map<String, Object> old = validNotification();
         old.put("createdAt", "2020-06-01T00:00:00Z");
         String oldId = tree(create(USER, DAL, body(old))).get("id").asString();
@@ -134,7 +128,7 @@ class NotificationCrudIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void blankRecipientIsRejectedWith400AndFieldError() {
+    void create_withBlankRecipient_returns400WithFieldError() {
         Map<String, Object> payload = validNotification();
         payload.put("recipient", "");
         ResponseEntity<String> response = create(USER, DAL, body(payload));
@@ -152,24 +146,24 @@ class NotificationCrudIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void missingRequiredChannelIsRejectedWith400() {
+    void create_withoutChannel_returns400() {
         Map<String, Object> payload = validNotification();
         payload.remove("channel");
         assertThat(create(USER, DAL, body(payload)).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
-    void getByUnknownIdReturns404() {
+    void readOne_withUnknownId_returns404() {
         assertThat(getOne(USER, DAL, UNKNOWN_ID).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
-    void unauthenticatedRequestIsRejectedWith401() {
+    void read_unauthenticated_returns401() {
         assertThat(list(null, DAL, null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
-    void operationsAreAuditedOnTheMongoBackend() {
+    void operations_areAudited() {
         auditStore.clear();
 
         ResponseEntity<String> created = create(USER, DAL, body(validNotification()));

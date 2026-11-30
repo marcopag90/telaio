@@ -12,10 +12,8 @@ import java.time.Duration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Cross-cutting — usage and performance metrics. Metrics are ON by default for every DAL, so exercising
- * {@code products} must surface it on the {@code telaiometrics} actuator endpoint; {@code announcements}
- * sets {@code @DalMetrics(enabled = false)} and must therefore never appear. The endpoint reflects only
- * flushed buckets, so assertions poll until the data lands (test profile flushes every second).
+ * Integration tests for the {@code telaiometrics} endpoint: the operations of a DAL with metrics are
+ * recorded, those of a DAL without are not, and the DAL and operation views are exposed.
  */
 class MetricsEndpointIT extends AbstractShowcaseIT {
 
@@ -25,11 +23,11 @@ class MetricsEndpointIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void productOperationsAreRecordedAndAnnouncementsAreNot() {
+    void metrics_recordProductsButNotAnnouncements() {
         // Generate at least one recorded operation on the products DAL (reads are open to everyone).
         assertThat(list(USER, "products", "size=5").getStatusCode()).isEqualTo(HttpStatus.OK);
 
-        // The endpoint exposes flushed buckets only — poll until the products summary appears.
+        // The endpoint exposes flushed buckets only, poll until the products summary appears.
         Awaitility.await("products metrics flushed")
             .atMost(Duration.ofSeconds(30))
             .pollInterval(Duration.ofMillis(500))
@@ -55,7 +53,7 @@ class MetricsEndpointIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void perDalAndPerOperationDrillDownsAreExposed() {
+    void metrics_exposeTheDalAndOperationViews() {
         assertThat(list(USER, "products", "size=5").getStatusCode()).isEqualTo(HttpStatus.OK);
 
         Awaitility.await("products READ metrics flushed")

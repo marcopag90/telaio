@@ -12,10 +12,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * End-to-end proof that filter queries resolve {@code @JsonProperty}-renamed fields through the full
- * REST stack. {@code Product.costPrice} is exposed as {@code cost_price} and {@code internalSku} as
- * {@code internal_sku}; before the {@code JsonAwareFilterSpecificationConverter} fix, filtering on those
- * wire names failed because Turkraft resolved them straight against the JPA metamodel.
+ * Integration tests for the filters on the renamed properties of {@code products}: they filter under the
+ * JSON name and the Java name alike.
  */
 class ProductJsonPropertyFilterIT extends AbstractShowcaseIT {
 
@@ -43,14 +41,14 @@ class ProductJsonPropertyFilterIT extends AbstractShowcaseIT {
     }
 
     /**
-     * Passes the filter raw — {@code TestRestTemplate} encodes the URI template exactly once.
+     * Returns the query string of a filter, unencoded.
      */
     private String filterQuery(String filter) {
         return "q=" + filter;
     }
 
     @Test
-    void filtersOnRenamedNumericFieldByItsJsonName() {
+    void read_withFilterOnRenamedNumericField_usesTheJsonName() {
         String category = "it-jpf-num-" + System.nanoTime();
         createAsDeveloper(productPayload("Cheap", "10.00", "5.00", category));
         createAsDeveloper(productPayload("Mid", "80.00", "50.00", category));
@@ -69,7 +67,7 @@ class ProductJsonPropertyFilterIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void stillFiltersOnTheUnderlyingJavaPropertyName() {
+    void read_withFilterOnJavaName_filters() {
         String category = "it-jpf-java-" + System.nanoTime();
         createAsDeveloper(productPayload("Cheap", "10.00", "5.00", category));
         createAsDeveloper(productPayload("Premium", "200.00", "150.00", category));
@@ -85,7 +83,7 @@ class ProductJsonPropertyFilterIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void filtersOnRenamedStringFieldByItsJsonName() {
+    void read_withFilterOnRenamedStringField_usesTheJsonName() {
         JsonNode created = createAsDeveloper(productPayload("Tracked", "30.00", "10.00", "it-jpf-sku"));
         String internalSku = created.get("internal_sku").asString();
 

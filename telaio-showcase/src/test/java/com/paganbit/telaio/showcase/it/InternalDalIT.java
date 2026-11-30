@@ -14,15 +14,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * End-to-end verification of an <em>internal</em> DAL ({@code app-settings},
- * {@link AppSettingDalService}). An internal DAL must be fully usable in-process while being entirely
- * absent from every channel:
- * <ul>
- *     <li>it has no REST endpoint — requests return {@code 404}, indistinguishable from a DAL that does
- *     not exist, so its presence is not even revealed;</li>
- *     <li>it is omitted from the generated OpenAPI document;</li>
- *     <li>yet it is still registered and injectable, and the seeded data is reachable programmatically.</li>
- * </ul>
+ * Integration tests for the internal {@code app-settings} DAL: no REST endpoint, no OpenAPI operations, and
+ * usable in-process.
  */
 class InternalDalIT extends AbstractShowcaseIT {
 

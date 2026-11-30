@@ -15,10 +15,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Use case — the most complete DAL: custom per-operation authorization ({@code ProductAuthAdapter}),
- * property-based field RBAC ({@code ProductRbacAdapter}), a derived persistent field
- * ({@code marginPercentage}), a transient field ({@code profit}), and a transactional side effect
- * (a {@code ProductPriceHistory} row written from the lifecycle hooks). All exercised end-to-end.
+ * Integration tests for the {@code products} DAL: the authorization, the property-based RBAC, the computed
+ * margin and profit, and the price history written in the transaction of each write.
  */
 class ProductRbacHooksIT extends AbstractShowcaseIT {
 
@@ -60,7 +58,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     // --- Authorization (custom per-operation) -------------------------------------------------
 
     @Test
-    void userCanReadButCannotWrite() {
+    void user_readsButCannotWrite() {
         assertThat(list(USER, DAL, "size=5").getStatusCode())
             .as("read is open to everyone").isEqualTo(HttpStatus.OK);
 
@@ -75,7 +73,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     // --- Field RBAC on output -----------------------------------------------------------------
 
     @Test
-    void sensitiveFieldsAreHiddenFromUserAndAdmin() {
+    void read_asUserOrAdmin_hidesSensitiveFields() {
         String id = createAsDeveloper(productPayload("Sensitive", "200.00", "150.00", "it-sensitive"));
 
         for (String user : new String[]{USER, ADMIN}) {
@@ -93,7 +91,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void developerSeesSensitiveFieldsAndTransientProfit() {
+    void read_asDeveloper_returnsSensitiveFieldsAndProfit() {
         String id = createAsDeveloper(productPayload("Visible", "200.00", "150.00", "it-visible"));
 
         JsonNode product = tree(getOne(DEVELOPER, DAL, id));
@@ -107,7 +105,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     // --- Derived field + transient field + transactional side-effect --------------------------
 
     @Test
-    void createDerivesMarginComputesProfitAndWritesInitialHistory() {
+    void create_computesMarginAndProfitAndRecordsHistory() {
         ResponseEntity<String> created = create(DEVELOPER, DAL,
             body(productPayload("Margin", "200.00", "150.00", "it-margin")));
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -124,7 +122,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void clientSuppliedMarginPercentageIsIgnoredAndRecomputed() {
+    void create_withMarginPercentage_recomputesIt() {
         Map<String, Object> payload = productPayload("ForgedMargin", "200.00", "150.00", "it-forged");
         payload.put("marginPercentage", new BigDecimal("99.00")); // not writable -> dropped, then recomputed
 
@@ -134,7 +132,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void adminCostPriceWriteIsDroppedWhilePriceWriteApplies() {
+    void update_asAdmin_dropsCostPriceAndAppliesPrice() {
         // DEVELOPER seeds a product: price 100, cost 60 -> margin 40.00.
         String id = createAsDeveloper(productPayload("AdminPatch", "100.00", "60.00", "it-adminpatch"));
 
@@ -156,7 +154,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void developerCostPriceWriteAppliesAndWritesUpdateHistory() {
+    void update_asDeveloper_appliesCostPriceAndRecordsHistory() {
         String id = createAsDeveloper(productPayload("DevPatch", "100.00", "60.00", "it-devpatch"));
         long productId = Long.parseLong(id);
 
@@ -179,7 +177,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
     // --- Filtering, pagination, sorting -------------------------------------------------------
 
     @Test
-    void filteringPaginationAndSortingWork() {
+    void read_withFilterPageAndSort_returnsThePage() {
         String category = "it-paging-" + System.nanoTime();
         createAsDeveloper(productPayload("Cheap", "10.00", "5.00", category));
         createAsDeveloper(productPayload("Mid", "20.00", "5.00", category));
@@ -194,7 +192,7 @@ class ProductRbacHooksIT extends AbstractShowcaseIT {
         assertThat(pageInfo.get("totalElements").asLong()).as("filter matches exactly the 3 created rows").isEqualTo(3);
         assertThat(pageInfo.get("totalPages").asLong()).isEqualTo(2);
         JsonNode content = page.get("content");
-        assertThat(content.size()).as("page size honoured").isEqualTo(2);
+        assertThat(content.size()).as("page size honored").isEqualTo(2);
         BigDecimal first = new BigDecimal(content.get(0).get("price").asString());
         BigDecimal second = new BigDecimal(content.get(1).get("price").asString());
         assertThat(first).as("descending price sort").isEqualByComparingTo("30.00");

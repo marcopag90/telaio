@@ -12,11 +12,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Use case — updating a {@code @ManyToOne} relationship. {@code Employee} references a shared
- * {@code Department}: the reference is read as a nested object and re-pointed via the write-only
- * {@code departmentId}. Because a shared reference must not be edited through the child (an RFC 7396
- * nested merge would mutate the shared parent), this verifies that re-pointing works and that a nested
- * write against the association is ignored. The {@code departments} resource itself is a plain open CRUD.
+ * Integration tests for the employee-department relationship: the department is read as a nested object and
+ * re-pointed through {@code departmentId}, and a nested write is ignored.
  */
 class EmployeeDepartmentRelationIT extends AbstractShowcaseIT {
 
@@ -50,7 +47,7 @@ class EmployeeDepartmentRelationIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void departmentIsReadAsANestedObject() {
+    void readOne_returnsTheDepartmentAsNestedObject() {
         long engineeringId = departmentId("Engineering");
         String employeeId = createEmployee(engineeringId);
 
@@ -61,7 +58,7 @@ class EmployeeDepartmentRelationIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void departmentIsReadAsANestedObjectOnList() {
+    void read_returnsTheDepartmentAsNestedObject() {
         long engineeringId = departmentId("Engineering");
         String employeeId = createEmployee(engineeringId);
 
@@ -83,7 +80,7 @@ class EmployeeDepartmentRelationIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void repointMovesEmployeeToAnotherDepartmentViaWriteOnlyId() {
+    void update_withDepartmentId_movesTheEmployee() {
         long engineeringId = departmentId("Engineering");
         long designId = departmentId("Design");
         String employeeId = createEmployee(engineeringId);
@@ -99,7 +96,7 @@ class EmployeeDepartmentRelationIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void nestedWriteAgainstTheSharedReferenceIsIgnored() {
+    void update_withNestedDepartment_ignoresIt() {
         String uniqueName = "Quality-" + System.nanoTime();
         long departmentId = createDepartment(uniqueName);
         String employeeId = createEmployee(departmentId);
@@ -118,7 +115,7 @@ class EmployeeDepartmentRelationIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void departmentsResourceSupportsCrud() {
+    void departments_supportCrud() {
         String name = "NewDept-" + System.nanoTime();
         long id = createDepartment(name);
 
