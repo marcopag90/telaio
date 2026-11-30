@@ -15,8 +15,8 @@ import org.springframework.context.SmartLifecycle;
 public interface DalMetricsFlushScheduler extends SmartLifecycle {
 
     /**
-     * Drains the completed buckets and stores them. Within a transaction of the caller, the stores take
-     * part in it.
+     * Drains the completed buckets and stores them.
+     * A store joins a transaction of the caller bound to the DataSource of the store.
      */
     void flushNow();
 }

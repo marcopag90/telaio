@@ -15,8 +15,7 @@ import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * {@link DalMetricsAggregator} that accumulates in memory, without locks, keyed by window, DAL, and
- * operation.
+ * {@link DalMetricsAggregator} that accumulates in memory, keyed by window, DAL, and operation.
  *
  * @author Marco Pagan
  * @since 1.0.0

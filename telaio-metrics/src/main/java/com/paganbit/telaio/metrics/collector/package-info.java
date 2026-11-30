@@ -1,5 +1,5 @@
 /**
- * The interceptor that measures DAL operations, and the recorders of its measurements.
+ * The interceptor that measures DAL operations, with its recorders, aggregator, and flush scheduler.
  *
  * @since 1.0.0
  */

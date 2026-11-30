@@ -56,6 +56,7 @@ public class TelaioMetricsEndpoint {
      * @param to   the end of the range, or {@code null} for now
      * @param top  the size of the slowest ranking, or {@code null} for the configured default
      * @return the overview
+     * @throws java.time.format.DateTimeParseException when a bound is not ISO-8601
      */
     @ReadOperation
     public MetricsViews.OverviewView overview(
@@ -87,6 +88,7 @@ public class TelaioMetricsEndpoint {
      * @param from    the start of the range, or {@code null} for the default
      * @param to      the end of the range, or {@code null} for now
      * @return the DAL view
+     * @throws java.time.format.DateTimeParseException when a bound is not ISO-8601
      */
     @ReadOperation
     public MetricsViews.DalView dal(
@@ -113,6 +115,8 @@ public class TelaioMetricsEndpoint {
      * @param from      the start of the range, or {@code null} for the default
      * @param to        the end of the range, or {@code null} for now
      * @return the operation view
+     * @throws java.time.format.DateTimeParseException when a bound is not ISO-8601
+     * @throws IllegalArgumentException when the operation is not a DAL operation
      */
     @ReadOperation
     public MetricsViews.OperationView operation(

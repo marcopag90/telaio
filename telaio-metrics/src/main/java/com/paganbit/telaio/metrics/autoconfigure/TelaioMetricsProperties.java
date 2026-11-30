@@ -167,8 +167,10 @@ public class TelaioMetricsProperties {
     /**
      * Settings of the latency histogram scale.
      *
-     * <p>Changing them makes the histograms persisted before incomparable: those buckets still contribute
-     * counts, min, max, and mean, but not percentiles.</p>
+     * <p>Histograms already stored keep the scale they were recorded with. After a change of the bucket count,
+     * they are left out of the percentiles but still count toward the count, min, max, and mean.
+     * After a change of the first upper bound or the growth factor, they stay in the percentiles,
+     * which become inaccurate.</p>
      */
     public static class Histogram {
 
@@ -554,7 +556,8 @@ public class TelaioMetricsProperties {
     public static class InHouse {
 
         /**
-         * Whether the in-house pipeline is active. Unset means active unless the Micrometer recorder is.
+         * Whether the in-house pipeline is active. Unset means active unless the Micrometer recorder is
+         * enabled.
          */
         private @Nullable Boolean enabled;
 
@@ -562,7 +565,7 @@ public class TelaioMetricsProperties {
          * Returns whether the in-house pipeline is active.
          *
          * @return {@code true} or {@code false} when set, or {@code null} for active unless the Micrometer
-         * recorder is
+         * recorder is enabled
          */
         public @Nullable Boolean getEnabled() {
             return enabled;
@@ -572,7 +575,7 @@ public class TelaioMetricsProperties {
          * Sets whether the in-house pipeline is active.
          *
          * @param enabled {@code true} or {@code false}, or {@code null} for active unless the Micrometer
-         *                recorder is
+         *                recorder is enabled
          */
         public void setEnabled(@Nullable Boolean enabled) {
             this.enabled = enabled;
