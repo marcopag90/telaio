@@ -73,26 +73,33 @@ public class DalOpenApiCustomizer implements TelaioOpenApiGroupCustomizer {
         Schema<?> problemDetailRef = schemaResolver.resolveAndRegister(ProblemDetail.class, openApi);
 
         for (DalDefinitionEntry entry : catalog.getAllDefinitions()) {
-            if (entry.internal()) {
-                log.debug("DAL '{}' is internal: not documented in OpenAPI", entry.name());
-                continue;
-            }
-            Set<DalOperationType> exposed = restChannel.exposedOperations(entry.dalClass());
-            if (exposed.isEmpty()) {
-                log.debug("DAL '{}' exposes no operation on REST: not documented in OpenAPI", entry.name());
-                continue;
-            }
-            try {
-                Dal<?, ?> dal = catalog.getServiceByName(entry.name());
-                pathsGenerator.generate(openApi, entry.name(), dal.getEntityClass(), dal.getIdClass(),
-                    problemDetailRef, exposed);
-            } catch (RuntimeException ex) {
-                // One failing DAL must not break the documentation of the others
-                log.warn("Skipping OpenAPI generation for DAL '{}': {}", entry.name(), ex.getMessage());
-            }
+            documentDal(openApi, entry, problemDetailRef);
         }
 
         pruneUnusedTags(openApi);
+    }
+
+    /**
+     * Adds the operations of one DAL, unless it is internal or exposes nothing on REST.
+     */
+    private void documentDal(OpenAPI openApi, DalDefinitionEntry entry, Schema<?> problemDetailRef) {
+        if (entry.internal()) {
+            log.debug("DAL '{}' is internal: not documented in OpenAPI", entry.name());
+            return;
+        }
+        Set<DalOperationType> exposed = restChannel.exposedOperations(entry.dalClass());
+        if (exposed.isEmpty()) {
+            log.debug("DAL '{}' exposes no operation on REST: not documented in OpenAPI", entry.name());
+            return;
+        }
+        try {
+            Dal<?, ?> dal = catalog.getServiceByName(entry.name());
+            pathsGenerator.generate(openApi, entry.name(), dal.getEntityClass(), dal.getIdClass(),
+                problemDetailRef, exposed);
+        } catch (RuntimeException ex) {
+            // One failing DAL must not break the documentation of the others
+            log.warn("Skipping OpenAPI generation for DAL '{}': {}", entry.name(), ex.getMessage());
+        }
     }
 
     /**
