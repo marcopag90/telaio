@@ -20,7 +20,7 @@ import java.lang.annotation.*;
 public @interface DalService {
 
     /**
-     * Returns the registration name of the DAL.
+     * Returns the name of the DAL.
      *
      * @return the name, unique within the application context
      */

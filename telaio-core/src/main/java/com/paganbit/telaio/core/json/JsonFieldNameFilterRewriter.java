@@ -10,8 +10,8 @@ import java.util.Objects;
  * Rewrites a Turkraft {@link FilterNode} tree, replacing every field reference expressed with its JSON
  * wire name by the Java property name.
  *
- * <p>Only {@link FieldNode} names are translated; literals, placeholders, operators, and functions are
- * preserved, and the tree shape is unchanged. Both the JSON name and the Java name of a property are
+ * <p>Only {@link FieldNode} names are translated, wherever they appear; literals, placeholders, operators,
+ * and functions are kept, and the tree shape is unchanged. Both the JSON name and the Java name of a property are
  * accepted. A field the entity does not have is rejected with a {@link DalInvalidFilterException}.</p>
  *
  * @author Marco Pagan

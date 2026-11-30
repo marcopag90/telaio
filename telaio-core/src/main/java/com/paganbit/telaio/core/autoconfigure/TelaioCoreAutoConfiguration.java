@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} of telaio-core.
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-core.
  *
  * @author Marco Pagan
  * @since 1.0.0

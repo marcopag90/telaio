@@ -5,7 +5,7 @@ import com.paganbit.telaio.core.Dal;
 /**
  * Identifies a registered DAL.
  *
- * @param name     the unique registration name of the DAL
+ * @param name     the unique name of the DAL
  * @param dalClass the user-declared class of the {@link Dal} bean
  * @param internal whether the DAL is exposed on no channel
  * @author Marco Pagan
@@ -20,7 +20,7 @@ public record DalDefinitionEntry(
     /**
      * Creates a non-internal definition.
      *
-     * @param name     the unique registration name of the DAL
+     * @param name     the unique name of the DAL
      * @param dalClass the user-declared class of the {@link Dal} bean
      */
     public DalDefinitionEntry(String name, Class<? extends Dal<?, ?>> dalClass) {

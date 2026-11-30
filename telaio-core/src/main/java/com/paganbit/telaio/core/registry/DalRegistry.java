@@ -15,7 +15,7 @@ public interface DalRegistry {
     /**
      * Returns the DAL registered under the given name.
      *
-     * @param name the registration name of the DAL
+     * @param name the name of the DAL
      * @return the DAL
      * @throws DalNotFoundException if no DAL is registered under that name
      */

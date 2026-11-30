@@ -4,6 +4,7 @@ import com.paganbit.telaio.core.adapter.DalOperation;
 import com.paganbit.telaio.core.adapter.DalOperationType;
 import com.paganbit.telaio.core.exception.DalEntityNotFoundException;
 import com.paganbit.telaio.core.exception.DalEntityValidationException;
+import com.paganbit.telaio.core.exception.DalInvalidFilterException;
 import com.paganbit.telaio.core.exception.DalInvalidSortException;
 import com.turkraft.springfilter.parser.node.FilterNode;
 import org.jspecify.annotations.Nullable;
@@ -36,10 +37,11 @@ public interface Dal<E, I> extends DalMetadata<E, I> {
     /**
      * Reads a page of entities matching the given filter.
      *
-     * @param filter   the filter to apply, or {@code null} to select every entity
+     * @param filter   the filter to apply, or {@code null} for no filter
      * @param pageable the page to read and the sort to apply; when unsorted, the implementation
      *                 supplies a deterministic order
      * @return the matching entities, never {@code null}; empty when nothing matches
+     * @throws DalInvalidFilterException if the filter cannot be applied to the entity
      * @throws DalInvalidSortException if a sort property is not a property of the entity
      */
     @DalOperation(DalOperationType.READ)

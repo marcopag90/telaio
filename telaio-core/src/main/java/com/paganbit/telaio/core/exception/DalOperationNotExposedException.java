@@ -18,7 +18,7 @@ public class DalOperationNotExposedException extends RuntimeException {
     /**
      * Creates the exception.
      *
-     * @param dalName   the registration name of the DAL
+     * @param dalName   the name of the DAL
      * @param operation the operation that was attempted
      * @param channel   the channel the call arrived through
      */
@@ -30,9 +30,9 @@ public class DalOperationNotExposedException extends RuntimeException {
     }
 
     /**
-     * Returns the registration name of the DAL.
+     * Returns the name of the DAL.
      *
-     * @return the DAL name
+     * @return the name of the DAL
      */
     public String dalName() {
         return dalName;

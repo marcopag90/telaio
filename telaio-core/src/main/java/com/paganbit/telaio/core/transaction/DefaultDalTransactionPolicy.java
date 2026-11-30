@@ -3,7 +3,8 @@ package com.paganbit.telaio.core.transaction;
 import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 /**
- * Default policy: required propagation, default isolation, and read-only transactions for reads.
+ * {@link DalTransactionPolicy} with required propagation, default isolation, read-only transactions for the
+ * read operations, and read-write ones for the others.
  *
  * @author Marco Pagan
  * @since 1.0.0

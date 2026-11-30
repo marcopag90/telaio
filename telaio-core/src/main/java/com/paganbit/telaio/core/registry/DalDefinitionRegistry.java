@@ -15,7 +15,7 @@ public interface DalDefinitionRegistry {
     /**
      * Returns the definition registered under the given name.
      *
-     * @param name the registration name of the DAL
+     * @param name the name of the DAL
      * @return the definition
      * @throws DalNotFoundException if no definition is registered under that name
      */

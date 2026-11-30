@@ -1,8 +1,6 @@
 package com.paganbit.telaio.core.adapter;
 
-import com.paganbit.telaio.core.exception.DalEntityNotFoundException;
-import com.paganbit.telaio.core.exception.DalEntityValidationException;
-import com.paganbit.telaio.core.exception.DalInvalidSortException;
+import com.paganbit.telaio.core.exception.*;
 import com.turkraft.springfilter.parser.node.FilterNode;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -15,11 +13,12 @@ import java.util.Optional;
  * Exposes the CRUD operations of a DAL to a channel.
  *
  * <p>One instance exists per (channel, DAL). Results are typed {@code Object}: each is the entity
- * itself, or the projection an interceptor woven around the adapter substitutes for it.</p>
+ * itself, or the projection an interceptor returns in its place.</p>
  *
  * <p>The operations keep the semantics of the {@link com.paganbit.telaio.core.Dal} contract, with one
  * difference: a by-id read of a missing entity is a failure here, not an empty result. The exceptions
- * named below are unchecked; interceptors may raise their own.</p>
+ * named below are unchecked; interceptors may raise their own, and an operation the DAL does not expose
+ * on the channel raises {@link DalOperationNotExposedException}.</p>
  *
  * @param <I> the entity identifier type
  * @author Marco Pagan
@@ -40,9 +39,10 @@ public interface DalOperationAdapter<I> {
     /**
      * Reads a page of entities matching the given filter.
      *
-     * @param filter   the filter to apply, or {@code null} to select every entity
+     * @param filter   the filter to apply, or {@code null} for no filter
      * @param pageable the page to read and the sort to apply
      * @return the matching entities, or their projections; empty when nothing matches
+     * @throws DalInvalidFilterException if the filter cannot be applied to the entity
      * @throws DalInvalidSortException if a sort property is not a property of the entity
      */
     @DalOperation(DalOperationType.READ)

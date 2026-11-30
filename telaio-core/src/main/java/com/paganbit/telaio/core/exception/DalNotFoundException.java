@@ -11,7 +11,7 @@ public class DalNotFoundException extends DalRegistryException {
     /**
      * Creates the exception.
      *
-     * @param name the DAL name that matched no registration
+     * @param name the name of the DAL that matched no registration
      */
     public DalNotFoundException(String name) {
         super("DAL service not found: %s".formatted(name));

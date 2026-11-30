@@ -19,7 +19,7 @@ public interface DalOperationAdapterRegistry {
      * Registers a pre-built adapter for the given channel and DAL name.
      *
      * @param channel the channel the adapter was assembled for
-     * @param name    the DAL name
+     * @param name    the name of the DAL
      * @param adapter the adapter to register
      */
     void register(DalChannel channel, String name, DalOperationAdapter<?> adapter);
@@ -28,7 +28,7 @@ public interface DalOperationAdapterRegistry {
      * Retrieves the adapter registered for the given channel and DAL name.
      *
      * @param channel the channel
-     * @param name    the DAL name
+     * @param name    the name of the DAL
      * @return the registered adapter
      * @throws DalNotFoundException if no adapter is registered for the given channel and name
      */

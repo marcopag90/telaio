@@ -1,7 +1,7 @@
 package com.paganbit.telaio.core.exception;
 
 /**
- * Base exception for DAL registry failures.
+ * Thrown when a DAL registry operation fails.
  *
  * @author Marco Pagan
  * @since 1.0.0

@@ -7,13 +7,13 @@ import com.paganbit.telaio.core.registry.DalDefinitionEntry;
 
 /**
  * Supplies a {@link DalAdapterInterceptorProvider} with the details of the adapter chain being assembled:
- * the DAL, the channel the chain belongs to, and a read-only view of the registry.
+ * the DAL, the channel the chain belongs to, and the catalog.
  *
  * <p>Create instances with {@link #of(DalDefinitionEntry, DalChannel, DalCatalog)}.</p>
  *
  * @param definition the identity of the DAL being assembled
  * @param channel    the channel the chain is assembled for
- * @param catalog    the registry, for resolving services and definitions
+ * @param catalog    the catalog, for resolving services and definitions
  * @author Marco Pagan
  * @since 1.0.0
  */
@@ -24,7 +24,7 @@ public record DalAdapterContext(DalDefinitionEntry definition, DalChannel channe
      *
      * @param definition the identity of the DAL being assembled
      * @param channel    the channel the chain is assembled for
-     * @param catalog    the registry, for resolving services and definitions
+     * @param catalog    the catalog, for resolving services and definitions
      * @return the context
      * @since 3.0.0
      */
@@ -33,9 +33,9 @@ public record DalAdapterContext(DalDefinitionEntry definition, DalChannel channe
     }
 
     /**
-     * Returns the registration name of the DAL.
+     * Returns the name of the DAL.
      *
-     * @return the DAL name
+     * @return the name of the DAL
      * @since 3.0.0
      */
     public String dalName() {

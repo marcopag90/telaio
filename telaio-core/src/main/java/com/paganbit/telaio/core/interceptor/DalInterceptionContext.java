@@ -27,9 +27,9 @@ public record DalInterceptionContext(DalDefinitionEntry definition) {
     }
 
     /**
-     * Returns the registration name of the DAL.
+     * Returns the name of the DAL.
      *
-     * @return the DAL name
+     * @return the name of the DAL
      * @since 3.0.0
      */
     public String dalName() {
