@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies the default values and binding behavior of {@link TelaioWebProperties}.
+ * Unit tests for {@link TelaioWebProperties}: defaults and binding.
  */
 class TelaioWebPropertiesTest {
 
@@ -21,20 +21,20 @@ class TelaioWebPropertiesTest {
     }
 
     @Test
-    void defaults_shouldReflectDocumentedValues() {
+    void defaults_matchTheDocumentedValues() {
         contextRunner.run(context -> {
             TelaioWebProperties p = context.getBean(TelaioWebProperties.class);
-            assertThat(p.getOpenapi().isEnabled()).isTrue();
+            assertThat(p.getOpenapi().isEnabled()).isFalse();
         });
     }
 
     @Test
-    void customProperties_shouldBindCorrectly() {
+    void customProperties_bind() {
         contextRunner
-            .withPropertyValues("telaio.web.openapi.enabled=false")
+            .withPropertyValues("telaio.web.openapi.enabled=true")
             .run(context -> {
                 TelaioWebProperties p = context.getBean(TelaioWebProperties.class);
-                assertThat(p.getOpenapi().isEnabled()).isFalse();
+                assertThat(p.getOpenapi().isEnabled()).isTrue();
             });
     }
 }

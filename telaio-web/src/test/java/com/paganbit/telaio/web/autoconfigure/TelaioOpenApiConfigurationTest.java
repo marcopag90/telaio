@@ -16,8 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies that the Telaio OpenAPI group is opt-in and reports the library's own version (resolved
- * by the core {@link TelaioVersionProvider}), never the consuming application's {@code GitProperties}.
+ * Unit tests for the OpenAPI group of {@link TelaioWebAutoConfiguration}: the group is opt-in and carries
+ * the version of the library.
  */
 class TelaioOpenApiConfigurationTest {
 
@@ -26,7 +26,7 @@ class TelaioOpenApiConfigurationTest {
         new TelaioWebAutoConfiguration.OpenApiConfiguration(versionProvider);
 
     @Test
-    void version_shouldBeResolvedFromFilteredClasspathResource() {
+    void version_isResolvedFromTheFilteredClasspathResource() {
         // Verifies that telaio-core's telaio-version.properties was Maven-filtered before
         // telaio-web is built. If the resource is missing or the placeholder was never replaced,
         // TelaioVersionProvider returns "unknown" and the OpenAPI Info would carry that fallback.
@@ -37,7 +37,7 @@ class TelaioOpenApiConfigurationTest {
     }
 
     @Test
-    void buildInfo_shouldCarryTelaioBrandingAndLibraryVersion() {
+    void buildInfo_carriesTheTelaioBrandingAndTheLibraryVersion() {
         final Info info = configuration.buildInfo();
 
         assertThat(info.getTitle()).isEqualTo("Telaio API");
@@ -69,7 +69,7 @@ class TelaioOpenApiConfigurationTest {
     }
 
     @Test
-    void dalApiV1Group_customizersShouldBrandTheDocumentAndRunGroupCustomizersInOrder() {
+    void dalApiV1Group_brandsTheDocumentAndRunsTheGroupCustomizersInOrder() {
         List<String> calls = new ArrayList<>();
         TelaioOpenApiGroupCustomizer first = openApi -> calls.add("first");
         TelaioOpenApiGroupCustomizer second = openApi -> calls.add("second");

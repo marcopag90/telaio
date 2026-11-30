@@ -33,6 +33,10 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * Unit tests for {@link DalRestApiV1Controller} on MockMvc: the status and body of each endpoint, with the
+ * adapter of the {@code company} DAL mocked.
+ */
 @ContextConfiguration(classes = {
     DalRestApiV1Controller.class,
     DalRestApiV1ControllerTestConfig.class,
@@ -69,7 +73,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void createCompany_shouldReturnCreated() throws Exception {
+    void create_returnsCreated() throws Exception {
         mockMvc.perform(post("/dal/v1/company")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\": \"Test Company\"}")
@@ -80,7 +84,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void readCompanies_shouldReturnPage() throws Exception {
+    void read_returnsAPage() throws Exception {
         // Explicit paging params, so the resolved Pageable (and thus page.size) is deterministic
         // and independent of the default page size.
         mockMvc.perform(get("/dal/v1/company")
@@ -104,7 +108,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void readOneCompany_shouldReturnEntity() throws Exception {
+    void readOne_returnsTheEntity() throws Exception {
         mockMvc.perform(get("/dal/v1/company/1")
                 .accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
@@ -112,7 +116,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void updateCompany_shouldReturnOk() throws Exception {
+    void update_returnsOk() throws Exception {
         mockMvc.perform(patch("/dal/v1/company/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\": \"Updated Company\"}")
@@ -121,7 +125,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void updateCompany_shouldReturnNoContent() throws Exception {
+    void update_withEmptyResult_returnsNoContent() throws Exception {
         DalRestApiV1ControllerTestConfig.MockDalService.setMockUpdateWithNoContent(true);
 
         mockMvc.perform(patch("/dal/v1/company/1")
@@ -135,14 +139,14 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void deleteCompany_shouldReturnNoContent() throws Exception {
+    void delete_returnsNoContent() throws Exception {
         mockMvc.perform(delete("/dal/v1/company/1"))
             .andExpect(status().isNoContent());
     }
 
     @Test
-    void readCompanies_malformedFilter_shouldReturnBadRequest() throws Exception {
-        doThrow(new InvalidSyntaxException("mismatched input '(' expecting {...}"))
+    void read_withMalformedFilter_returnsBadRequest() throws Exception {
+        doThrow(new InvalidSyntaxException("mismatched input '<EOF>' expecting {...}", 1, 3, null, null))
             .when(filterStringConverter).convert("(((");
 
         mockMvc.perform(get("/dal/v1/company")
@@ -155,7 +159,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void readCompanies_unknownFilterFunction_shouldReturnBadRequest() throws Exception {
+    void read_withUnknownFilterFunction_returnsBadRequest() throws Exception {
         // Turkraft's parser rejects a function name it has no definition for with an
         // UnsupportedOperationException; that is client input, not a server fault.
         doThrow(new UnsupportedOperationException("Unrecognized function `nosuchfn`"))
@@ -171,9 +175,9 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void readCompanies_filterRejectedByBackend_shouldReturnBadRequest() throws Exception {
+    void read_withFilterRejectedByTheBackend_returnsBadRequest() throws Exception {
         // A well-formed filter the backend cannot apply (unknown field, unconvertible literal) surfaces
-        // from the adapter as DalInvalidFilterException — on every backend — and maps to a generic 400.
+        // from the adapter as DalInvalidFilterException, on every backend, and maps to a generic 400.
         FieldNode unknownField = new FieldNode("nope");
         doReturn(unknownField).when(filterStringConverter).convert("nope:1");
         @SuppressWarnings("unchecked")
@@ -192,9 +196,9 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void readCompanies_sortRejectedByBackend_shouldReturnBadRequest() throws Exception {
+    void read_withSortRejectedByTheBackend_returnsBadRequest() throws Exception {
         // A sort the read cannot honor (unknown property, hidden property) surfaces from the adapter as
-        // DalInvalidSortException — on every backend and from the security interceptor — and maps to a
+        // DalInvalidSortException, on every backend and from the security interceptor, and maps to a
         // generic 400 distinct from the filter detail.
         @SuppressWarnings("unchecked")
         DelegatingDalOperationAdapter<Long> rejecting = mock(DelegatingDalOperationAdapter.class);
@@ -212,7 +216,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void readUnknownDal_shouldReturnNotFound() throws Exception {
+    void read_ofUnknownDal_returnsNotFound() throws Exception {
         mockMvc.perform(get("/dal/v1/unknown")
                 .accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isNotFound())
@@ -221,7 +225,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void writeOnReadOnlyDal_shouldReturn405WithAllowListingTheExposedSiblings() throws Exception {
+    void writeOnReadOnlyDal_returns405WithAllowListingTheExposedSiblings() throws Exception {
         // The REST chain of a @DalWeb({READ, READ_ONE}) DAL rejects DELETE with core's exception; the
         // handler recomputes what the item URI still serves from the same @DalWeb: GET only.
         DalOperationAdapter<Object> adapter = mock();
@@ -240,7 +244,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void itemRouteOfAppendOnlyDal_shouldReturn404WithEmptyBody() throws Exception {
+    void itemRouteOfAppendOnlyDal_returns404WithAnEmptyBody() throws Exception {
         // @DalWeb({CREATE, READ}): the item URI serves nothing, so its existence is not revealed.
         DalOperationAdapter<Object> adapter = mock();
         doThrow(new DalOperationNotExposedException("feed", DalOperationType.READ_ONE, DalChannels.REST))
@@ -257,7 +261,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void dalHiddenFromRest_shouldAnswerLikeAnUnknownName() throws Exception {
+    void dalHiddenFromRest_answersLikeAnUnknownName() throws Exception {
         // @DalWeb({}) builds no REST chain: the registry miss is the same 404 an unknown name gets.
         doThrow(new DalNotFoundException("hidden")).when(adapterRegistry).get(DalChannels.REST, "hidden");
 
@@ -267,7 +271,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void malformedIdOnItemRoute_shouldBeTranslatedBeforeTheHandlerMethodRuns() throws Exception {
+    void malformedIdOnItemRoute_isTranslatedBeforeTheHandlerMethodRuns() throws Exception {
         // The codec failure arises during @DalId argument resolution, outside the handler method body:
         // the controller-scoped advice must still translate it.
         mockMvc.perform(get("/dal/v1/company/not-a-number").accept(MediaType.APPLICATION_JSON))
@@ -277,7 +281,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void internalDalOnItemRoute_shouldAnswerLikeAnUnknownName() throws Exception {
+    void internalDalOnItemRoute_answersLikeAnUnknownName() throws Exception {
         doReturn(new DalDefinitionEntry("secret", DalRestApiV1ControllerTestConfig.MockDalService.class, true))
             .when(dalManager).getDefinitionByName("secret");
 
@@ -288,7 +292,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void updateCompany_concurrentModification_shouldReturnConflict() throws Exception {
+    void update_withConcurrentModification_returnsConflict() throws Exception {
         DalOperationAdapter<Object> adapter = mock();
         doThrow(new OptimisticLockingFailureException("Row was updated by another transaction"))
             .when(adapter).update(any(), anyMap());
@@ -306,7 +310,7 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
-    void deleteCompany_concurrentModification_shouldReturnConflict() throws Exception {
+    void delete_withConcurrentModification_returnsConflict() throws Exception {
         DalOperationAdapter<Object> adapter = mock();
         doThrow(new OptimisticLockingFailureException("Row was updated or deleted by another transaction"))
             .when(adapter).delete(any());

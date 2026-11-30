@@ -5,11 +5,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalChannels}: the id of the REST channel.
+ */
 class DalChannelsTest {
 
     @Test
     void rest_isTheRestChannelId() {
-        assertThat(DalChannels.REST).isEqualTo(DalChannel.of("rest"));
-        assertThat(DalChannels.REST).isNotEqualTo(DalChannel.IN_PROCESS);
+        assertThat(DalChannel.of("rest"))
+            .isEqualTo(DalChannels.REST)
+            .isNotEqualTo(DalChannel.IN_PROCESS);
     }
 }

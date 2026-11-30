@@ -11,6 +11,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Unit tests for {@link DalRestChannelDefinition}: the operations exposed under each form of {@link DalWeb}.
+ */
 class DalRestChannelDefinitionTest {
 
     private final DalRestChannelDefinition definition = new DalRestChannelDefinition();
@@ -50,7 +53,7 @@ class DalRestChannelDefinitionTest {
     }
 
     @Test
-    void theAnswerIsImmutable() {
+    void exposedOperations_areImmutable() {
         Set<DalOperationType> exposed = definition.exposedOperations(ReadOnlyDal.class);
 
         assertThatThrownBy(() -> exposed.add(DalOperationType.DELETE))

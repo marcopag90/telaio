@@ -7,7 +7,6 @@ import com.paganbit.telaio.core.registry.DalManager;
 import com.paganbit.telaio.introspection.DefaultSimpleTypePredicate;
 import com.paganbit.telaio.rest.contract.DalIdCodecException;
 import com.paganbit.telaio.web.DalRestApiV1;
-import com.paganbit.telaio.web.annotation.DalWeb;
 import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +32,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalIdArgumentResolver}: the decoding of simple and complex ids, and the rejection of
+ * unknown, internal, and hidden DALs before the id is decoded.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalIdArgumentResolverTest {
 
@@ -71,7 +74,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void supportsParameter_shouldReturnTrue_whenParameterHasDalIdAnnotation() throws NoSuchMethodException {
+    void supportsParameter_withDalId_isTrue() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -79,7 +82,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void supportsParameter_shouldReturnFalse_whenParameterDoesNotHaveDalIdAnnotation() throws NoSuchMethodException {
+    void supportsParameter_withoutDalId_isFalse() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithoutDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -87,7 +90,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldConvertSimpleIdType() throws Exception {
+    void resolveArgument_convertsASimpleId() throws Exception {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -108,7 +111,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldDecodeAndDeserializeComplexIdType() throws Exception {
+    void resolveArgument_decodesAndDeserializesAComplexId() throws Exception {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -134,7 +137,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_unknownDal_shouldRaiseNotFoundWithoutTouchingTheBeanFactory() throws NoSuchMethodException {
+    void resolveArgument_withUnknownDal_throwsNotFoundWithoutTouchingTheBeanFactory() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -150,7 +153,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_internalDal_shouldRaiseTheSameNotFoundAsAnUnknownName() throws NoSuchMethodException {
+    void resolveArgument_withInternalDal_throwsTheSameNotFoundAsAnUnknownName() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -167,7 +170,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_dalHiddenFromRest_shouldRaiseNotFoundBeforeDecodingTheId() throws NoSuchMethodException {
+    void resolveArgument_withDalHiddenFromRest_throwsNotFoundBeforeDecodingTheId() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -187,7 +190,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenPathVariablesAreMissing() throws NoSuchMethodException {
+    void resolveArgument_withoutPathVariables_throwsIllegalStateException() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -201,7 +204,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenIdOrDalNameIsMissing() throws NoSuchMethodException {
+    void resolveArgument_withoutIdOrDalName_throwsIllegalStateException() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -226,7 +229,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenBase64IsInvalid() throws NoSuchMethodException {
+    void resolveArgument_withInvalidBase64_throwsDalIdCodecException() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -245,7 +248,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenJsonProcessingFails() throws Exception {
+    void resolveArgument_withMalformedJson_throwsDalIdCodecException() throws Exception {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -271,7 +274,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldUseCustomPathVariableName() throws Exception {
+    void resolveArgument_usesTheCustomPathVariableName() throws Exception {
         Method method = TestController.class.getMethod("methodWithCustomDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 

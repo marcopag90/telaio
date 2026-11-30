@@ -38,11 +38,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Drives every handler of {@link TelaioWebExceptionHandler} and {@link TelaioAccessDeniedExceptionHandler}
- * through the real {@link DalRestApiV1Controller}, with the REST adapter of the {@code company} DAL mocked
- * to raise each exception: the advices are scoped to that controller, so a throwing test controller would
- * never reach them. The access-denied advice comes from the imported web autoconfiguration (Spring
- * Security is on the test classpath). The last test proves the scoping on a foreign controller.
+ * Unit tests for {@link TelaioWebExceptionHandler} and {@link TelaioAccessDeniedExceptionHandler} on MockMvc:
+ * the response of each handler, through the real {@link DalRestApiV1Controller}, and their scoping to it.
  */
 @ContextConfiguration(classes = {
     DalRestApiV1Controller.class,
@@ -83,7 +80,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleDalEntityValidationException() throws Exception {
+    void handleEntityValidation_returns400WithTheFieldErrors() throws Exception {
         doThrow(new DalEntityValidationException(List.of(
             new FieldError("objectName", "fieldName", "rejectedValue", false, null, null, "fieldMessage"))))
             .when(adapter).read(any(), any());
@@ -103,7 +100,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleOperationNotExposed_withSiblings_shouldReturn405WithAllowHeader() throws Exception {
+    void handleOperationNotExposed_withSiblings_returns405WithAllow() throws Exception {
         doReturn(new DalDefinitionEntry(DAL, ReadOnlyDal.class)).when(dalManager).getDefinitionByName(DAL);
         doThrow(new DalOperationNotExposedException(DAL, DalOperationType.DELETE, DalChannels.REST))
             .when(adapter).delete(any());
@@ -115,7 +112,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleOperationNotExposed_withoutSiblings_shouldReturn404() throws Exception {
+    void handleOperationNotExposed_withoutSiblings_returns404() throws Exception {
         doReturn(new DalDefinitionEntry(DAL, AppendOnlyDal.class)).when(dalManager).getDefinitionByName(DAL);
         doThrow(new DalOperationNotExposedException(DAL, DalOperationType.READ_ONE, DalChannels.REST))
             .when(adapter).readOne(any());
@@ -126,7 +123,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleOperationNotExposed_forANameCoreNeverRegistered_shouldReturn404() throws Exception {
+    void handleOperationNotExposed_withUnknownDalName_returns404() throws Exception {
         // A host component raising the core exception with a name of its own must not break the handler.
         doThrow(new DalNotFoundException("ghost")).when(dalManager).getDefinitionByName("ghost");
         doThrow(new DalOperationNotExposedException("ghost", DalOperationType.READ, DalChannels.REST))
@@ -138,7 +135,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleEntityNotFound_shouldReturn404ProblemDetail() throws Exception {
+    void handleEntityNotFound_returns404() throws Exception {
         doThrow(new DalEntityNotFoundException(Object.class, 42L)).when(adapter).readOne(any());
 
         mockMvc.perform(get(ITEM))
@@ -150,7 +147,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleDalNotFound_shouldReturn404ProblemDetail() throws Exception {
+    void handleDalNotFound_returns404() throws Exception {
         doThrow(new DalNotFoundException("feed")).when(adapterRegistry).get(DalChannels.REST, "feed");
 
         mockMvc.perform(get("/dal/v1/feed"))
@@ -161,9 +158,9 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleOptimisticLockingFailure_shouldReturn409ProblemDetailWithGenericDetail() throws Exception {
+    void handleOptimisticLockingFailure_returns409WithAGenericDetail() throws Exception {
         // Parent of Spring's ObjectOptimisticLockingFailureException (the translation of a JPA
-        // OptimisticLockException on a versioned entity) — the type the handler maps.
+        // OptimisticLockException on a versioned entity), the type the handler maps.
         doThrow(new OptimisticLockingFailureException("Row was updated or deleted by another transaction"))
             .when(adapter).delete(any());
 
@@ -176,7 +173,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleMalformedId_shouldReturn400ProblemDetailWithGenericDetail() throws Exception {
+    void handleMalformedId_returns400WithAGenericDetail() throws Exception {
         doThrow(new DalIdCodecException("Failed to decode composite ID from Base64 (length 10)",
             new IllegalArgumentException("Illegal base64 character")))
             .when(adapter).readOne(any());
@@ -190,7 +187,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleInvalidFilter_shouldReturn400ProblemDetailWithGenericDetail() throws Exception {
+    void handleInvalidFilter_returns400WithAGenericDetail() throws Exception {
         doThrow(DalInvalidFilterException.unknownField("nope", "nope")).when(adapter).read(any(), any());
 
         mockMvc.perform(get(COLLECTION))
@@ -203,7 +200,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleInvalidSort_shouldReturn400ProblemDetailWithGenericDetail() throws Exception {
+    void handleInvalidSort_returns400WithAGenericDetail() throws Exception {
         doThrow(DalInvalidSortException.unknownProperty("nope", "nope")).when(adapter).read(any(), any());
 
         mockMvc.perform(get(COLLECTION))
@@ -216,7 +213,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleSortFieldNotReadable_shouldLandInTheSameHandlerWithTheSameGenericDetail() throws Exception {
+    void handleSortFieldNotReadable_returnsTheSameGenericDetail() throws Exception {
         // The RBAC rejection must stay wire-indistinguishable from an unknown sort property.
         doThrow(new DalSortFieldNotReadableException("cost_price")).when(adapter).read(any(), any());
 
@@ -227,7 +224,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleRegistryException_shouldReturn500ProblemDetailWithoutLeakingInternals() throws Exception {
+    void handleRegistryException_returns500WithoutInternals() throws Exception {
         doThrow(new DalRegistryException("boom")).when(adapterRegistry).get(DalChannels.REST, "broken");
 
         mockMvc.perform(get("/dal/v1/broken"))
@@ -239,7 +236,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleAccessDenied_shouldReturnGeneric403ProblemDetail() throws Exception {
+    void handleAccessDenied_returnsAGeneric403() throws Exception {
         doThrow(new AccessDeniedException("denied")).when(adapter).read(any(), any());
 
         mockMvc.perform(get(COLLECTION))
@@ -252,7 +249,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void handleAccessDenied_subclass_shouldAlsoMapAndNotLeakItsMessage() throws Exception {
+    void handleAccessDenied_withSubclass_returnsAGeneric403() throws Exception {
         // Mirrors telaio-security's DalAccessDeniedException, whose resolver message must stay internal.
         doThrow(new AccessDeniedException(SECRET_MESSAGE) {
         }).when(adapter).read(any(), any());
@@ -265,7 +262,7 @@ class TelaioWebExceptionHandlerTest {
     }
 
     @Test
-    void advices_shouldNotApplyToAForeignController() {
+    void advices_doNotApplyToAForeignController() {
         // The same exceptions raised by a host controller are not Telaio's to translate: they propagate
         // untouched (MockMvc surfaces them as a ServletException wrapping the original).
         var notFound = get(ForeignController.NOT_FOUND);

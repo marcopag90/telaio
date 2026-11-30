@@ -13,6 +13,8 @@ import com.paganbit.telaio.web.annotation.DalIdArgumentResolver;
 import com.paganbit.telaio.web.annotation.DalWeb;
 import com.paganbit.telaio.web.channel.DalChannels;
 import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
+import com.paganbit.telaio.web.exception.TelaioAccessDeniedExceptionHandler;
+import com.paganbit.telaio.web.exception.TelaioWebExceptionHandler;
 import com.turkraft.springfilter.converter.FilterStringConverter;
 import com.turkraft.springfilter.parser.node.FilterNode;
 import org.jspecify.annotations.NonNull;
@@ -20,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.core.convert.ConversionService;
@@ -36,7 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Verifies the bean registration and conditional wiring of {@link TelaioWebAutoConfiguration}.
+ * Unit tests for {@link TelaioWebAutoConfiguration}: the beans registered, the Spring Security and servlet
+ * conditions, and the exposure of each DAL on the REST channel.
  */
 class TelaioWebAutoConfigurationTest {
 
@@ -51,7 +55,7 @@ class TelaioWebAutoConfigurationTest {
         .withBean(FilterStringConverter.class, () -> mock(FilterStringConverter.class));
 
     @Test
-    void byDefault_shouldRegisterWebBeans() {
+    void byDefault_registersTheWebBeans() {
         contextRunner.run(context -> {
             assertThat(context).hasSingleBean(DalIdArgumentResolver.class);
             assertThat(context).hasSingleBean(DalRestChannelDefinition.class);
@@ -61,7 +65,26 @@ class TelaioWebAutoConfigurationTest {
     }
 
     @Test
-    void reactiveWebContext_shouldNotLoadTelaioWebAutoConfiguration() {
+    void withSpringSecurity_registersTheAccessDeniedAdvice() {
+        contextRunner.run(context -> {
+            assertThat(context).hasSingleBean(TelaioAccessDeniedExceptionHandler.class);
+            assertThat(context).hasSingleBean(TelaioWebExceptionHandler.class);
+        });
+    }
+
+    @Test
+    void withoutSpringSecurity_skipsTheAccessDeniedAdvice() {
+        contextRunner
+            .withClassLoader(new FilteredClassLoader("org.springframework.security"))
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context).doesNotHaveBean(TelaioAccessDeniedExceptionHandler.class);
+                assertThat(context).hasSingleBean(TelaioWebExceptionHandler.class);
+            });
+    }
+
+    @Test
+    void reactiveWebContext_doesNotLoadTheAutoconfiguration() {
         new ReactiveWebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(TelaioWebAutoConfiguration.class))
             .run(context ->
@@ -69,7 +92,7 @@ class TelaioWebAutoConfigurationTest {
     }
 
     @Test
-    void restChannel_shouldEnforceDalWebExposurePerDal() {
+    void restChannel_enforcesTheDalWebExposureOfEachDal() {
         contextRunner
             .withBean("openDal", OpenDal.class, OpenDal::new)
             .withBean("readOnlyDal", ReadOnlyDal.class, ReadOnlyDal::new)

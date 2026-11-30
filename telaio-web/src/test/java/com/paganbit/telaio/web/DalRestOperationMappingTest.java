@@ -16,6 +16,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalRestOperationMapping}: the paths, the URI groups, the HTTP methods, and the
+ * allowed methods of a non-exposed operation.
+ */
 class DalRestOperationMappingTest {
 
     @Test
@@ -37,7 +41,7 @@ class DalRestOperationMappingTest {
     }
 
     @Test
-    void httpMethods() {
+    void httpMethod_mapsEachOperation() {
         assertThat(DalRestOperationMapping.httpMethod(DalOperationType.CREATE)).isEqualTo(HttpMethod.POST);
         assertThat(DalRestOperationMapping.httpMethod(DalOperationType.READ)).isEqualTo(HttpMethod.GET);
         assertThat(DalRestOperationMapping.httpMethod(DalOperationType.READ_ONE)).isEqualTo(HttpMethod.GET);
@@ -78,7 +82,7 @@ class DalRestOperationMappingTest {
      */
     @ParameterizedTest
     @EnumSource(DalOperationType.class)
-    void contractAnnotations_agreeWithTheMapping(DalOperationType operation) throws NoSuchMethodException {
+    void contractAnnotations_agreeWithTheMapping(DalOperationType operation) {
         Method adapterMethod = adapterMethod(operation);
         Method contractMethod = contractMethod(adapterMethod.getName());
         RequestMapping mapping =
