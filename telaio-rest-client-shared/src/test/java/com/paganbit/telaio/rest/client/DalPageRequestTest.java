@@ -9,11 +9,15 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+/**
+ * Unit tests for {@link DalPageRequest}: the factories, the copy of the sort, and the validation of page
+ * and size.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DalPageRequestTest {
 
     @Test
-    void unpagedSendsNoPagingOrSorting() {
+    void unpaged_hasNoPagingNorSorting() {
         DalPageRequest request = DalPageRequest.unpaged();
 
         assertThat(request.page()).isNull();
@@ -22,7 +26,7 @@ class DalPageRequestTest {
     }
 
     @Test
-    void ofSetsPageAndSizeWithoutSorting() {
+    void of_setsPageAndSizeWithoutSorting() {
         DalPageRequest request = DalPageRequest.of(2, 50);
 
         assertThat(request.page()).isEqualTo(2);
@@ -31,7 +35,7 @@ class DalPageRequestTest {
     }
 
     @Test
-    void withSortKeepsPagingAndAppliesOrders() {
+    void withSort_keepsThePagingAndSetsTheOrders() {
         DalPageRequest request = DalPageRequest.of(1, 10)
             .withSort(DalSort.asc("name"), DalSort.desc("price"));
 
@@ -41,7 +45,7 @@ class DalPageRequestTest {
     }
 
     @Test
-    void sortIsDefensivelyCopied() {
+    void constructor_copiesTheSort() {
         List<DalSort> mutable = new ArrayList<>(List.of(DalSort.asc("name")));
         DalPageRequest request = new DalPageRequest(0, 20, mutable);
 
@@ -51,7 +55,7 @@ class DalPageRequestTest {
     }
 
     @Test
-    void nullPageAndSizeAreAccepted() {
+    void constructor_withNullPageAndSize_accepts() {
         DalPageRequest request = new DalPageRequest(null, null, List.of());
 
         assertThat(request.page()).isNull();
@@ -59,14 +63,14 @@ class DalPageRequestTest {
     }
 
     @Test
-    void negativePageIsRejected() {
+    void constructor_withNegativePage_throwsIllegalArgumentException() {
         assertThatIllegalArgumentException()
             .isThrownBy(() -> new DalPageRequest(-1, 20, List.of()))
             .withMessageContaining("page");
     }
 
     @Test
-    void sizeBelowOneIsRejected() {
+    void constructor_withSizeBelowOne_throwsIllegalArgumentException() {
         assertThatIllegalArgumentException()
             .isThrownBy(() -> new DalPageRequest(0, 0, List.of()))
             .withMessageContaining("size");

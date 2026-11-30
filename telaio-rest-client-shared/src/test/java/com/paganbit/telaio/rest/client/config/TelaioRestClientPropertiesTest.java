@@ -10,11 +10,14 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link TelaioRestClientProperties}: the binding of the connections.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TelaioRestClientPropertiesTest {
 
     @Test
-    void bindsConnectionsMapWithHeaders() {
+    void connections_bindWithTheirHeaders() {
         Map<String, String> source = Map.of(
             "telaio.rest-client.connections.billing.base-url", "https://billing.example.com",
             "telaio.rest-client.connections.billing.default-headers.X-Tenant[0]", "acme",
@@ -32,7 +35,7 @@ class TelaioRestClientPropertiesTest {
     }
 
     @Test
-    void bindsToEmptyWhenNothingConfigured() {
+    void connections_withoutConfiguration_areEmpty() {
         TelaioRestClientProperties properties = new Binder(new MapConfigurationPropertySource(Map.of()))
             .bind(TelaioRestClientProperties.PREFIX, TelaioRestClientProperties.class)
             .orElseGet(TelaioRestClientProperties::new);

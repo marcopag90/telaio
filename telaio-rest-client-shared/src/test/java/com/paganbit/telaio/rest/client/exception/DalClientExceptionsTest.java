@@ -8,15 +8,13 @@ import java.net.ConnectException;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Covers the message/cause wiring of the exception leaves that are not exercised by the mapper
- * tests: the caller-side (no-response) failures and the two-argument {@code (message, cause)}
- * constructor of the malformed-response exception.
+ * Unit tests for the {@link DalClientException} subclasses without a response: message and cause.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DalClientExceptionsTest {
 
     @Test
-    void transportExceptionCarriesMessageAndCause() {
+    void transportException_carriesMessageAndCause() {
         Throwable cause = new ConnectException("connection refused");
 
         DalClientTransportException ex = new DalClientTransportException("I/O failure", cause);
@@ -27,7 +25,7 @@ class DalClientExceptionsTest {
     }
 
     @Test
-    void encodingExceptionCarriesMessageAndCause() {
+    void encodingException_carriesMessageAndCause() {
         Throwable cause = new IllegalArgumentException("bad id");
 
         DalClientEncodingException ex = new DalClientEncodingException("cannot encode id", cause);
@@ -38,7 +36,7 @@ class DalClientExceptionsTest {
     }
 
     @Test
-    void malformedResponseExceptionSupportsMessageOnly() {
+    void malformedResponseException_withMessageOnly_hasNoCause() {
         DalClientMalformedResponseException ex =
             new DalClientMalformedResponseException("not a page");
 
@@ -47,7 +45,7 @@ class DalClientExceptionsTest {
     }
 
     @Test
-    void malformedResponseExceptionSupportsMessageAndCause() {
+    void malformedResponseException_carriesMessageAndCause() {
         Throwable cause = new RuntimeException("parse error");
 
         DalClientMalformedResponseException ex =
