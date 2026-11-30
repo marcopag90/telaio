@@ -9,6 +9,9 @@ import java.util.function.Predicate;
 /**
  * Determines whether a class is a Java simple type.
  *
+ * <p>Arrays, primitives, and enums are simple types, with the base types, the assignable types, and the
+ * contributed types.</p>
+ *
  * @author Marco Pagan
  * @since 1.0.0
  */
