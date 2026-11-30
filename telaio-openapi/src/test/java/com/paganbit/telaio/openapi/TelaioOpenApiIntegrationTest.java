@@ -17,10 +17,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Integration test verifying that, in a real servlet context with springdoc, the
- * {@code DalOpenApiCustomizer} is discovered and applied: the served default OpenAPI document
- * ({@code GET /v3/api-docs}) contains concrete per-DAL operations and schemas, and the generic templated
- * operations of the dynamic controller are gone. Boots without a database.
+ * Integration tests of the default document: the operations, schemas, parameters, and tags of each DAL,
+ * and the absence of the templated operations.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, classes = OpenApiTestApplication.class)
 @AutoConfigureMockMvc
@@ -32,7 +30,7 @@ class TelaioOpenApiIntegrationTest {
     private final ObjectMapper json = JsonMapper.builder().build();
 
     @Test
-    void apiDocs_shouldContainSynthesizedPerDalOperations() throws Exception {
+    void apiDocs_containTheOperationsOfEachDal() throws Exception {
         JsonNode paths = apiDocs().get("paths");
 
         assertThat(paths.has("/dal/v1/products")).isTrue();
@@ -46,11 +44,11 @@ class TelaioOpenApiIntegrationTest {
     }
 
     @Test
-    void apiDocs_shouldOmitOperationsNotExposedByDalWeb() throws Exception {
+    void apiDocs_omitTheOperationsNotExposedByDalWeb() throws Exception {
         JsonNode paths = apiDocs().get("paths");
 
         // 'archives' is @DalWeb(operations = {READ, READ_ONE}): the two reads are documented, the writes
-        // are structurally absent — read through the REST channel definition, not through core.
+        // are structurally absent, read through the REST channel definition, not through core.
         assertThat(paths.get("/dal/v1/archives").has("get")).isTrue();
         assertThat(paths.get("/dal/v1/archives").has("post")).isFalse();
         assertThat(paths.get("/dal/v1/archives/{id}").has("get")).isTrue();
@@ -59,7 +57,7 @@ class TelaioOpenApiIntegrationTest {
     }
 
     @Test
-    void apiDocs_shouldRegisterEntityAndErrorSchemas() throws Exception {
+    void apiDocs_registerTheEntityAndErrorSchemas() throws Exception {
         JsonNode schemas = apiDocs().get("components").get("schemas");
 
         assertThat(schemas.has("Product")).isTrue();
@@ -71,7 +69,7 @@ class TelaioOpenApiIntegrationTest {
     }
 
     @Test
-    void apiDocs_shouldExposeFilterPaginationAndIdParameters() throws Exception {
+    void apiDocs_exposeTheFilterPaginationAndIdParameters() throws Exception {
         JsonNode paths = apiDocs().get("paths");
 
         assertThat(parameterNames(paths.get("/dal/v1/products").get("get")))
@@ -81,7 +79,7 @@ class TelaioOpenApiIntegrationTest {
     }
 
     @Test
-    void apiDocs_shouldTagOperationsPerDalCapitalized() throws Exception {
+    void apiDocs_tagTheOperationsPerCapitalizedDal() throws Exception {
         JsonNode tags = apiDocs()
             .get("paths").get("/dal/v1/products").get("post").get("tags");
 
@@ -89,7 +87,7 @@ class TelaioOpenApiIntegrationTest {
     }
 
     @Test
-    void apiDocs_shouldNotExposeOrphanControllerTag() throws Exception {
+    void apiDocs_omitTheOrphanControllerTag() throws Exception {
         JsonNode tags = apiDocs().path("tags");
 
         // The dynamic controller's @Tag("DAL API v1") must not survive as an empty section.
@@ -97,7 +95,7 @@ class TelaioOpenApiIntegrationTest {
     }
 
     @Test
-    void apiDocs_shouldMarkReadOnlyRelationAndWriteOnlyForeignKey() throws Exception {
+    void apiDocs_markTheReadOnlyRelationAndTheWriteOnlyForeignKey() throws Exception {
         JsonNode order = apiDocs().get("components").get("schemas").get("Order").get("properties");
 
         // Served end-to-end: readOnly survives next to a $ref (relation), writeOnly on the FK.

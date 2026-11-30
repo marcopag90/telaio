@@ -18,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * Verifies the conditional wiring of {@link TelaioOpenApiAutoConfiguration}.
+ * Unit tests for {@link TelaioOpenApiAutoConfiguration}: the conditions under which the beans are
+ * registered.
  */
 class TelaioOpenApiAutoConfigurationTest {
 
@@ -29,7 +30,7 @@ class TelaioOpenApiAutoConfigurationTest {
             () -> new JsonPropertyPathResolver(JsonMapper.builder().build()));
 
     @Test
-    void byDefault_withDalManager_shouldRegisterBeans() {
+    void byDefault_withDalManager_registersTheBeans() {
         contextRunner
             .withBean(DalManager.class, () -> mock(DalManager.class))
             .withBean(DalRestChannelDefinition.class, DalRestChannelDefinition::new)
@@ -42,7 +43,7 @@ class TelaioOpenApiAutoConfigurationTest {
     }
 
     @Test
-    void whenDisabled_shouldNotRegisterCustomizer() {
+    void disabled_registersNoCustomizer() {
         contextRunner
             .withBean(DalManager.class, () -> mock(DalManager.class))
             .withBean(DalRestChannelDefinition.class, DalRestChannelDefinition::new)
@@ -51,7 +52,7 @@ class TelaioOpenApiAutoConfigurationTest {
     }
 
     @Test
-    void withoutRestChannelDefinition_shouldNotRegisterCustomizer() {
+    void withoutRestChannelDefinition_registersNoCustomizer() {
         contextRunner
             .withBean(DalManager.class, () -> mock(DalManager.class))
             .run(context -> {
@@ -61,12 +62,12 @@ class TelaioOpenApiAutoConfigurationTest {
     }
 
     @Test
-    void withoutDalManager_shouldNotRegisterCustomizer() {
+    void withoutDalManager_registersNoCustomizer() {
         contextRunner.run(context -> assertThat(context).doesNotHaveBean(DalOpenApiCustomizer.class));
     }
 
     @Test
-    void customCustomizer_shouldReplaceDefault() {
+    void customCustomizer_replacesTheDefault() {
         DalOpenApiCustomizer custom = mock(DalOpenApiCustomizer.class);
         contextRunner
             .withBean(DalManager.class, () -> mock(DalManager.class))
@@ -76,7 +77,7 @@ class TelaioOpenApiAutoConfigurationTest {
     }
 
     @Test
-    void nonServletContext_shouldNotLoadAutoConfiguration() {
+    void nonServletContext_doesNotLoadTheAutoconfiguration() {
         new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(TelaioOpenApiAutoConfiguration.class))
             .withBean(DalManager.class, () -> mock(DalManager.class))

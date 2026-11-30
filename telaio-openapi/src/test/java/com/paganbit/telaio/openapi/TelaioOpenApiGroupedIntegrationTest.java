@@ -14,10 +14,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Integration test for grouped mode: with {@code telaio.web.openapi.enabled=true} the branded {@code TELAIO}
- * {@code GroupedOpenApi} is declared, so springdoc serves its document at {@code /v3/api-docs/TELAIO}. This
- * verifies the global {@code DalOpenApiCustomizer} also applies inside the branded group — exactly the
- * showcase configuration.
+ * Integration tests of the grouped mode: the {@code TELAIO} group document contains the operations of each
+ * DAL.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.MOCK,
@@ -33,7 +31,7 @@ class TelaioOpenApiGroupedIntegrationTest {
     private final ObjectMapper json = JsonMapper.builder().build();
 
     @Test
-    void telaioGroupDoc_shouldContainSynthesizedPerDalOperations() throws Exception {
+    void telaioGroupDocument_containsTheOperationsOfEachDal() throws Exception {
         String body = mockMvc.perform(get("/v3/api-docs/TELAIO"))
             .andExpect(status().isOk())
             .andReturn()

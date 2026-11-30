@@ -17,14 +17,15 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link DalEntitySchemaResolver}.
+ * Unit tests for {@link DalEntitySchemaResolver}: the registration of the schemas and the marking of the
+ * property access.
  */
 class DalEntitySchemaResolverTest {
 
     private final DalEntitySchemaResolver resolver = new DalEntitySchemaResolver();
 
     @Test
-    void ensureComponents_shouldInitializeComponentsAndSchemaMap() {
+    void ensureComponents_initializesTheComponentsAndTheSchemaMap() {
         OpenAPI openApi = new OpenAPI();
 
         resolver.ensureComponents(openApi);
@@ -34,7 +35,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_shouldRegisterSchemaAndReturnRef() {
+    void resolveAndRegister_registersTheSchemaAndReturnsARef() {
         OpenAPI openApi = new OpenAPI();
 
         Schema<?> ref = resolver.resolveAndRegister(Product.class, openApi);
@@ -46,7 +47,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_shouldNotOverwriteExistingSchema() {
+    void resolveAndRegister_doesNotOverwriteAnExistingSchema() {
         String key = schemaKeyContaining(resolveInto(new OpenAPI()));
 
         OpenAPI openApi = new OpenAPI();
@@ -78,7 +79,7 @@ class DalEntitySchemaResolverTest {
 
     @Test
     @SuppressWarnings("rawtypes")
-    void resolveAndRegister_shouldPopulateSchemaProperties() {
+    void resolveAndRegister_populatesTheSchemaProperties() {
         OpenAPI openApi = new OpenAPI();
 
         resolver.resolveAndRegister(Product.class, openApi);
@@ -88,7 +89,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_shouldApplyJacksonAccessToEntitySchema() {
+    void resolveAndRegister_appliesTheJacksonAccessToTheEntitySchema() {
         OpenAPI openApi = new OpenAPI();
         DalEntitySchemaResolver accessAware =
             new DalEntitySchemaResolver(new JsonPropertyPathResolver(JsonMapper.builder().build()));
@@ -96,7 +97,7 @@ class DalEntitySchemaResolverTest {
         accessAware.resolveAndRegister(Order.class, openApi);
 
         Schema<?> order = openApi.getComponents().getSchemas().get("Order");
-        // Relation ($ref) — the case swagger-core drops; our post-processing restores readOnly.
+        // Relation ($ref): the case swagger-core drops; the post-processing restores readOnly.
         assertThat(order.getProperties().get("customer").getReadOnly()).isTrue();
         // Write-only foreign key.
         assertThat(order.getProperties().get("customerId").getWriteOnly()).isTrue();
@@ -106,7 +107,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_withoutPathResolver_shouldNotMarkRelationAccess() {
+    void resolveAndRegister_withoutPathResolver_doesNotMarkTheRelationAccess() {
         OpenAPI openApi = new OpenAPI();
 
         // The no-arg resolver skips access post-processing, exposing swagger-core's $ref gap.
@@ -117,7 +118,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_withPathResolver_shouldSkipAccessMarkingForInlineSchema() {
+    void resolveAndRegister_withInlineSchema_skipsTheAccessMarking() {
         OpenAPI openApi = new OpenAPI();
         DalEntitySchemaResolver accessAware =
             new DalEntitySchemaResolver(new JsonPropertyPathResolver(JsonMapper.builder().build()));
@@ -130,7 +131,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_withPathResolver_shouldSkipAccessMarkingWhenExistingSchemaHasNoProperties() {
+    void resolveAndRegister_withExistingSchemaWithoutProperties_skipsTheAccessMarking() {
         OpenAPI openApi = new OpenAPI();
         DalEntitySchemaResolver accessAware =
             new DalEntitySchemaResolver(new JsonPropertyPathResolver(JsonMapper.builder().build()));
@@ -149,7 +150,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_withPathResolver_shouldIgnorePropertyMissingFromExistingSchema() {
+    void resolveAndRegister_ignoresAPropertyMissingFromTheExistingSchema() {
         OpenAPI openApi = new OpenAPI();
         DalEntitySchemaResolver accessAware =
             new DalEntitySchemaResolver(new JsonPropertyPathResolver(JsonMapper.builder().build()));
@@ -170,7 +171,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_withPathResolver_shouldGiveUpWhenFieldIsIgnoredInBothViews() {
+    void resolveAndRegister_withFieldIgnoredInBothViews_skipsIt() {
         OpenAPI openApi = new OpenAPI();
         DalEntitySchemaResolver accessAware =
             new DalEntitySchemaResolver(new JsonPropertyPathResolver(JsonMapper.builder().build()));
@@ -186,7 +187,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_withPathResolver_shouldHandleInterfaceEntity() {
+    void resolveAndRegister_handlesAnInterfaceEntity() {
         OpenAPI openApi = new OpenAPI();
         DalEntitySchemaResolver accessAware =
             new DalEntitySchemaResolver(new JsonPropertyPathResolver(JsonMapper.builder().build()));
@@ -199,7 +200,7 @@ class DalEntitySchemaResolverTest {
     }
 
     @Test
-    void resolveAndRegister_withPathResolver_shouldSkipSyntheticFieldOfInnerClassEntity() {
+    void resolveAndRegister_skipsTheSyntheticFieldOfAnInnerClassEntity() {
         OpenAPI openApi = new OpenAPI();
         DalEntitySchemaResolver accessAware =
             new DalEntitySchemaResolver(new JsonPropertyPathResolver(JsonMapper.builder().build()));
@@ -255,7 +256,7 @@ class DalEntitySchemaResolverTest {
 
     /**
      * Non-static inner entity: its compiler-generated {@code this$0} field is synthetic. The outer
-     * reference below is deliberate — without it the compiler omits the {@code this$0} field entirely.
+     * reference below is deliberate: without it the compiler omits the {@code this$0} field entirely.
      */
     @SuppressWarnings("unused")
     class InnerEntity {

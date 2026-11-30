@@ -17,7 +17,8 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link FilterParameterDescriber}.
+ * Unit tests for {@link FilterParameterDescriber}: the {@code q} parameter and the example derived from
+ * the entity fields.
  */
 class FilterParameterDescriberTest {
 
@@ -28,7 +29,7 @@ class FilterParameterDescriberTest {
     }
 
     @Test
-    void describe_shouldBuildQueryParameter() {
+    void describe_buildsTheQueryParameter() {
         Parameter parameter = describer(false).describe(Product.class);
 
         assertThat(parameter.getName()).isEqualTo("q");
@@ -38,38 +39,38 @@ class FilterParameterDescriberTest {
     }
 
     @Test
-    void describe_shouldUseTerseDescription() {
+    void describe_usesATerseDescription() {
         String description = describer(false).describe(Product.class).getDescription();
 
-        // A one-line pointer to the language — no operator list, no per-field enumeration.
+        // A one-line pointer to the language: no operator list, no per-field enumeration.
         assertThat(description).contains("Turkraft Spring Filter")
             .doesNotContain("Supported operators", "Filterable fields")
             .doesNotContain("cost_price", "name");
     }
 
     @Test
-    void describe_shouldDeriveLikeExampleFromFirstStringField() {
+    void describe_derivesALikeExampleFromTheFirstStringField() {
         Parameter parameter = describer(true).describe(Product.class);
 
         assertThat(parameter.getExample()).isEqualTo("name ~ '*text*'");
     }
 
     @Test
-    void describe_shouldDeriveGreaterThanExampleWhenNoStringField() {
+    void describe_withoutStringField_derivesAGreaterThanExample() {
         Parameter parameter = describer(true).describe(NumericOnly.class);
 
         assertThat(parameter.getExample()).isEqualTo("id > 0");
     }
 
     @Test
-    void describe_shouldOmitExampleWhenExamplesDisabled() {
+    void describe_withExamplesOff_omitsTheExample() {
         Parameter parameter = describer(false).describe(Product.class);
 
         assertThat(parameter.getExample()).isNull();
     }
 
     @Test
-    void describe_shouldOmitExampleWhenNoSimpleFields() {
+    void describe_withoutSimpleFields_omitsTheExample() {
         Parameter parameter = describer(true).describe(ComplexOnly.class);
 
         assertThat(parameter.getExample()).isNull();
@@ -90,7 +91,7 @@ class FilterParameterDescriberTest {
     }
 
     @Test
-    void describe_shouldOmitExampleForInterfaceWithOnlyConstants() {
+    void describe_forAnInterfaceWithConstantsOnly_omitsTheExample() {
         // An interface has no superclass and only a static field, so nothing is filterable.
         Parameter parameter = describer(true).describe(ConstantsOnly.class);
 
@@ -98,7 +99,7 @@ class FilterParameterDescriberTest {
     }
 
     @Test
-    void describe_shouldSkipSyntheticFieldOfInnerClass() {
+    void describe_skipsTheSyntheticFieldOfAnInnerClass() {
         // The non-static inner fixture carries a compiler-generated this$0 field, which must be
         // skipped; the example derives only from the real field.
         Parameter parameter = describer(true).describe(InnerFixture.class);
@@ -107,7 +108,7 @@ class FilterParameterDescriberTest {
     }
 
     @Test
-    void describe_shouldLetSubclassFieldShadowSuperclassField() {
+    void describe_letsASubclassFieldShadowTheSuperclassOne() {
         // The subclass String field shadows the superclass numeric field of the same name, so the
         // example takes the like-match form, not the numeric one.
         Parameter parameter = describer(true).describe(ShadowingChild.class);
@@ -116,7 +117,7 @@ class FilterParameterDescriberTest {
     }
 
     @Test
-    void describe_shouldExcludeFieldNotSerializedByJackson() {
+    void describe_excludesAFieldNotSerializedByJackson() {
         // internalOnly has no getter, so it resolves to no JSON name and is not filterable.
         Parameter parameter = describer(true).describe(PartlySerialized.class);
 
@@ -124,7 +125,7 @@ class FilterParameterDescriberTest {
     }
 
     @Test
-    void describe_shouldFallBackToEqualityExampleForNonTextNonNumericField() {
+    void describe_fallsBackToAnEqualityExampleForANonTextNonNumericField() {
         // A boolean is simple but neither a String nor a number: equality is the fallback.
         Parameter parameter = describer(true).describe(BooleanOnly.class);
 
@@ -133,7 +134,7 @@ class FilterParameterDescriberTest {
 
     @ParameterizedTest
     @MethodSource("primitiveNumericFixtures")
-    void describe_shouldDeriveGreaterThanExampleForPrimitiveNumericField(Class<?> fixture) {
+    void describe_derivesAGreaterThanExampleForAPrimitiveNumericField(Class<?> fixture) {
         Parameter parameter = describer(true).describe(fixture);
 
         assertThat(parameter.getExample()).isEqualTo("quantity > 0");
@@ -166,7 +167,7 @@ class FilterParameterDescriberTest {
 
     /**
      * Non-static inner fixture: its compiler-generated {@code this$0} field is synthetic. The outer
-     * reference below is deliberate — without it the compiler omits the {@code this$0} field entirely.
+     * reference below is deliberate: without it the compiler omits the {@code this$0} field entirely.
      */
     @SuppressWarnings("unused")
     class InnerFixture {
@@ -193,7 +194,7 @@ class FilterParameterDescriberTest {
     @SuppressWarnings("unused")
     static class ShadowingChild extends ShadowingBase {
         // Shadows the superclass field; no getter of its own (a String-returning getAmount() would
-        // not be a valid override of the inherited BigDecimal one) — the JSON name still resolves
+        // not be a valid override of the inherited BigDecimal one): the JSON name still resolves
         // through the inherited getter.
         private String amount;
     }
