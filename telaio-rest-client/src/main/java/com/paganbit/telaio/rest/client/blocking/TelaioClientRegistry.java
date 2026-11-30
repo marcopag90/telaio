@@ -1,9 +1,7 @@
 package com.paganbit.telaio.rest.client.blocking;
 
 /**
- * Registry over the configured Telaio client connections
- * ({@code telaio.rest-client.connections.<name>}), resolving each name to a {@link TelaioClient}
- * bound to that connection's remote application.
+ * The registry of the configured connections, each resolved to a {@link TelaioClient}.
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -11,12 +9,13 @@ package com.paganbit.telaio.rest.client.blocking;
 public interface TelaioClientRegistry {
 
     /**
-     * Returns the client of the named connection.
+     * Returns the client of a connection.
      *
-     * @param connectionName the connection name as configured under
-     *                       {@code telaio.rest-client.connections.<name>}
-     * @return the client bound to that connection
-     * @throws IllegalArgumentException if no such connection is configured
+     * @param connectionName the name of the connection, as configured under
+     *                       {@code telaio.rest-client.connections}
+     * @return the client
+     * @throws IllegalArgumentException when no such connection is configured
+     * @throws IllegalStateException    when the connection has no base URL
      */
     TelaioClient get(String connectionName);
 }
