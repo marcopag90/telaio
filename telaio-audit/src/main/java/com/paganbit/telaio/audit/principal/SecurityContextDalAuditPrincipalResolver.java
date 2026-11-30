@@ -5,7 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
- * {@link DalAuditPrincipalResolver} that returns the name of the authentication in the Spring Security
+ * {@link DalAuditPrincipalResolver} that returns the name of the principal in the Spring Security
  * context.
  *
  * @author Marco Pagan

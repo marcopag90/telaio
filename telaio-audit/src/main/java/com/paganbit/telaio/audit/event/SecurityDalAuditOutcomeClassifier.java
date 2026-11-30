@@ -6,7 +6,8 @@ import org.springframework.security.access.AccessDeniedException;
 
 /**
  * {@link DalAuditOutcomeClassifier} that classifies authorization failures as
- * {@link DalAuditOutcome#DENIED}, and every other failure as {@link DefaultDalAuditOutcomeClassifier} does.
+ * {@link DalAuditOutcome#DENIED}, and delegates every other failure to
+ * {@link DefaultDalAuditOutcomeClassifier}.
  *
  * <p>The authorization failures are {@link AccessDeniedException},
  * {@link DalFilterFieldNotReadableException}, and {@link DalSortFieldNotReadableException}.</p>

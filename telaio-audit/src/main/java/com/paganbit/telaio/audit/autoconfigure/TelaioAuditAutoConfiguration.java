@@ -26,7 +26,7 @@ import java.time.Clock;
  * {@link EnableAutoConfiguration Autoconfiguration} of telaio-audit.
  *
  * <p>With Spring Security on the classpath, {@link SecurityContextDalAuditPrincipalResolver} and
- * {@link SecurityDalAuditOutcomeClassifier} replace the fallbacks, and the
+ * {@link SecurityDalAuditOutcomeClassifier} replace the default resolver and classifier, and the
  * {@link DalAuditDeniedInterceptorProvider} is registered.</p>
  *
  * @author Marco Pagan
