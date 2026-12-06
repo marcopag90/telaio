@@ -132,6 +132,28 @@ class JsonPropertyPathResolverTest {
     }
 
     @Test
+    void isOpaqueProperty_isTrueForMapObjectAndJsonNodeProperties() {
+        assertTrue(resolver.isOpaqueProperty(Person.class, "attributes"));
+        assertTrue(resolver.isOpaqueProperty(Person.class, "payload"));
+        assertTrue(resolver.isOpaqueProperty(Person.class, "raw"));
+        assertFalse(resolver.isOpaqueProperty(Person.class, "home"));
+        assertFalse(resolver.isOpaqueProperty(Person.class, "age"));
+        assertFalse(resolver.isOpaqueProperty(Person.class, "unknown"));
+        assertFalse(resolver.isOpaqueProperty(Person.class, "attributes.color"));
+    }
+
+    @Test
+    void isOpaqueProperty_walksNestedPathsUnderJavaNames() {
+        // A renamed map is addressed by its Java name; the walk resolves every segment of a nested path.
+        assertTrue(resolver.isOpaqueProperty(Person.class, "extraAttributes"));
+        assertFalse(resolver.isOpaqueProperty(Person.class, "extra_attributes"));
+        assertFalse(resolver.isOpaqueProperty(Person.class, "home.zipCode"));
+        assertFalse(resolver.isOpaqueProperty(Person.class, "contacts"));
+        // A property Jackson never serializes is not part of the response, opaque or not.
+        assertFalse(resolver.isOpaqueProperty(Person.class, "secret"));
+    }
+
+    @Test
     void resolveJavaPath_passesReferenceKeysAndRejectsOtherDollarSegments() {
         // Reference accessors (the keys of a stored document reference) are never checked against the bean.
         for (String key : List.of("$id", "$ref", "$db")) {

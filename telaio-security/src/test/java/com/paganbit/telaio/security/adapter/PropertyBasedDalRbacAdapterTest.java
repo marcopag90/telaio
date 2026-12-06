@@ -2,6 +2,7 @@ package com.paganbit.telaio.security.adapter;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.paganbit.telaio.core.adapter.DalOperationType;
+import com.paganbit.telaio.core.json.JsonPropertyPathResolver;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -685,6 +686,64 @@ class PropertyBasedDalRbacAdapterTest {
     }
 
     @Test
+    void output_grantedMapProperty_isReturnedWhole() {
+        CatalogItemAdapter adapter = new CatalogItemAdapter();
+        adapter.setObjectMapper(objectMapper);
+        doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
+        CatalogItem item = new CatalogItem("lamp", Map.of("color", "red", "size", "L"), Map.of("cost", "9"));
+
+        JsonNode result = (JsonNode) adapter.filterOutput(DalOperationType.READ_ONE, item, mockAuthentication);
+
+        assertEquals("lamp", result.get("name").asString());
+        assertEquals("red", result.get("attributes").get("color").asString());
+        assertEquals("L", result.get("attributes").get("size").asString());
+        assertFalse(result.has("internals"));
+    }
+
+    @Test
+    void filter_belowGrantedMapProperty_isAllowed() {
+        // The granted map is returned whole, so its keys are visible and may be filtered on.
+        CatalogItemAdapter adapter = new CatalogItemAdapter();
+        adapter.setObjectMapper(objectMapper);
+        doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
+
+        assertTrue(adapter.canFilterOn("attributes", mockAuthentication));
+        assertTrue(adapter.canFilterOn("attributes.color", mockAuthentication));
+    }
+
+    @Test
+    void filter_belowHiddenMapProperty_isDenied() {
+        CatalogItemAdapter adapter = new CatalogItemAdapter();
+        adapter.setObjectMapper(objectMapper);
+        doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
+
+        assertFalse(adapter.canFilterOn("internals", mockAuthentication));
+        assertFalse(adapter.canFilterOn("internals.cost", mockAuthentication));
+    }
+
+    @Test
+    void filter_referenceAccessorBelowGrantedMapProperty_isDenied() {
+        CatalogItemAdapter adapter = new CatalogItemAdapter();
+        adapter.setObjectMapper(objectMapper);
+        doReturn(List.of(UserAuthority.USER)).when(mockAuthentication).getAuthorities();
+
+        assertFalse(adapter.canFilterOn("attributes.$id", mockAuthentication));
+    }
+
+    @Test
+    void setPathResolver_replacesTheResolverOfTheChecks() {
+        // A resolver that resolves nothing makes every filter path unknown, hence denied.
+        defaultAdapter.setPathResolver(new JsonPropertyPathResolver(objectMapper) {
+            @Override
+            public JavaPathResolution resolveJavaPath(Class<?> rootType, String jsonPath) {
+                return new JavaPathResolution(jsonPath, jsonPath);
+            }
+        });
+
+        assertFalse(defaultAdapter.canFilterOn("name", mockAuthentication));
+    }
+
+    @Test
     void filter_hiddenFields_areDenied() {
         // USER cannot read 'role' (ADMIN-only) nor 'address.zipCode' (MANAGER/ADMIN): neither may be used
         // as a filter criterion, or its value could be bisected from the narrowed page.
@@ -824,6 +883,32 @@ class PropertyBasedDalRbacAdapterTest {
                 propertyName(User::getRole)
             ));
         }
+    }
+
+    private static class CatalogItemAdapter extends PropertyBasedDalRbacAdapter<CatalogItem> {
+
+        @Override
+        protected Map<GrantedAuthority, Set<String>> readableFieldsByRole() {
+            return Map.of(UserAuthority.USER, Set.of(
+                propertyName(CatalogItem::getName),
+                propertyName(CatalogItem::getAttributes)
+            ));
+        }
+
+        @Override
+        protected Map<GrantedAuthority, Set<String>> writableFieldsByRole() {
+            return Map.of();
+        }
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    static class CatalogItem {
+        private String name;
+        private Map<String, String> attributes;
+        private Map<String, String> internals;
     }
 
     private static class UserAuthority {

@@ -183,6 +183,27 @@ public class JsonPropertyPathResolver {
         return result;
     }
 
+    /**
+     * Returns whether a Java-property path addresses a serialized property of an {@linkplain #isOpaque
+     * opaque} type, whose content has no declared properties.
+     *
+     * @param rootType the type the path is rooted at
+     * @param javaPath the dot-notation path of Java property names
+     * @return {@code true} when every segment resolves and the last one is opaque
+     * @since 3.0.0
+     */
+    public boolean isOpaqueProperty(Class<?> rootType, String javaPath) {
+        JavaType currentType = objectMapper.constructType(rootType);
+        for (String part : javaPath.split("\\.")) {
+            PropertyMeta meta = jsonNames(rawContentClass(currentType), true).get(part);
+            if (meta == null) {
+                return false;
+            }
+            currentType = meta.type();
+        }
+        return isOpaque(unwrapElements(currentType));
+    }
+
     private static void appendSegment(StringBuilder path, String segment) {
         if (!path.isEmpty()) {
             path.append('.');

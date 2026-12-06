@@ -27,7 +27,9 @@ import java.util.stream.Collectors;
  * names; JSON renames are honored. A principal holding several authorities gets the union of their
  * paths. Each map is read once per adapter instance.</p>
  *
- * <p>Output is returned as a pruned Jackson tree.</p>
+ * <p>Output is returned as a pruned Jackson tree.
+ * A granted property of an opaque type (a map, {@code Object},
+ * or a JSON tree) is returned whole, since its content has no declared properties to grant.</p>
  *
  * @param <T> the entity type
  * @author Marco Pagan
@@ -255,22 +257,26 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
                 return tree;
             }
             Set<String> allowedJsonPaths = toJsonPaths(type, allowedJavaFields, true);
-            prune(root, allowedJsonPaths, "");
+            Set<String> wholeJsonPaths = toJsonPaths(type, opaquePaths(type, allowedJavaFields), true);
+            prune(root, allowedJsonPaths, wholeJsonPaths, "");
             return root;
         } catch (RuntimeException e) {
             throw new IllegalStateException("Failed to filter output for type " + type.getName(), e);
         }
     }
 
-    private void prune(ObjectNode node, Set<String> allowedPaths, String prefix) {
+    private void prune(ObjectNode node, Set<String> allowedPaths, Set<String> wholePaths, String prefix) {
         for (String field : new ArrayList<>(node.propertyNames())) {
             String path = prefix.isEmpty() ? field : prefix + "." + field;
+            if (wholePaths.contains(path)) {
+                continue; // granted opaque value: kept as is
+            }
             boolean exact = allowedPaths.contains(path);
             boolean hasDescendant = hasDescendant(allowedPaths, path);
             JsonNode child = node.get(field);
             if (child instanceof ObjectNode objectChild) {
                 if (exact || hasDescendant) {
-                    prune(objectChild, allowedPaths, path);
+                    prune(objectChild, allowedPaths, wholePaths, path);
                     if (objectChild.isEmpty()) {
                         node.remove(field);
                     }
@@ -279,7 +285,7 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
                 }
             } else if (child instanceof ArrayNode arrayChild) {
                 if (exact || hasDescendant) {
-                    pruneArray(arrayChild, allowedPaths, path);
+                    pruneArray(arrayChild, allowedPaths, wholePaths, path);
                     if (arrayChild.isEmpty()) {
                         node.remove(field);
                     }
@@ -292,10 +298,10 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
         }
     }
 
-    private void pruneArray(ArrayNode array, Set<String> allowedPaths, String path) {
+    private void pruneArray(ArrayNode array, Set<String> allowedPaths, Set<String> wholePaths, String path) {
         for (JsonNode element : array) {
             if (element instanceof ObjectNode objectElement) {
-                prune(objectElement, allowedPaths, path);
+                prune(objectElement, allowedPaths, wholePaths, path);
             }
         }
     }
@@ -308,9 +314,9 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
      * {@inheritDoc}
      *
      * <p>The path, under its JSON or Java name, must be a serialized property granted for read, exactly
-     * or through a granted descendant. A grant on a parent does not extend to its children. The keys
-     * below a map and the accessors of a stored reference are never filterable. An unresolvable path
-     * is denied.</p>
+     * or through a granted descendant. A grant on a parent does not extend to its children, except below a
+     * granted property of an opaque type, which is returned whole. The accessors of a stored reference are
+     * never filterable. An unresolvable path is denied.</p>
      */
     @Override
     public boolean canFilterOn(String fieldPath, Authentication auth) {
@@ -319,11 +325,49 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
             return false;
         }
         String javaPath = resolvedJavaPath.javaPath();
+        Set<String> allowedJavaFields = resolveEffectiveFields(auth, readReadable.get());
+        if (isBelowWholeProperty(allowedJavaFields, javaPath)) {
+            return !hasReferenceKeySegment(javaPath);
+        }
         if (pathResolver.toJsonPath(exposedType, javaPath, true) == null) {
             return false; // not part of the serialized form: the response never shows it
         }
-        Set<String> allowedJavaFields = resolveEffectiveFields(auth, readReadable.get());
         return allowedJavaFields.contains(javaPath) || hasDescendant(allowedJavaFields, javaPath);
+    }
+
+    /**
+     * Returns whether the path lies below a granted property of an opaque type, which the response shows
+     * whole.
+     */
+    private boolean isBelowWholeProperty(Set<String> allowedJavaFields, String javaPath) {
+        for (String granted : allowedJavaFields) {
+            if (javaPath.startsWith(granted + ".") && pathResolver.isOpaqueProperty(exposedType, granted)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasReferenceKeySegment(String javaPath) {
+        for (String segment : javaPath.split("\\.")) {
+            if (JsonPropertyPathResolver.isReferenceKeySegment(segment)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns the granted paths whose property is of an opaque type.
+     */
+    private Set<String> opaquePaths(Class<?> type, Set<String> allowedJavaFields) {
+        Set<String> opaque = new HashSet<>();
+        for (String granted : allowedJavaFields) {
+            if (pathResolver.isOpaqueProperty(type, granted)) {
+                opaque.add(granted);
+            }
+        }
+        return opaque;
     }
 
     // ------------------------------------------------------------------------
