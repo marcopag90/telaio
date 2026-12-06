@@ -78,5 +78,5 @@ jobs:
         continue-on-error: true
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
-        run: mvn -B sonar:sonar -Dsonar.branch.name=main
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: mvn -B -DskipTests -Djacoco.skip=true package sonar:sonar -Dsonar.branch.name=main

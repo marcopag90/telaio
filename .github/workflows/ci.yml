@@ -139,7 +139,9 @@ jobs:
         run: mvn -B clean verify
 
       # Static analysis of the build above (classes and JaCoCo aggregate report); a failed quality gate
-      # fails the job. Branch and pull request analysis on SonarQube Community Build comes from the
+      # fails the job. `package` runs in the same invocation (tests and JaCoCo skipped, nothing to
+      # recompile) so the scanner resolves the sibling modules from the reactor: nothing is installed in
+      # the runner's local repository. Branch and pull request analysis on SonarQube Community Build comes from the
       # community branch plugin installed on the server. PRs to development from this repository are
       # analyzed against their base; fork PRs get no secrets and skip it, and Dependabot PRs (version
       # bumps only, no source change) skip it too. Pushes to development update
@@ -148,13 +150,13 @@ jobs:
         if: github.event_name == 'pull_request' && github.base_ref == 'development' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           PR_KEY: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.head_ref }}
           PR_BASE: ${{ github.base_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: >-
-          mvn -B sonar:sonar -Dsonar.qualitygate.wait=true
+          mvn -B -DskipTests -Djacoco.skip=true package sonar:sonar -Dsonar.qualitygate.wait=true
           -Dsonar.pullrequest.key="$PR_KEY"
           -Dsonar.pullrequest.branch="$PR_BRANCH"
           -Dsonar.pullrequest.base="$PR_BASE"
@@ -164,8 +166,10 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/development'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
-        run: mvn -B sonar:sonar -Dsonar.qualitygate.wait=true -Dsonar.branch.name=development
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: >-
+          mvn -B -DskipTests -Djacoco.skip=true package sonar:sonar -Dsonar.qualitygate.wait=true
+          -Dsonar.branch.name=development
 
       - name: Upload test reports
         if: failure()
