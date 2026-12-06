@@ -1,16 +1,20 @@
 package com.paganbit.telaio.openapi;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -24,10 +28,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class TelaioOpenApiIntegrationTest {
 
+    private static final String PRODUCTS = "/dal/v1/products";
+    private static final String PRODUCT = "/dal/v1/products/{id}";
+    private static final String ACCESS_DENIED = "Access denied";
+    private static final String CONFLICT = "Concurrent modification of a versioned entity: re-read and retry";
+    private static final String MALFORMED_ID = "Malformed resource identifier";
+    private static final String DAL_OR_ENTITY_NOT_FOUND = "DAL service or entity not found";
+    private static final String UNEXPECTED_ERROR = "Unexpected error";
+
     @Autowired
     private MockMvc mockMvc;
 
-    private final ObjectMapper json = JsonMapper.builder().build();
+    @Autowired
+    private ObjectMapper mapper;
 
     @Test
     void apiDocs_containTheOperationsOfEachDal() throws Exception {
@@ -103,13 +116,74 @@ class TelaioOpenApiIntegrationTest {
         assertThat(order.get("customerId").path("writeOnly").asBoolean(false)).isTrue();
     }
 
+    static Stream<Arguments> operations() {
+        return Stream.of(
+            Arguments.of(PRODUCTS, "post", Map.of(
+                "201", "Entity created",
+                "400", "Validation failed",
+                "403", ACCESS_DENIED,
+                "404", "DAL service not found",
+                "500", UNEXPECTED_ERROR)),
+            Arguments.of(PRODUCTS, "get", Map.of(
+                "200", "Page of entities",
+                "400", "Malformed or inapplicable filter or sort",
+                "403", ACCESS_DENIED,
+                "404", "DAL service not found",
+                "500", UNEXPECTED_ERROR)),
+            Arguments.of(PRODUCT, "get", Map.of(
+                "200", "Entity found",
+                "400", MALFORMED_ID,
+                "403", ACCESS_DENIED,
+                "404", DAL_OR_ENTITY_NOT_FOUND,
+                "500", UNEXPECTED_ERROR)),
+            Arguments.of(PRODUCT, "patch", Map.of(
+                "200", "Entity updated",
+                "204", "Update applied, no content returned",
+                "400", "Validation failed or malformed resource identifier",
+                "403", ACCESS_DENIED,
+                "404", DAL_OR_ENTITY_NOT_FOUND,
+                "409", CONFLICT,
+                "500", UNEXPECTED_ERROR)),
+            Arguments.of(PRODUCT, "delete", Map.of(
+                "204", "Entity deleted",
+                "400", MALFORMED_ID,
+                "403", ACCESS_DENIED,
+                "404", DAL_OR_ENTITY_NOT_FOUND,
+                "409", CONFLICT,
+                "500", UNEXPECTED_ERROR))
+        );
+    }
+
+    @ParameterizedTest(name = "{1} {0}")
+    @MethodSource("operations")
+    void apiDocs_declareEveryResponseOfTheOperation(String path, String method, Map<String, String> expected)
+        throws Exception {
+        JsonNode responses = apiDocs().get("paths").get(path).get(method).get("responses");
+
+        assertThat(responses.propertyNames()).containsExactlyInAnyOrderElementsOf(expected.keySet());
+        expected.forEach((status, description) -> {
+            JsonNode response = responses.get(status);
+            assertThat(response.get("description").asString()).as(status).isEqualTo(description);
+            if (status.startsWith("4") || status.startsWith("5")) {
+                assertThat(response.path("content").propertyNames()).as(status)
+                    .containsExactly("application/problem+json");
+                assertThat(response.path("content").path("application/problem+json").path("schema").path("$ref")
+                    .asString()).as(status).endsWith("/ProblemDetail");
+            } else if ("204".equals(status)) {
+                assertThat(response.has("content")).as(status).isFalse();
+            } else {
+                assertThat(response.path("content").has("application/json")).as(status).isTrue();
+            }
+        });
+    }
+
     private JsonNode apiDocs() throws Exception {
         String body = mockMvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
             .getContentAsString();
-        return json.readTree(body);
+        return mapper.readTree(body);
     }
 
     private static List<String> parameterNames(JsonNode operation) {

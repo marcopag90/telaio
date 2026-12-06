@@ -48,8 +48,8 @@ public class DalPathsGenerator {
     private static final String CONCURRENT_MODIFICATION_MESSAGE =
         "Concurrent modification of a versioned entity: re-read and retry";
     private static final String DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE = "DAL service or entity not found";
-    private static final String MALFORMED_READ_REQUEST_MESSAGE =
-        "Malformed or inapplicable filter, or invalid pagination parameters";
+    private static final String MALFORMED_READ_REQUEST_MESSAGE = "Malformed or inapplicable filter or sort";
+    private static final String MALFORMED_ID_MESSAGE = "Malformed resource identifier";
     private static final String UNEXPECTED_ERROR_MESSAGE = "Unexpected error";
 
     /**
@@ -173,6 +173,7 @@ public class DalPathsGenerator {
             .addParametersItem(idParameter(idClass))
             .responses(new ApiResponses()
                 .addApiResponse(code(HttpStatus.OK), jsonResponse("Entity found", entityRef))
+                .addApiResponse(code(HttpStatus.BAD_REQUEST), problemResponse(MALFORMED_ID_MESSAGE, problemDetailRef))
                 .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
                 .addApiResponse(code(HttpStatus.NOT_FOUND),
                     problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
@@ -190,7 +191,8 @@ public class DalPathsGenerator {
             .responses(new ApiResponses()
                 .addApiResponse(code(HttpStatus.OK), jsonResponse("Entity updated", entityRef))
                 .addApiResponse(code(HttpStatus.NO_CONTENT), emptyResponse("Update applied, no content returned"))
-                .addApiResponse(code(HttpStatus.BAD_REQUEST), problemResponse("Validation failed", problemDetailRef))
+                .addApiResponse(code(HttpStatus.BAD_REQUEST),
+                    problemResponse("Validation failed or malformed resource identifier", problemDetailRef))
                 .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
                 .addApiResponse(code(HttpStatus.NOT_FOUND),
                     problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
@@ -205,6 +207,7 @@ public class DalPathsGenerator {
             .addParametersItem(idParameter(idClass))
             .responses(new ApiResponses()
                 .addApiResponse(code(HttpStatus.NO_CONTENT), emptyResponse("Entity deleted"))
+                .addApiResponse(code(HttpStatus.BAD_REQUEST), problemResponse(MALFORMED_ID_MESSAGE, problemDetailRef))
                 .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
                 .addApiResponse(code(HttpStatus.NOT_FOUND),
                     problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
