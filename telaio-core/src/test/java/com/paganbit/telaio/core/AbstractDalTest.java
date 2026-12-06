@@ -630,8 +630,8 @@ class AbstractDalTest {
     /**
      * Minimal concrete DAL with canned backend behavior. {@code simulateEmptyResult} drives
      * {@link #executeReadOne}: empty by default, which stands for a missing or hidden entity.
-     * {@code defaultFilterNode} is what {@link #defaultFilter()} returns: {@code null}, the default,
-     * means no default filter.
+     * {@code defaultFilterNode} is what {@link #defaultFilter()} returns; when {@code null}, the
+     * inherited default applies.
      */
     static class TestEntityService extends AbstractDal<TestEntity, Long> {
 
@@ -647,7 +647,7 @@ class AbstractDalTest {
         @Override
         @Nullable
         protected FilterNode defaultFilter() {
-            return defaultFilterNode;
+            return defaultFilterNode != null ? defaultFilterNode : super.defaultFilter();
         }
 
         @Override

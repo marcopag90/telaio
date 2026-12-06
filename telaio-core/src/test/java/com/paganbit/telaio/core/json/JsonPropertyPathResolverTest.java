@@ -237,6 +237,24 @@ class JsonPropertyPathResolverTest {
         assertEquals("home.zipCode", resolver.toJavaPath(Employee.class, "home.zip_code"));
     }
 
+    @Test
+    void toJsonPath_withWriteOnlyProperty_resolvesItForDeserializationOnly() {
+        assertNull(resolver.toJsonPath(Credentials.class, "password", true));
+        assertEquals("password", resolver.toJsonPath(Credentials.class, "password", false));
+        assertEquals("username", resolver.toJsonPath(Credentials.class, "username", true));
+    }
+
+    @Test
+    void resolveJavaPath_onInterfaceType_resolvesItsProperties() {
+        assertEquals("label", resolver.resolveJavaPath(Labeled.class, "label").javaPath());
+    }
+
+    @Test
+    void resolveJavaPath_ignoresSyntheticFields() {
+        assertTrue(resolver.resolveJavaPath(InnerBean.class, "name").resolved());
+        assertFalse(resolver.resolveJavaPath(InnerBean.class, "this$0").resolved());
+    }
+
     @Getter
     @Setter
     private static class Person {
@@ -289,5 +307,31 @@ class JsonPropertyPathResolverTest {
     private static class Contact {
         @JsonProperty("email_address")
         private String emailAddress;
+    }
+
+    @Getter
+    @Setter
+    private static class Credentials {
+        private String username;
+        @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+        private String password;
+    }
+
+    private interface Labeled {
+        String getLabel();
+    }
+
+    /**
+     * Inner (non-static) class: reading the enclosing instance keeps its synthetic {@code this$0} field.
+     */
+    @Getter
+    @Setter
+    private class InnerBean {
+        private String name;
+
+        @SuppressWarnings("unused")
+        private ObjectMapper enclosingMapper() {
+            return objectMapper;
+        }
     }
 }
