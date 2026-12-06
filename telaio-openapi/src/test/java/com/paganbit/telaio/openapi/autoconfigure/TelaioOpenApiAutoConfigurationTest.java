@@ -10,6 +10,7 @@ import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import tools.jackson.databind.json.JsonMapper;
@@ -58,6 +59,18 @@ class TelaioOpenApiAutoConfigurationTest {
             .run(context -> {
                 assertThat(context).doesNotHaveBean(DalOpenApiCustomizer.class);
                 assertThat(context).hasSingleBean(DalPathsGenerator.class);
+            });
+    }
+
+    @Test
+    void withoutSpringdoc_registersNoCustomizer() {
+        contextRunner
+            .withClassLoader(new FilteredClassLoader("org.springdoc"))
+            .withBean(DalManager.class, () -> mock(DalManager.class))
+            .withBean(DalRestChannelDefinition.class, DalRestChannelDefinition::new)
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context).doesNotHaveBean(DalOpenApiCustomizer.class);
             });
     }
 

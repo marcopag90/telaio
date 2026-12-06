@@ -11,7 +11,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,7 +32,8 @@ class TelaioOpenApiGroupIsolationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    private final ObjectMapper json = JsonMapper.builder().build();
+    @Autowired
+    private ObjectMapper mapper;
 
     @Test
     void dalOperations_appearInTheTelaioGroupOnly() throws Exception {
@@ -54,7 +54,7 @@ class TelaioOpenApiGroupIsolationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-        return json.readTree(body);
+        return mapper.readTree(body);
     }
 
     /**

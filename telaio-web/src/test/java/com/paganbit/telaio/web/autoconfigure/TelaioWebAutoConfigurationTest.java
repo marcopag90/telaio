@@ -35,6 +35,7 @@ import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.paganbit.telaio.web.autoconfigure.TelaioWebAutoConfiguration.OpenApiConfiguration.DAL_API_V1_GROUP_BEAN_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -82,6 +83,18 @@ class TelaioWebAutoConfigurationTest {
                 assertThat(context).hasNotFailed();
                 assertThat(context).doesNotHaveBean(TelaioAccessDeniedExceptionHandler.class);
                 assertThat(context).hasSingleBean(TelaioWebExceptionHandler.class);
+            });
+    }
+
+    @Test
+    void openApiEnabled_withoutSpringdoc_registersNoGroup() {
+        contextRunner
+            .withClassLoader(new FilteredClassLoader("org.springdoc"))
+            .withPropertyValues("telaio.web.openapi.enabled=true")
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context).doesNotHaveBean(DAL_API_V1_GROUP_BEAN_NAME);
+                assertThat(context).hasSingleBean(DalRestChannelDefinition.class);
             });
     }
 

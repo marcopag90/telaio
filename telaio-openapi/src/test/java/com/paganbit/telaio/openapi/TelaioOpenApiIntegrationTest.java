@@ -21,8 +21,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Integration tests of the default document: the operations, schemas, parameters, and tags of each DAL,
- * and the absence of the templated operations.
+ * Integration tests of the default document: the operations, responses, schemas, parameters, and tags of each
+ * DAL, and the absence of the templated operations and of the DALs not exposed on REST.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, classes = OpenApiTestApplication.class)
 @AutoConfigureMockMvc
@@ -67,6 +67,16 @@ class TelaioOpenApiIntegrationTest {
         assertThat(paths.get("/dal/v1/archives/{id}").has("get")).isTrue();
         assertThat(paths.get("/dal/v1/archives/{id}").has("patch")).isFalse();
         assertThat(paths.get("/dal/v1/archives/{id}").has("delete")).isFalse();
+    }
+
+    @Test
+    void apiDocs_omitTheInternalAndUnexposedDals() throws Exception {
+        JsonNode paths = apiDocs().get("paths");
+
+        assertThat(paths.has("/dal/v1/ledgers")).isFalse();
+        assertThat(paths.has("/dal/v1/ledgers/{id}")).isFalse();
+        assertThat(paths.has("/dal/v1/vaults")).isFalse();
+        assertThat(paths.has("/dal/v1/vaults/{id}")).isFalse();
     }
 
     @Test
