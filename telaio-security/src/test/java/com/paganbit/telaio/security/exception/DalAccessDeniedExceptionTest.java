@@ -5,10 +5,13 @@ import org.springframework.security.access.AccessDeniedException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link DalAccessDeniedException}: message and cause are kept.
+ */
 class DalAccessDeniedExceptionTest {
 
     @Test
-    void constructorWithMessage_shouldSetMessage() {
+    void constructor_withMessage_setsIt() {
         String expectedMessage = "Access denied for DAL operation";
 
         DalAccessDeniedException exception = new DalAccessDeniedException(expectedMessage);
@@ -19,7 +22,7 @@ class DalAccessDeniedExceptionTest {
     }
 
     @Test
-    void constructorWithMessageAndCause_shouldSetMessageAndCause() {
+    void constructor_withMessageAndCause_setsBoth() {
         String expectedMessage = "Access denied for DAL operation";
         Throwable expectedCause = new RuntimeException("Original cause");
 

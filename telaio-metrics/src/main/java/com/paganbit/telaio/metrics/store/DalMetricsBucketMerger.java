@@ -11,25 +11,20 @@ import java.util.Collection;
 /**
  * Merges {@link DalMetricsBucket}s into {@link DalMetricsStats}.
  *
- * <p>The single merge contract shared by every store implementation: counts and sums add, min/max
- * combine, and latency histograms add element-wise. Replace the bean to change how statistics —
- * notably percentiles — are derived from the raw buckets.</p>
- *
  * @author Marco Pagan
  * @since 1.0.0
  */
 public interface DalMetricsBucketMerger {
 
     /**
-     * Merges the given buckets into a single statistics view.
+     * Merges buckets into one statistics view.
      *
-     * @param dalName   registration name of the DAL the buckets belong to
-     * @param operation the operation the buckets belong to, or {@code null} when merging across
-     *                  operations
-     * @param from      start of the queried range (inclusive)
-     * @param to        end of the queried range (exclusive)
-     * @param buckets   the buckets covering the range; may be empty
-     * @return the merged statistics; all zero when {@code buckets} is empty
+     * @param dalName   the name of the DAL
+     * @param operation the operation, or {@code null} when merging across operations
+     * @param from      the start of the range, inclusive
+     * @param to        the end of the range, exclusive
+     * @param buckets   the buckets of the range, possibly empty
+     * @return the statistics, all zero when {@code buckets} is empty
      */
     DalMetricsStats merge(
         String dalName,

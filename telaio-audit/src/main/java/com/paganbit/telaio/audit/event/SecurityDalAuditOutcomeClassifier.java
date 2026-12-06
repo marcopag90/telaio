@@ -5,10 +5,12 @@ import com.paganbit.telaio.core.exception.DalSortFieldNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
- * {@link DalAuditOutcomeClassifier} aware of Spring Security: authorization failures are
- * classified as {@link DalAuditOutcome#DENIED}; everything else follows the shared
- * {@link com.paganbit.telaio.core.exception.DalFailureKind DalFailureKind} taxonomy (validation, not-found,
- * conflict, error) exactly like {@link DefaultDalAuditOutcomeClassifier}.
+ * {@link DalAuditOutcomeClassifier} that classifies authorization failures as
+ * {@link DalAuditOutcome#DENIED}, and delegates every other failure to
+ * {@link DefaultDalAuditOutcomeClassifier}.
+ *
+ * <p>The authorization failures are {@link AccessDeniedException},
+ * {@link DalFilterFieldNotReadableException}, and {@link DalSortFieldNotReadableException}.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0

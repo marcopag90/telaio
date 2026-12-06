@@ -7,11 +7,11 @@ import org.springframework.core.Ordered;
 /**
  * Supplies a {@link MethodInterceptor} that applies a cross-cutting concern to a DAL operation adapter.
  *
- * <p>Providers are consulted once per DAL during adapter assembly and applied in {@link Ordered}
- * order, with the lowest order value being the outermost interceptor. The {@code *_PRECEDENCE}
- * constants define the order of the built-in phases and leave room for custom providers between
- * and around them; two providers sharing the same order value are applied in bean definition
- * order.
+ * <p>Providers are consulted once per (channel, DAL) chain and applied in {@link Ordered} order,
+ * lowest value outermost, inside core's exposure interceptor. The {@code *_PRECEDENCE} constants order
+ * the built-in phases and leave room for custom providers; providers sharing an order value are
+ * applied in bean definition order. A concern that does not depend on the channel belongs to
+ * {@link com.paganbit.telaio.core.interceptor.DalInterceptorProvider} instead.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -19,28 +19,26 @@ import org.springframework.core.Ordered;
 public interface DalAdapterInterceptorProvider extends Ordered {
 
     /**
-     * Order of the exposure phase — the outermost interceptor, applied before audit so that calls to
-     * operations a DAL does not expose on the remote boundary are rejected without reaching
-     * audit, security, or the {@link com.paganbit.telaio.core.Dal} itself.
+     * Order of the exposure phase: core's own {@link DalExposureInterceptor}, always outermost. No
+     * provider runs outside it.
      */
     int EXPOSURE_PRECEDENCE = Ordered.HIGHEST_PRECEDENCE;
 
     /**
-     * Order of the audit phase — outermost of the cross-cutting phases, so denied and failed attempts
-     * are observed too.
+     * Order of the audit phase, the outermost cross-cutting phase.
      */
     int AUDIT_PRECEDENCE = Ordered.HIGHEST_PRECEDENCE + 1_000;
 
     /**
-     * Order of the security phase — runs inside audit, outside the base adapter.
+     * Order of the security phase: inside audit, outside the base adapter.
      */
     int SECURITY_PRECEDENCE = Ordered.HIGHEST_PRECEDENCE + 2_000;
 
     /**
-     * Returns the interceptor to apply to the given DAL, or {@code null} if this provider does not
-     * apply to it.
+     * Returns the interceptor to weave into the given chain, or {@code null} if this provider has
+     * nothing to add to it.
      *
-     * @param context the DAL being assembled
+     * @param context the chain being assembled: its DAL, its channel, and the catalog
      * @return the interceptor to apply, or {@code null}
      */
     @Nullable MethodInterceptor getInterceptor(DalAdapterContext context);

@@ -11,45 +11,28 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * <h2>Use case — a DAL that calls another DAL over the remote {@code TelaioClient} (round-trip)</h2>
- * <p>
- * Exposes the {@link SupportTicket} entity with full CRUD and, on every write, publishes an activity
- * entry to the append-only {@code feed} DAL <em>through the REST client</em> — a genuine HTTP
- * round-trip back to this same application ({@code POST /dal/v1/feed}), authenticated with basic auth
- * by a {@link com.paganbit.telaio.rest.client.blocking.TelaioRestClientCustomizer}. It demonstrates
- * the client configured at compile time (connection {@code self} under
- * {@code telaio.rest-client.connections}) and used as a first-class collaborator inside a DAL.
- * <ul>
- *   <li><b>create</b> → local persist, then a remote {@code feed} create ("Ticket opened: …").</li>
- *   <li><b>update</b> → local merge-patch, then a remote {@code feed} create ("Ticket … updated").
- *       The {@code feed} DAL is append-only, so the activity trail is always a <em>create</em>.</li>
- * </ul>
+ * DAL of {@link SupportTicket} that publishes an entry to the {@code feed} DAL through the Telaio REST client
+ * after each create and update.
  *
- * <h3>Transactional publication</h3>
- * The publication is wired through the {@link com.paganbit.telaio.core.AbstractDal} lifecycle hooks
- *  * {@code finalizeAfterCreate}/{@code finalizeAfterUpdate}, which run <em>inside</em> the write's
- *  * transaction: if the remote call fails, the unchecked
- *  * {@link com.paganbit.telaio.rest.client.exception.DalClientException} propagates and the local
- *  * transaction is rolled back, so a failed activity write undoes the ticket write.
- *  * <p>
- *  * This is a <b>dual-write, not a distributed transaction</b>: the guarantee is one-directional. Only
- *  * a <em>failing</em> remote call rolls the local write back; if the remote call succeeds and the
- *  * local transaction then fails at commit, the already-committed {@code feed} entry is not undone (an
- * orphaned activity record).
+ * <p>The client calls this same application on the {@code self} connection. The publication runs in the
+ * transaction of the write: a failed call rolls the write back, but a write that fails at commit leaves the
+ * published entry in place. A demo only: the call holds a database connection for the whole round trip, and
+ * it carries one static credential instead of the identity of the caller.</p>
  *
- * <h3>Not production-ready as-is</h3>
- * A teaching example — do not copy verbatim into a real service. Besides the dual-write above: the
- * synchronous self-call runs while the DB transaction is open, holding a connection for the whole
- * round-trip (against a real remote a self-call can starve the connection pool under load — size
- * pools and timeouts accordingly, or publish out of band); and every call carries a single static
- * service credential (see {@code TelaioRestClientConfig}) with no propagation of the originating
- * caller's identity.
+ * <p>Without {@code @DalSecurity}, every operation is allowed.</p>
  */
 @DalService(name = "tickets")
 public class SupportTicketDalService extends JpaDal<SupportTicket, Long> {
 
     private final DalClient<FeedActivity, Long> feed;
 
+    /**
+     * Creates the DAL.
+     *
+     * @param repository    the repository of the tickets
+     * @param entityManager the entity manager
+     * @param telaioClient  the client of the {@code self} connection
+     */
     public SupportTicketDalService(
         JpaDalRepository<SupportTicket, Long> repository,
         EntityManager entityManager,

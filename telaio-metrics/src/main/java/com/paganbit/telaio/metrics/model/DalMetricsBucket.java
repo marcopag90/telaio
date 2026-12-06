@@ -9,34 +9,22 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * Aggregated statistics for one (DAL, operation) pair over one collection window.
+ * The statistics of one DAL operation over one collection window.
  *
- * <p>Buckets are the unit of persistence: the in-memory aggregator produces them when a window
- * completes and stores persist them. All fields are mergeable — counts and sums add, min/max
- * combine, and {@code histogramCounts} adds element-wise when recorded against the same
- * {@link LatencyHistogramScale} — so statistics over any time range are computed by merging the
- * buckets it covers.</p>
+ * <p>Buckets with the same {@code (bucketStart, dalName, operation)} key are added with {@link #add}.</p>
  *
- * <p>Outcomes are SUCCESS, CLIENT_ERROR, or ERROR
- * ({@code count - errorCount - clientErrorCount} = successes): client faults (validation,
- * not-found, conflicts — see {@link com.paganbit.telaio.core.exception.DalFailureKind}) are
- * counted apart from service errors so the error rate reflects service health. Authorization
- * denials happen at the web operation-adapter boundary and never reach the {@code Dal} bean, so
- * they are not DAL usage and are not observable here.</p>
- *
- * @param bucketStart        start of the collection window (inclusive)
- * @param bucketDuration     length of the collection window
- * @param dalName            registration name of the DAL
- * @param operation          the DAL operation
- * @param count              total invocations
- * @param errorCount         invocations that failed because of the service
- * @param clientErrorCount   invocations that failed because of the caller (validation,
- *                           not-found, conflict)
- * @param totalDurationNanos sum of elapsed times, in nanoseconds
- * @param minDurationNanos   smallest elapsed time, in nanoseconds
- * @param maxDurationNanos   largest elapsed time, in nanoseconds
- * @param histogramCounts    latency histogram counts; length equals the scale's bucket count,
- *                           the last element is the overflow bucket
+ * @param bucketStart        the start of the window, inclusive
+ * @param bucketDuration     the length of the window
+ * @param dalName            the name of the DAL
+ * @param operation          the operation
+ * @param count              the number of invocations
+ * @param errorCount         the invocations that failed because of the service
+ * @param clientErrorCount   the invocations that failed because of the caller
+ * @param totalDurationNanos the sum of the elapsed times, in nanoseconds
+ * @param minDurationNanos   the smallest elapsed time, in nanoseconds
+ * @param maxDurationNanos   the largest elapsed time, in nanoseconds
+ * @param histogramCounts    the latency histogram counts, one per bucket of the scale, the last being the
+ *                           overflow
  * @author Marco Pagan
  * @since 1.0.0
  */
@@ -55,15 +43,12 @@ public record DalMetricsBucket(
 ) {
 
     /**
-     * Combines this bucket with another bearing the same key, adding it. Used by stores when the
-     * same {@code (bucketStart, dalName, operation)} is persisted more than once — a late-recorded
-     * cell drained on a later flush, or the partial bucket flushed at shutdown.
+     * Returns the sum of this bucket and another with the same key.
      *
-     * <p>Histograms are added element-wise when their lengths match; on a mismatch (a scale change
-     * between the two recordings) this bucket's histogram is kept, since the counts are no longer
-     * comparable.</p>
+     * <p>Counts and sums add, min and max combine, and the histograms add element-wise when their lengths
+     * match; otherwise the histogram of this bucket is kept.</p>
      *
-     * @param other the bucket to add; must share this bucket's key
+     * @param other the bucket to add, with the same key
      * @return the combined bucket
      */
     public DalMetricsBucket add(DalMetricsBucket other) {

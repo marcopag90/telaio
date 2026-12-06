@@ -19,34 +19,19 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * RBAC adapter based on {@link GrantedAuthority} and field-level access maps, applied to the exposed
- * entity.
+ * {@link DalRbacAdapter} based on {@link GrantedAuthority} and per-role maps of readable and writable
+ * property paths.
  *
- * <p>Filters write payloads against role-keyed <em>writable</em> field maps and response entities
- * against role-keyed <em>readable</em> field maps. Field paths use dot notation and are authored with
- * the type-safe {@code PropertyNameResolver} DSL (Java property names); they are translated to the
- * corresponding JSON names via Jackson introspection — using the <em>deserialization</em> view on input
- * and the <em>serialization</em> view on output — so filtering stays faithful to the wire representation
- * under any {@code PropertyNamingStrategy} or {@code @JsonProperty} rename declared on the entity.</p>
+ * <p>A subclass implements {@link #readableFieldsByRole()} and {@link #writableFieldsByRole()}, and may
+ * override the per-operation hooks, which default to those two. Paths are dot-notation Java property
+ * names; JSON renames are honored. A principal holding several authorities gets the union of their
+ * paths. Each map is read once per adapter instance.</p>
  *
- * <p>Subclasses must implement {@link #readableFieldsByRole()} and {@link #writableFieldsByRole()}.
- * The base-writable map applies to both create and update; the base-readable map to all output
- * operations. For finer control, override the per-operation hooks
- * ({@link #createWritableFieldsByRole()}, {@link #updateWritableFieldsByRole()},
- * {@link #createReadableFieldsByRole()}, {@link #readReadableFieldsByRole()},
- * {@link #updateReadableFieldsByRole()}), each defaulting to the corresponding base map.</p>
+ * <p>Output is returned as a pruned Jackson tree.
+ * A granted property of an opaque type (a map, {@code Object},
+ * or a JSON tree) is returned whole, since its content has no declared properties to grant.</p>
  *
- * <p>The authorities of the current {@link Authentication} are unioned at request time
- * ({@link #resolveEffectiveFields(Authentication, Map)}), so a principal holding several roles sees the
- * union of their fields. The {@code *FieldsByRole()} maps are treated as constants: each is invoked at
- * most once per adapter instance (lazily) and memoized.</p>
- *
- * <p>Output filtering prunes the entity's Jackson tree ({@code valueToTree} &rarr; prune) and returns
- * that tree as a serialization-ready projection; this supports immutable types and records, inherited
- * fields and nested collections out of the box, and preserves read-only properties (e.g.
- * {@code @JsonProperty(access = READ_ONLY)}) that rebinding the tree to an entity would drop.</p>
- *
- * @param <T> the exposed entity type
+ * @param <T> the entity type
  * @author Marco Pagan
  * @since 1.0.0
  */
@@ -54,45 +39,59 @@ import java.util.stream.Collectors;
 public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T> {
 
     /**
-     * Readable field map applied to every output operation (create/read/read-one/update responses).
+     * Returns the readable paths of each role, applied to every result.
+     *
+     * @return the paths, as dot-notation Java names, keyed by authority
      */
     protected abstract Map<GrantedAuthority, Set<String>> readableFieldsByRole();
 
     /**
-     * Base writable field map applied to both create and update operations.
+     * Returns the writable paths of each role, applied to create and update payloads.
+     *
+     * @return the paths, as dot-notation Java names, keyed by authority
      */
     protected abstract Map<GrantedAuthority, Set<String>> writableFieldsByRole();
 
     /**
-     * Writable map for create operations. Defaults to {@link #writableFieldsByRole()}.
+     * Returns the writable paths of each role for create payloads.
+     *
+     * @return the paths; by default {@link #writableFieldsByRole()}
      */
     protected Map<GrantedAuthority, Set<String>> createWritableFieldsByRole() {
         return writableFields.get();
     }
 
     /**
-     * Writable map for update operations. Defaults to {@link #writableFieldsByRole()}.
+     * Returns the writable paths of each role for update payloads.
+     *
+     * @return the paths; by default {@link #writableFieldsByRole()}
      */
     protected Map<GrantedAuthority, Set<String>> updateWritableFieldsByRole() {
         return writableFields.get();
     }
 
     /**
-     * Readable map for the create response. Defaults to {@link #readableFieldsByRole()}.
+     * Returns the readable paths of each role for the create result.
+     *
+     * @return the paths; by default {@link #readableFieldsByRole()}
      */
     protected Map<GrantedAuthority, Set<String>> createReadableFieldsByRole() {
         return readableFields.get();
     }
 
     /**
-     * Readable map for read and read-one responses. Defaults to {@link #readableFieldsByRole()}.
+     * Returns the readable paths of each role for read and read-one results.
+     *
+     * @return the paths; by default {@link #readableFieldsByRole()}
      */
     protected Map<GrantedAuthority, Set<String>> readReadableFieldsByRole() {
         return readableFields.get();
     }
 
     /**
-     * Readable map for the update response. Defaults to {@link #readableFieldsByRole()}.
+     * Returns the readable paths of each role for the update result.
+     *
+     * @return the paths; by default {@link #readableFieldsByRole()}
      */
     protected Map<GrantedAuthority, Set<String>> updateReadableFieldsByRole() {
         return readableFields.get();
@@ -114,27 +113,29 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
         SingletonSupplier.of(this::updateReadableFieldsByRole);
 
     /**
-     * The exposed entity type, resolved from the concrete subclass's type argument. Needed to translate
-     * input field paths (no entity instance is available on the write path).
+     * The entity type, resolved from the subclass's type argument.
      */
     private final Class<T> exposedType = resolveExposedType();
 
-    /**
-     * Jackson mapper used for tree pruning. Injected with the application mapper when running in Spring;
-     * defaults to a standalone mapper, so the adapter is usable without a container (e.g., tests).
-     */
     private ObjectMapper objectMapper = JsonMapper.builder().build();
 
-    /**
-     * Resolves Java-property field paths to their JSON-name equivalents.
-     */
     private JsonPropertyPathResolver pathResolver = new JsonPropertyPathResolver(objectMapper);
 
+    /**
+     * Sets the mapper that builds the output tree.
+     *
+     * @param objectMapper the application mapper
+     */
     @Autowired
     public void setObjectMapper(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Sets the resolver that translates property paths to JSON names.
+     *
+     * @param pathResolver the resolver
+     */
     @Autowired
     public void setPathResolver(JsonPropertyPathResolver pathResolver) {
         this.pathResolver = pathResolver;
@@ -143,7 +144,7 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
     @SuppressWarnings("unchecked")
     private Class<T> resolveExposedType() {
         Class<?>[] args = GenericTypeResolver.resolveTypeArguments(getClass(), PropertyBasedDalRbacAdapter.class);
-        if (args == null || args.length < 1 || args[0] == null) {
+        if (args == null) {
             throw new IllegalStateException(
                 "Unable to resolve the exposed entity type for " + getClass().getName());
         }
@@ -169,8 +170,12 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
     }
 
     /**
-     * Recursively filters a map of input values based on allowed field paths (JSON names), handling
-     * nested objects and lists of nested objects using dot notation.
+     * Filters a payload to the allowed paths, descending into nested objects and lists of objects.
+     *
+     * @param input         the payload, keyed by JSON name
+     * @param allowedFields the writable paths, as dot-notation JSON names
+     * @param prefix        the path of {@code input} within the root payload; empty at the root
+     * @return the filtered payload
      */
     protected Map<String, Object> filterInputMap(Map<String, Object> input, Set<String> allowedFields, String prefix) {
         if (CollectionUtils.isEmpty(input)) {
@@ -238,14 +243,11 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
     }
 
     /**
-     * Prunes an entity to the allowed fields by operating on its Jackson tree, and returns that pruned
-     * tree as a serialization-ready projection.
+     * Prunes the Jackson tree of an entity to the allowed properties.
      *
-     * <p>The tree is returned as-is (not rebound to a {@code T} instance): rebinding would silently drop
-     * properties Jackson does not deserialize back onto a bean — notably
-     * {@code @JsonProperty(access = READ_ONLY)} fields such as a generated {@code id} — even when they
-     * are visible to the principal. Operating on the tree also supports immutable types, records,
-     * inherited fields, and nested collections without reconstruction.</p>
+     * @param entity            the entity to prune
+     * @param allowedJavaFields the readable property paths, as Java names
+     * @return the pruned tree
      */
     protected JsonNode pruneOutput(T entity, Set<String> allowedJavaFields) {
         Class<?> type = entity.getClass();
@@ -255,22 +257,26 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
                 return tree;
             }
             Set<String> allowedJsonPaths = toJsonPaths(type, allowedJavaFields, true);
-            prune(root, allowedJsonPaths, "");
+            Set<String> wholeJsonPaths = toJsonPaths(type, opaquePaths(type, allowedJavaFields), true);
+            prune(root, allowedJsonPaths, wholeJsonPaths, "");
             return root;
         } catch (RuntimeException e) {
             throw new IllegalStateException("Failed to filter output for type " + type.getName(), e);
         }
     }
 
-    private void prune(ObjectNode node, Set<String> allowedPaths, String prefix) {
+    private void prune(ObjectNode node, Set<String> allowedPaths, Set<String> wholePaths, String prefix) {
         for (String field : new ArrayList<>(node.propertyNames())) {
             String path = prefix.isEmpty() ? field : prefix + "." + field;
+            if (wholePaths.contains(path)) {
+                continue; // granted opaque value: kept as is
+            }
             boolean exact = allowedPaths.contains(path);
             boolean hasDescendant = hasDescendant(allowedPaths, path);
             JsonNode child = node.get(field);
             if (child instanceof ObjectNode objectChild) {
                 if (exact || hasDescendant) {
-                    prune(objectChild, allowedPaths, path);
+                    prune(objectChild, allowedPaths, wholePaths, path);
                     if (objectChild.isEmpty()) {
                         node.remove(field);
                     }
@@ -279,7 +285,7 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
                 }
             } else if (child instanceof ArrayNode arrayChild) {
                 if (exact || hasDescendant) {
-                    pruneArray(arrayChild, allowedPaths, path);
+                    pruneArray(arrayChild, allowedPaths, wholePaths, path);
                     if (arrayChild.isEmpty()) {
                         node.remove(field);
                     }
@@ -292,10 +298,10 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
         }
     }
 
-    private void pruneArray(ArrayNode array, Set<String> allowedPaths, String path) {
+    private void pruneArray(ArrayNode array, Set<String> allowedPaths, Set<String> wholePaths, String path) {
         for (JsonNode element : array) {
             if (element instanceof ObjectNode objectElement) {
-                prune(objectElement, allowedPaths, path);
+                prune(objectElement, allowedPaths, wholePaths, path);
             }
         }
     }
@@ -307,15 +313,10 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
     /**
      * {@inheritDoc}
      *
-     * <p>The path is resolved to Java property names (JSON wire names and Java names are both accepted,
-     * as the backends do) and checked with the very rules {@link #pruneOutput} applies to the response:
-     * the property must be serialized (a write-only or {@code @JsonIgnore}d property never appears in the
-     * response, so it is not filterable even when listed in the readable map) and granted for read —
-     * exactly, or through a granted descendant (the field is then present as a pruned object). A bare
-     * grant on a parent does <em>not</em> extend to its children — they are pruned from the response, so
-     * they cannot be filtered on either. The keys below a {@code Map} property and the
-     * {@code $id}/{@code $ref}/{@code $db} accessors of a stored reference are not serialized properties
-     * and are never filterable through this adapter. An unresolvable path is denied.</p>
+     * <p>The path, under its JSON or Java name, must be a serialized property granted for read, exactly
+     * or through a granted descendant. A grant on a parent does not extend to its children, except below a
+     * granted property of an opaque type, which is returned whole. The accessors of a stored reference are
+     * never filterable. An unresolvable path is denied.</p>
      */
     @Override
     public boolean canFilterOn(String fieldPath, Authentication auth) {
@@ -324,11 +325,49 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
             return false;
         }
         String javaPath = resolvedJavaPath.javaPath();
+        Set<String> allowedJavaFields = resolveEffectiveFields(auth, readReadable.get());
+        if (isBelowWholeProperty(allowedJavaFields, javaPath)) {
+            return !hasReferenceKeySegment(javaPath);
+        }
         if (pathResolver.toJsonPath(exposedType, javaPath, true) == null) {
             return false; // not part of the serialized form: the response never shows it
         }
-        Set<String> allowedJavaFields = resolveEffectiveFields(auth, readReadable.get());
         return allowedJavaFields.contains(javaPath) || hasDescendant(allowedJavaFields, javaPath);
+    }
+
+    /**
+     * Returns whether the path lies below a granted property of an opaque type, which the response shows
+     * whole.
+     */
+    private boolean isBelowWholeProperty(Set<String> allowedJavaFields, String javaPath) {
+        for (String granted : allowedJavaFields) {
+            if (javaPath.startsWith(granted + ".") && pathResolver.isOpaqueProperty(exposedType, granted)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasReferenceKeySegment(String javaPath) {
+        for (String segment : javaPath.split("\\.")) {
+            if (JsonPropertyPathResolver.isReferenceKeySegment(segment)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns the granted paths whose property is of an opaque type.
+     */
+    private Set<String> opaquePaths(Class<?> type, Set<String> allowedJavaFields) {
+        Set<String> opaque = new HashSet<>();
+        for (String granted : allowedJavaFields) {
+            if (pathResolver.isOpaqueProperty(type, granted)) {
+                opaque.add(granted);
+            }
+        }
+        return opaque;
     }
 
     // ------------------------------------------------------------------------
@@ -336,12 +375,13 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
     // ------------------------------------------------------------------------
 
     /**
-     * Translates Java-property-name field paths into their JSON-name equivalents for the given root type,
-     * honoring {@code PropertyNamingStrategy} and {@code @JsonProperty}. Paths that cannot be resolved are
-     * dropped (deny by default). Delegates to the {@link JsonPropertyPathResolver}.
+     * Translates Java property paths into JSON-name paths, dropping those that cannot be resolved.
      *
-     * @param forSerialization {@code true} to use the serialization view (output), {@code false} for the
-     *                         deserialization view (input)
+     * @param rootType         the type the paths are rooted at
+     * @param javaPaths        the dot-notation paths of Java property names
+     * @param forSerialization {@code true} for the serialization view, {@code false} for the
+     *                         deserialization view
+     * @return the resolvable paths, as JSON names
      */
     protected Set<String> toJsonPaths(Class<?> rootType, Set<String> javaPaths, boolean forSerialization) {
         return pathResolver.toJsonPaths(rootType, javaPaths, forSerialization);
@@ -352,14 +392,21 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
     // ------------------------------------------------------------------------
 
     /**
-     * Resolves the readable fields granted to the given authentication for read/read-one responses.
+     * Returns the readable paths of the given authentication for read and read-one results.
+     *
+     * @param auth the current authentication
+     * @return the paths, as Java names; empty when none is granted
      */
     protected Set<String> getReadableFieldsFor(Authentication auth) {
         return resolveEffectiveFields(auth, readReadable.get());
     }
 
     /**
-     * Flattens the field sets of every authority the authentication holds (union).
+     * Returns the union of the paths granted to the authorities the authentication holds.
+     *
+     * @param auth     the current authentication, or {@code null}
+     * @param fieldMap the per-role paths
+     * @return the paths; empty when the authentication is {@code null} or holds no mapped authority
      */
     protected Set<String> resolveEffectiveFields(Authentication auth, Map<GrantedAuthority, Set<String>> fieldMap) {
         if (auth == null || fieldMap == null) {

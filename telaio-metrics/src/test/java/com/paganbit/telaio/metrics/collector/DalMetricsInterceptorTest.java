@@ -19,6 +19,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalMetricsInterceptor}: the outcome of each invocation, the operations passed
+ * through, and the resilience to a failing recorder.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalMetricsInterceptorTest {
 
@@ -36,18 +40,19 @@ class DalMetricsInterceptorTest {
     }
 
     @Test
-    void successfulOperation_shouldRecordSuccess() throws Throwable {
+    void successfulOperation_recordsSuccess() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.proceed()).thenReturn("entity");
 
         Object result = interceptor.invoke(invocation);
 
         assertThat(result).isEqualTo("entity");
-        verify(aggregator).doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), eq(DalMetricsOutcome.SUCCESS));
+        verify(aggregator)
+            .doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), eq(DalMetricsOutcome.SUCCESS));
     }
 
     @Test
-    void failingOperation_shouldRecordErrorAndRethrow() throws Throwable {
+    void failingOperation_recordsErrorAndRethrows() throws Throwable {
         RuntimeException failure = new RuntimeException("boom");
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("delete", Object.class));
         when(invocation.proceed()).thenThrow(failure);
@@ -58,7 +63,7 @@ class DalMetricsInterceptorTest {
     }
 
     @Test
-    void clientFault_shouldRecordClientErrorAndRethrow() throws Throwable {
+    void clientFault_recordsClientErrorAndRethrows() throws Throwable {
         // A missing/hidden entity is the caller's fault: counted apart from service errors.
         DalEntityNotFoundException failure = new DalEntityNotFoundException(Object.class, 42L);
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("delete", Object.class));
@@ -71,7 +76,7 @@ class DalMetricsInterceptorTest {
     }
 
     @Test
-    void operationOutsideMeasuredSet_shouldPassThroughWithoutRecording() throws Throwable {
+    void operationOutsideMeasuredSet_passesThroughWithoutRecording() throws Throwable {
         interceptor = new DalMetricsInterceptor("testDal", EnumSet.of(DalOperationType.CREATE), List.of(aggregator));
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("delete", Object.class));
         when(invocation.proceed()).thenReturn(null);
@@ -83,7 +88,7 @@ class DalMetricsInterceptorTest {
     }
 
     @Test
-    void methodWithoutDalOperation_shouldPassThroughWithoutRecording() throws Throwable {
+    void methodWithoutDalOperation_passesThroughWithoutRecording() throws Throwable {
         when(invocation.getMethod()).thenReturn(Object.class.getMethod("toString"));
         when(invocation.proceed()).thenReturn("stub");
 
@@ -94,11 +99,12 @@ class DalMetricsInterceptorTest {
     }
 
     @Test
-    void aggregatorFailure_shouldNotBreakTheBusinessResult() throws Throwable {
+    void recorderFailure_doesNotBreakTheBusinessResult() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.proceed()).thenReturn("entity");
         doThrow(new IllegalStateException("aggregator down"))
-            .when(aggregator).doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), any(DalMetricsOutcome.class));
+            .when(aggregator)
+            .doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), any(DalMetricsOutcome.class));
 
         Object result = interceptor.invoke(invocation);
 
@@ -106,18 +112,19 @@ class DalMetricsInterceptorTest {
     }
 
     @Test
-    void aggregatorFailure_shouldNotMaskTheBusinessException() throws Throwable {
+    void recorderFailure_doesNotMaskTheBusinessException() throws Throwable {
         RuntimeException failure = new RuntimeException("boom");
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.proceed()).thenThrow(failure);
         doThrow(new IllegalStateException("aggregator down"))
-            .when(aggregator).doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), any(DalMetricsOutcome.class));
+            .when(aggregator)
+            .doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), any(DalMetricsOutcome.class));
 
         assertThatThrownBy(() -> interceptor.invoke(invocation)).isSameAs(failure);
     }
 
     @Test
-    void multipleRecorders_shouldAllReceiveTheMeasurement_andOneFailureNotStopTheOthers() throws Throwable {
+    void multipleRecorders_allReceiveTheMeasurement_andOneFailureDoesNotStopTheOthers() throws Throwable {
         DalMetricsRecorder first = mock(DalMetricsRecorder.class);
         DalMetricsRecorder second = mock(DalMetricsRecorder.class);
         doThrow(new IllegalStateException("first down"))
@@ -135,7 +142,7 @@ class DalMetricsInterceptorTest {
     }
 
     @Test
-    void readOperation_shouldBeMeasured() throws Throwable {
+    void readOperation_isMeasured() throws Throwable {
         when(invocation.getMethod()).thenReturn(
             Dal.class.getMethod("read", com.turkraft.springfilter.parser.node.FilterNode.class,
                 org.springframework.data.domain.Pageable.class));
@@ -144,6 +151,7 @@ class DalMetricsInterceptorTest {
         interceptor.invoke(invocation);
 
         verify(aggregator).doRecord(eq("testDal"), eq(DalOperationType.READ), anyLong(), eq(DalMetricsOutcome.SUCCESS));
-        verify(aggregator, never()).doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), any(DalMetricsOutcome.class));
+        verify(aggregator, never())
+            .doRecord(eq("testDal"), eq(DalOperationType.CREATE), anyLong(), any(DalMetricsOutcome.class));
     }
 }

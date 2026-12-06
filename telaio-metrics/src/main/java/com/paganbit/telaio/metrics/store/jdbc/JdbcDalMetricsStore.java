@@ -23,19 +23,11 @@ import java.util.stream.Collectors;
 
 
 /**
- * JDBC-backed metrics store, the default persistent store when a {@link javax.sql.DataSource} is
- * available.
+ * {@link DalMetricsStore} and {@link DalMetricsQueryService} over one JDBC table.
  *
- * <p>Each application instance owns its rows through a per-start {@code instanceId} embedded in
- * the primary key, so concurrent instances never contend: writes are plain ANSI {@code INSERT}s
- * with no vendor-specific upsert syntax. The only collision is the rare re-store of a key within
- * one instance (a late-recorded cell, or the partial bucket flushed at shutdown), handled by a
- * read-merge-update fallback that is safe because a single flusher thread writes per instance.
- * Cross-instance aggregation is free: the query side merges all matching rows.</p>
- *
- * <p>All durations are stored in nanoseconds and the latency histogram as a comma-separated list
- * of counts. Statistics are computed by fetching the matching rows and merging them in Java
- * through {@link DalMetricsBucketMerger}, the same path used by the in-memory store.</p>
+ * <p>Each application instance owns its rows through an instance id in the primary key. A bucket stored
+ * again by the same instance is added to the existing row. The expired rows are deleted at most once per
+ * cleanup interval. Durations are stored in nanoseconds, and histograms as comma-separated counts.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -45,16 +37,7 @@ public class JdbcDalMetricsStore implements DalMetricsStore, DalMetricsQueryServ
     private static final Logger log = LoggerFactory.getLogger(JdbcDalMetricsStore.class);
 
     /**
-     * Allowed shape for the configured {@code tableName}: a plain, unqualified SQL identifier. The
-     * name comes from trusted application configuration ({@code telaio.metrics.jdbc.table-name}) and
-     * is interpolated into the SQL, since JDBC has no parameter binding for identifiers. It is
-     * validated up front purely to fail fast with a clear message on a misconfigured name, instead
-     * of surfacing an opaque SQL syntax error on the first query. Exposed so
-     * {@code TelaioMetricsProperties} can enforce the same shape at config-binding time.
-     *
-     * <p>No schema prefix is accepted: the shipped DDL scripts create the table unqualified, so the
-     * schema is resolved by the connection's default schema (a {@link javax.sql.DataSource} concern),
-     * not baked into the table name.</p>
+     * The shape of a valid table name: a plain, unqualified SQL identifier.
      */
     public static final String TABLE_NAME_PATTERN = "^[A-Za-z_]\\w*$";
 
@@ -84,6 +67,18 @@ public class JdbcDalMetricsStore implements DalMetricsStore, DalMetricsQueryServ
         parseHistogram(rs.getString("histogram_counts"))
     );
 
+    /**
+     * Creates the store.
+     *
+     * @param jdbcTemplate        the template over the metrics DataSource
+     * @param merger              the merger of the query results
+     * @param tableName           the name of the table, matching {@link #TABLE_NAME_PATTERN}
+     * @param retention           how long the rows are retained
+     * @param transactionTemplate the template of the multi-statement writes, or {@code null} for none
+     * @param cleanupInterval     how often the expired rows are deleted
+     * @param clock               the clock of the retention
+     * @throws IllegalArgumentException when {@code tableName} is not a plain, unqualified SQL identifier
+     */
     public JdbcDalMetricsStore(
         JdbcTemplate jdbcTemplate,
         DalMetricsBucketMerger merger,
@@ -171,10 +166,7 @@ public class JdbcDalMetricsStore implements DalMetricsStore, DalMetricsQueryServ
     }
 
     /**
-     * Runs the read-merge-update fallback inside the store's own transaction, unless the calling thread
-     * already carries one (a caller invoking {@code flushNow()} from within its own transaction): the
-     * statements then simply take part in that transaction. Starting the store's manager on top of a
-     * foreign transaction bound to the same DataSource could otherwise commit the caller's connection.
+     * Adds a bucket to its existing row, in the store's transaction unless the caller already has one.
      */
     private void mergeExisting(DalMetricsBucket incoming) {
         if (transactionTemplate != null && !TransactionSynchronizationManager.isActualTransactionActive()) {

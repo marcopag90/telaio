@@ -8,29 +8,25 @@ import org.springframework.context.annotation.ConfigurationCondition.Configurati
 import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 
-import javax.sql.DataSource;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Covers the decision matrix of {@link OnMetricsDataSourceCondition}: any {@link DataSource} bean
- * definition activates the JDBC store — including one declared with {@code defaultCandidate = false},
- * which {@code @ConditionalOnBean} would ignore — while a context without DataSources, or a
- * condition evaluated without a bean factory, does not.
+ * Unit tests for {@link OnMetricsDataSourceCondition}: any DataSource definition matches, a non-default
+ * candidate included; no DataSource, or no bean factory, does not.
  */
 class OnMetricsDataSourceConditionTest {
 
     private final OnMetricsDataSourceCondition condition = new OnMetricsDataSourceCondition();
 
     @Test
-    void isEvaluatedInTheRegisterBeanPhase() {
+    void configurationPhase_isRegisterBean() {
         assertThat(condition.getConfigurationPhase()).isEqualTo(ConfigurationPhase.REGISTER_BEAN);
     }
 
     @Test
-    void withDefaultCandidateDataSource_shouldMatch() {
+    void withDefaultCandidateDataSource_matches() {
         DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
         beanFactory.registerBeanDefinition("dataSource", new RootBeanDefinition(SimpleDriverDataSource.class));
 
@@ -38,7 +34,7 @@ class OnMetricsDataSourceConditionTest {
     }
 
     @Test
-    void withNonDefaultCandidateDataSource_shouldStillMatch() {
+    void withNonDefaultCandidateDataSource_matches() {
         DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
         RootBeanDefinition marked = new RootBeanDefinition(SimpleDriverDataSource.class);
         marked.setDefaultCandidate(false);
@@ -48,7 +44,7 @@ class OnMetricsDataSourceConditionTest {
     }
 
     @Test
-    void withoutDataSource_shouldNotMatch() {
+    void withoutDataSource_doesNotMatch() {
         DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
         beanFactory.registerBeanDefinition("other", new RootBeanDefinition(Object.class));
 
@@ -56,7 +52,7 @@ class OnMetricsDataSourceConditionTest {
     }
 
     @Test
-    void withoutBeanFactory_shouldNotMatch() {
+    void withoutBeanFactory_doesNotMatch() {
         ConditionContext context = mock(ConditionContext.class);
         when(context.getBeanFactory()).thenReturn(null);
 

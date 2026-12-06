@@ -7,19 +7,26 @@ import org.springframework.http.ProblemDetail;
 import java.util.List;
 
 /**
- * {@code 400 Bad Request} carrying the {@code errors} problem extension: the submitted payload
- * failed the server-side entity validation.
+ * Thrown on a {@code 400} response with the {@code errors} extension: the payload failed validation.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 // S110: depth comes from the JDK exception chain
-// Telaio adds only two deliberate levels (DalClientException, DalClientResponseException).
+// Telaio adds two levels (DalClientException, DalClientResponseException).
 @SuppressWarnings("java:S110")
 public class DalClientValidationException extends DalClientResponseException {
 
     private final transient List<ValidationError> errors;
 
+    /**
+     * Creates the exception.
+     *
+     * @param message       the message
+     * @param statusCode    the HTTP status code
+     * @param problemDetail the problem body, or {@code null}
+     * @param errors        the field errors
+     */
     public DalClientValidationException(
         String message,
         int statusCode,
@@ -30,7 +37,11 @@ public class DalClientValidationException extends DalClientResponseException {
         this.errors = List.copyOf(errors);
     }
 
-    /** The field-level validation failures; never {@code null}, possibly empty. */
+    /**
+     * Returns the field errors.
+     *
+     * @return the errors, possibly empty
+     */
     public List<ValidationError> errors() {
         return errors;
     }

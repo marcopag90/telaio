@@ -4,17 +4,23 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 
 /**
- * A {@code 5xx} response: the server failed to process the request. The body is deliberately
- * generic — the server never exposes internal error details.
+ * Thrown on a {@code 5xx} response; the problem body carries no internal detail.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 // S110: depth comes from the JDK exception chain
-// Telaio adds only two deliberate levels (DalClientException, DalClientResponseException).
+// Telaio adds two levels (DalClientException, DalClientResponseException).
 @SuppressWarnings("java:S110")
 public class DalClientServerException extends DalClientResponseException {
 
+    /**
+     * Creates the exception.
+     *
+     * @param message       the message
+     * @param statusCode    the HTTP status code
+     * @param problemDetail the problem body, or {@code null}
+     */
     public DalClientServerException(
         String message,
         int statusCode,

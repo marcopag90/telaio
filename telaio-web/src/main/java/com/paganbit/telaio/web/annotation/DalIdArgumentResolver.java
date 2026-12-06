@@ -1,9 +1,12 @@
 package com.paganbit.telaio.web.annotation;
 
 import com.paganbit.telaio.core.Dal;
-import com.paganbit.telaio.core.registry.DalManager;
+import com.paganbit.telaio.core.exception.DalNotFoundException;
+import com.paganbit.telaio.core.registry.DalCatalog;
+import com.paganbit.telaio.core.registry.DalDefinitionEntry;
 import com.paganbit.telaio.rest.contract.DalIdCodec;
 import com.paganbit.telaio.web.DalRestApiV1;
+import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.MethodParameter;
@@ -13,7 +16,6 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.servlet.HandlerMapping;
-
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
@@ -21,13 +23,11 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * Argument resolver for the {@link DalId} annotation.
+ * Resolves a {@link DalId} parameter by decoding the path variable to the id type of the DAL named in the
+ * path.
  *
- * <p>Dynamically converts the ID path variable into the appropriate Java type based on the DAL
- * context. It supports both simple IDs (e.g. {@code Long}, {@code String}) and complex IDs
- * (composite keys), which are expected to be passed as Base64-encoded JSON objects.</p>
- *
- * <p>The conversion itself is delegated to the {@link DalIdCodec}.</p>
+ * <p>The DAL is resolved through its definition. An unknown name, an internal DAL, and a DAL exposing
+ * nothing on REST raise {@link DalNotFoundException} before the id is decoded.</p>
  *
  * @author Marco Pagan
  * @see DalId
@@ -36,23 +36,26 @@ import java.util.function.Predicate;
  */
 public class DalIdArgumentResolver implements HandlerMethodArgumentResolver {
 
-    private final DalManager dalManager;
+    private final DalCatalog catalog;
+    private final DalRestChannelDefinition restChannel;
     private final DalIdCodec dalIdCodec;
 
     /**
-     * Creates a resolver whose codec uses the given simple-type classification — typically the
-     * aggregated predicate carrying backend-contributed types.
+     * Creates the resolver.
      *
-     * @param dalManager          the registry resolving the target DAL by name
-     * @param objectMapper        the mapper backing the id codec
-     * @param simpleTypePredicate the classification deciding raw-vs-Base64 id travel
+     * @param catalog             the catalog of the DALs
+     * @param restChannel         the definition of the REST channel
+     * @param objectMapper        the mapper of the id codec
+     * @param simpleTypePredicate the predicate telling which identifier types travel as their string form
      */
     public DalIdArgumentResolver(
-        DalManager dalManager,
+        DalCatalog catalog,
+        DalRestChannelDefinition restChannel,
         ObjectMapper objectMapper,
         Predicate<Class<?>> simpleTypePredicate
     ) {
-        this.dalManager = dalManager;
+        this.catalog = catalog;
+        this.restChannel = restChannel;
         this.dalIdCodec = new DalIdCodec(objectMapper, simpleTypePredicate);
     }
 
@@ -87,7 +90,19 @@ public class DalIdArgumentResolver implements HandlerMethodArgumentResolver {
                 .formatted(idVariableName, DalRestApiV1.PATH_VARIABLE_DAL_NAME));
         }
 
-        Dal<?, ?> dal = dalManager.getServiceByName(dalName);
+        Dal<?, ?> dal = exposedDal(dalName);
         return dalIdCodec.decode(rawId, dal.getIdClass());
+    }
+
+    /**
+     * Returns the DAL of a name, or raises {@link DalNotFoundException} when it is unknown, internal, or
+     * exposes nothing on REST.
+     */
+    private Dal<?, ?> exposedDal(String dalName) {
+        DalDefinitionEntry definition = catalog.getDefinitionByName(dalName);
+        if (definition.internal() || restChannel.exposedOperations(definition.dalClass()).isEmpty()) {
+            throw new DalNotFoundException(dalName);
+        }
+        return catalog.getServiceByName(definition.name());
     }
 }

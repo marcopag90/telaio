@@ -4,20 +4,25 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 
 /**
- * {@code 404 Not Found} with a problem body: the target entity — or the DAL service itself —
- * does not exist. The server deliberately does not distinguish the two cases.
+ * Thrown on a {@code 404} response with a problem body: the entity, or the DAL, does not exist.
  *
- * <p>Raised by mutations ({@code update}, {@code delete}); {@code readOne} maps this condition
- * to an empty {@code Optional} instead.</p>
+ * <p>{@code readOne} returns empty instead.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 // S110: depth comes from the JDK exception chain
-// Telaio adds only two deliberate levels (DalClientException, DalClientResponseException).
+// Telaio adds two levels (DalClientException, DalClientResponseException).
 @SuppressWarnings("java:S110")
 public class DalClientNotFoundException extends DalClientResponseException {
 
+    /**
+     * Creates the exception.
+     *
+     * @param message       the message
+     * @param statusCode    the HTTP status code
+     * @param problemDetail the problem body, or {@code null}
+     */
     public DalClientNotFoundException(
         String message,
         int statusCode,

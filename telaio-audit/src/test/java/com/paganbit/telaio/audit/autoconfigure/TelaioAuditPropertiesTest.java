@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Configuration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies the default values and binding behavior of {@link TelaioAuditProperties}, and ensures
- * that Bean Validation rejects an invalid configuration at context startup.
+ * Unit tests for {@link TelaioAuditProperties}: defaults, binding, and the validation of the configuration
+ * at context startup.
  */
 class TelaioAuditPropertiesTest {
 
@@ -22,7 +22,7 @@ class TelaioAuditPropertiesTest {
     }
 
     @Test
-    void defaults_shouldReflectDocumentedValues() {
+    void defaults_matchTheDocumentedValues() {
         contextRunner.run(context -> {
             TelaioAuditProperties.Logging logging =
                 context.getBean(TelaioAuditProperties.class).getLogging();
@@ -34,7 +34,7 @@ class TelaioAuditPropertiesTest {
     }
 
     @Test
-    void customProperties_shouldBindCorrectly() {
+    void customProperties_bind() {
         contextRunner
             .withPropertyValues(
                 "telaio.audit.logging.format=JSON",
@@ -52,7 +52,7 @@ class TelaioAuditPropertiesTest {
     }
 
     @Test
-    void format_shouldBindCaseInsensitively() {
+    void format_bindsCaseInsensitively() {
         contextRunner
             .withPropertyValues("telaio.audit.logging.format=json")
             .run(context -> assertThat(context.getBean(TelaioAuditProperties.class)
@@ -60,14 +60,14 @@ class TelaioAuditPropertiesTest {
     }
 
     @Test
-    void blankCategory_shouldFailContextStartup() {
+    void blankCategory_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.audit.logging.category=")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void unknownFormat_shouldFailContextStartup() {
+    void unknownFormat_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.audit.logging.format=xml")
             .run(context -> assertThat(context).hasFailed());

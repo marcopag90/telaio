@@ -2,18 +2,18 @@
 
 This is the comprehensive developer guide for **Telaio**, a Spring Boot framework that transforms an entity and
 repository into a secured, audited, and monitored REST API with zero boilerplate. The DAL abstraction is
-persistence-agnostic (built on Spring Data); JPA/Hibernate and MongoDB are the shipped backends.
+persistence-agnostic (built on Spring Data). JPA/Hibernate and MongoDB are the shipped backends.
 
 ## Quick Links
 
 ### Core Guides
 
-- **[Getting Started](getting-started.md)** — Build your first API in 5 minutes
-- **[Architecture](architecture.md)** — Understand the design, module layering, and request flow
-- **[REST API Reference](rest-api.md)** — Endpoint signatures, filter syntax, and error codes
-- **[Security Guide](security-guide.md)** — Authentication, authorization, RBAC, and exposure control
-- **[Configuration Reference](configuration.md)** — All `telaio.*` properties and their defaults
-- **[Observability](observability.md)** — Audit, metrics, actuator endpoints, and integration
+- **[Getting Started](getting-started.md)**: Build your first API in 5 minutes
+- **[Architecture](architecture.md)**: Understand the design, module layering, and request flow
+- **[REST API Reference](rest-api.md)**: Endpoint signatures, filter syntax, and error codes
+- **[Security Guide](security-guide.md)**: Authentication, authorization, RBAC, and exposure control
+- **[Configuration Reference](configuration.md)**: All `telaio.*` properties and their defaults
+- **[Observability](observability.md)**: Audit, metrics, actuator endpoints, and integration
 
 ### Module Documentation
 
@@ -118,24 +118,25 @@ curl -X DELETE http://localhost:8080/dal/v1/announcements/1
 
 ## Key Concepts at a Glance
 
-**Entity as Hub**: Your entity is returned directly from the API — there is no DTO layer. RBAC adapters filter fields on
+**Entity as Hub**: Your entity is returned directly from the API. There is no DTO layer. RBAC adapters filter fields on
 input and output to respect role-based visibility.
 
-**Persistence-Agnostic DAL**: the `Dal` contract depends only on Spring Data abstractions; backends implement the
-`execute*` SPI. JPA and MongoDB are the shipped implementations — QueryDSL and a reactive exposure are on the
+**Persistence-Agnostic DAL**: The `Dal` contract depends only on Spring Data abstractions. Backends implement the
+`execute*` SPI. JPA and MongoDB are the shipped implementations. QueryDSL and a reactive exposure are on the
 [roadmap](../README.md#roadmap).
 
 **No `@ComponentScan` in Autoconfiguration**: Every bean is registered explicitly via `@Bean` or `@Import`, keeping
 autoconfigurations self-contained and testable.
 
-**Channel-Agnostic Interception**: Audit and metrics apply to every invocation channel (REST, messaging, programmatic)
+**Channel-Agnostic Interception**: Audit and metrics apply to every invocation channel (REST and in-process calls)
 via the core `DalInterceptorProvider` SPI, separate from the operation adapter chain.
 
-**Pluggable Security**: `DalAuthAdapter` controls operation-level authorization; `DalRbacAdapter` controls field
-visibility. Ship with `PropertyBased` and `JsonView` implementations, or provide your own.
+**Pluggable Security**: `DalAuthAdapter` controls operation-level authorization. `DalRbacAdapter` controls field
+visibility. Telaio ships `PropertyBased` and `JsonView` implementations, or you can provide your own.
 
-**Boundary Control**: `@DalService(internal = true)` hides a DAL entirely. `@DalService(operations = {…})` exposes only
-specific operations (the rest return 404/405).
+**Channel Control**: `@DalService(internal = true)` hides a DAL from every channel. Each channel module declares the
+operations a DAL exposes on it with its own annotation: `@DalWeb(operations = {…})` for REST (REST answers 404 or
+405 for the others; `{}` hides the DAL from REST).
 
 ## Module Dependency Graph
 

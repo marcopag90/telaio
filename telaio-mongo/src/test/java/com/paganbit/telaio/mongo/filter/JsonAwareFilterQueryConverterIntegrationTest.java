@@ -31,15 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * End-to-end integration test for {@link JsonAwareFilterQueryConverter}: a {@code q}-string filter
- * using the {@code @JsonProperty} wire name is parsed by the real Turkraft
- * {@link FilterStringConverter}, converted by the autoconfigured {@link FilterQueryConverter}, and
- * actually matches persisted documents on a live server (Testcontainers).
- *
- * <p>Uses a plain {@code @SpringBootTest} because {@code @DataMongoTest} excludes Turkraft's (and
- * telaio's) autoconfigurations. The {@code TestApp} must declare a {@link ConversionService} bean:
- * Turkraft's {@code FilterConversionServiceConfiguration} requires a pre-existing one (normally
- * {@code mvcConversionService}) and a bare non-web context has none.</p>
+ * Integration tests for {@link JsonAwareFilterQueryConverter} on a live server: filters under JSON and Java
+ * names, on ObjectId and temporal fields.
  */
 @SpringBootTest(
     classes = JsonAwareFilterQueryConverterIntegrationTest.TestApp.class,
@@ -70,12 +63,12 @@ class JsonAwareFilterQueryConverterIntegrationTest {
     }
 
     @Test
-    void autoconfiguredConverterIsTheJsonAwareImplementation() {
+    void autoconfiguredConverter_isTheJsonAwareOne() {
         assertThat(queryConverter).isInstanceOf(JsonAwareFilterQueryConverter.class);
     }
 
     @Test
-    void jsonWireNameFilterMatchesPersistedDocuments() {
+    void filter_underAJsonName_matchesTheDocuments() {
         FilterNode node = filterStringConverter.convert("stock_count > 100");
 
         List<Widget> found = mongoOperations.find(queryConverter.convert(node, Widget.class), Widget.class);
@@ -85,7 +78,7 @@ class JsonAwareFilterQueryConverterIntegrationTest {
     }
 
     @Test
-    void javaPropertyNameFilterStillMatchesPersistedDocuments() {
+    void filter_underAJavaName_matchesTheDocuments() {
         FilterNode node = filterStringConverter.convert("stockCount > 100");
 
         List<Widget> found = mongoOperations.find(queryConverter.convert(node, Widget.class), Widget.class);
@@ -95,7 +88,7 @@ class JsonAwareFilterQueryConverterIntegrationTest {
     }
 
     @Test
-    void objectIdFieldFilterMatchesPersistedDocuments() {
+    void filter_onAnObjectIdField_matchesTheDocuments() {
         // Turkraft resolves the ObjectId-typed @Id to its CustomObjectId marker, which the BSON
         // transformer turns into a real ObjectId.
         mongoOperations.remove(new Query(), Gadget.class);
@@ -123,7 +116,7 @@ class JsonAwareFilterQueryConverterIntegrationTest {
     }
 
     @Test
-    void temporalFilterComparesAsBsonDate() {
+    void filter_onATemporalField_comparesAsBsonDate() {
         mongoOperations.remove(new Query(), Event.class);
         Event old = new Event();
         old.setName("old");

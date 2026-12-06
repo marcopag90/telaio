@@ -21,6 +21,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DelegatingDalOperationAdapter}: every operation delegates to the {@link Dal}
+ * with the same arguments and returns its result unchanged, except {@code readOne}, which turns an
+ * empty result into a {@link DalEntityNotFoundException} carrying the DAL's entity class.
+ */
 @ExtendWith(MockitoExtension.class)
 class DelegatingDalOperationAdapterTest {
 
@@ -30,7 +35,7 @@ class DelegatingDalOperationAdapterTest {
     @Mock
     private Dal<Company, Long> dal;
 
-    private DelegatingDalOperationAdapter<Company, Long> adapter;
+    private DelegatingDalOperationAdapter<Long> adapter;
 
     @BeforeEach
     void setUp() {

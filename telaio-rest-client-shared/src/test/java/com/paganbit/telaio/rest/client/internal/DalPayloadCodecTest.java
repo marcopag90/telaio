@@ -14,6 +14,10 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalPayloadCodec}: the null handling of the payloads, and the lenient deserialization
+ * of entities and pages.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DalPayloadCodecTest {
 
@@ -41,7 +45,7 @@ class DalPayloadCodecTest {
     private final DalPayloadCodec codec = new DalPayloadCodec(baseMapper);
 
     @Test
-    void mapPayloadKeepsExplicitNullsOnTheWire() {
+    void toWireJson_withMap_keepsTheNulls() {
         Map<String, @Nullable Object> input = new HashMap<>();
         input.put("name", "alpha");
         input.put("price", null);
@@ -58,9 +62,9 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void mapNullsSurviveHostNonNullJacksonConfiguration() {
+    void toWireJson_withMap_keepsTheNullsUnderANonNullMapper() {
         // Regression: an app-wide NON_NULL inclusion must not silently drop the merge-patch
-        // explicit null-set — the codec writes the wire bytes with its own pinned mapper.
+        // explicit null-set: the codec writes the wire bytes with its own pinned mapper.
         JsonMapper nonNullMapper = JsonMapper.builder()
             .changeDefaultPropertyInclusion(incl -> incl.withValueInclusion(
                 com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL))
@@ -76,7 +80,7 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void dtoPayloadDropsNullFieldsAtEveryLevel() {
+    void toWireJson_withDto_dropsTheNullsAtEveryLevel() {
         Patch patch = new Patch("alpha", null, new Patch.Nested("C1", null));
 
         JsonNode node = baseMapper.readTree(codec.toWireJson(patch));
@@ -88,7 +92,7 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void pagedModelDeserializesIntoDalPage() {
+    void toPage_readsAPagedModel() {
         JsonNode root = baseMapper.readTree(PAGED_MODEL);
 
         DalPage<Product> page = codec.toPage(root, Product.class);
@@ -102,7 +106,7 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void entityDeserializationToleratesMissingAndUnknownMembers() {
+    void toEntity_toleratesMissingAndUnknownMembers() {
         // RBAC may strip fields (price absent); newer servers may add fields (extra unknown).
         JsonNode node = baseMapper.readTree("""
             {"id": 7, "name": "gamma", "extra": {"future": true}}""");
@@ -113,7 +117,7 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void unknownTopLevelPageMembersAreIgnored() {
+    void toPage_ignoresUnknownTopLevelMembers() {
         JsonNode root = baseMapper.readTree("""
             {"content": [], "page": {"size": 20, "number": 3, "totalElements": 0, "totalPages": 0},
              "futureExtension": 42}""");
@@ -125,7 +129,7 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void nonPageShapedResponseIsRejectedInsteadOfFabricatingMetadata() {
+    void toPage_withNonPageBody_throwsMalformedResponse() {
         JsonNode root = baseMapper.readTree("""
             {"something": "else"}""");
 
@@ -135,13 +139,13 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void nullResponseBodyIsRejectedAsMalformedPage() {
+    void toPage_withNullBody_throwsMalformedResponse() {
         Assertions.assertThatThrownBy(() -> codec.toPage(null, Product.class))
             .isInstanceOf(com.paganbit.telaio.rest.client.exception.DalClientMalformedResponseException.class);
     }
 
     @Test
-    void pageWithContentArrayButNonObjectMetadataIsRejected() {
+    void toPage_withNonObjectMetadata_throwsMalformedResponse() {
         JsonNode root = baseMapper.readTree("""
             {"content": [], "page": "not-an-object"}""");
 
@@ -151,7 +155,7 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void mapPayloadPreservesNullsInsideListsOfMaps() {
+    void toWireJson_withMap_keepsTheNullsInsideListsOfMaps() {
         Map<String, @Nullable Object> firstItem = new HashMap<>();
         firstItem.put("code", "C1");
         firstItem.put("label", null);
@@ -170,7 +174,7 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void dtoPayloadDropsNullMembersInsideListElements() {
+    void toWireJson_withDto_dropsTheNullsInsideListElements() {
         record Line(@Nullable String sku, @Nullable String note) {
         }
         record Order(@Nullable String ref, List<Line> lines) {
@@ -186,19 +190,19 @@ class DalPayloadCodecTest {
     }
 
     @Test
-    void nullInputIsRejected() {
+    void toWireJson_withNullInput_throws() {
         Assertions.assertThatNullPointerException()
             .isThrownBy(() -> codec.toWireJson(null));
     }
 
     @Test
-    void nullMapperIsRejected() {
+    void constructor_withNullMapper_throws() {
         Assertions.assertThatNullPointerException()
             .isThrownBy(() -> new DalPayloadCodec(null));
     }
 
     @Test
-    void mapperExposesTheLenientPinnedMapper() {
+    void mapper_isTheLenientPinnedOne() {
         assertThat(codec.mapper()).isNotNull().isNotSameAs(baseMapper);
     }
 }

@@ -17,6 +17,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Integration tests for {@link EntityDefaultSortResolver} on H2: the default sort of each id shape.
+ */
 @DataJpaTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @ContextConfiguration(classes = EntityDefaultSortResolverTest.TestConfig.class)
@@ -26,7 +29,7 @@ class EntityDefaultSortResolverTest {
     private TestEntityManager testEntityManager;
 
     @Test
-    void resolve_simpleId() {
+    void resolve_withSimpleId_sortsByIt() {
         final var entityType = testEntityManager.getEntityManager()
             .getMetamodel()
             .entity(TestConfig.EntityWithSimpleId.class);
@@ -40,7 +43,7 @@ class EntityDefaultSortResolverTest {
     }
 
     @Test
-    void resolve_embeddedId() {
+    void resolve_withEmbeddedId_sortsByItsAttributes() {
         final var entityType = testEntityManager.getEntityManager()
             .getMetamodel()
             .entity(TestConfig.EntityWithEmbeddedId.class);
@@ -57,7 +60,7 @@ class EntityDefaultSortResolverTest {
     }
 
     @Test
-    void resolve_idClass() {
+    void resolve_withIdClass_sortsByItsAttributes() {
         final var entityType = testEntityManager.getEntityManager()
             .getMetamodel()
             .entity(TestConfig.EntityWithIdClass.class);

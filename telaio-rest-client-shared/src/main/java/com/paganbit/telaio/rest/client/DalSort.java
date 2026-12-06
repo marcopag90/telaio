@@ -3,35 +3,55 @@ package com.paganbit.telaio.rest.client;
 import java.util.Objects;
 
 /**
- * A single sort order of a {@link DalPageRequest}, rendered on the wire as the repeatable
- * {@code sort=property,direction} query parameter (Spring Data web convention).
+ * One sort order of a {@link DalPageRequest}: a {@code sort=property,direction} query parameter.
  *
- * <p>{@code property} uses the JSON field names of the entity, exactly as they appear in
- * responses.</p>
+ * <p>The property is the JSON name of the field.</p>
  *
- * @param property  the JSON field name to sort by
- * @param direction the sort direction
+ * @param property  the JSON name of the field
+ * @param direction the direction
  * @author Marco Pagan
  * @since 1.1.0
  */
 public record DalSort(String property, Direction direction) {
 
-    /** Sort direction. */
+    /**
+     * The sort direction.
+     */
     public enum Direction {
-        ASC, DESC
+        /**
+         * Ascending.
+         */
+        ASC,
+        /**
+         * Descending.
+         */
+        DESC
     }
 
+    /**
+     * Creates the sort order.
+     */
     public DalSort {
         Objects.requireNonNull(property, "property must not be null");
         Objects.requireNonNull(direction, "direction must not be null");
     }
 
-    /** Ascending order on the given JSON field name. */
+    /**
+     * Returns an ascending order on a field.
+     *
+     * @param property the JSON name of the field
+     * @return the order
+     */
     public static DalSort asc(String property) {
         return new DalSort(property, Direction.ASC);
     }
 
-    /** Descending order on the given JSON field name. */
+    /**
+     * Returns a descending order on a field.
+     *
+     * @param property the JSON name of the field
+     * @return the order
+     */
     public static DalSort desc(String property) {
         return new DalSort(property, Direction.DESC);
     }

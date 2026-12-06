@@ -1,21 +1,19 @@
 package com.paganbit.telaio.showcase.seed;
 
 /**
- * Seeds the demo data of one aggregate at startup. Each DAL package contributes its own implementation
- * as a bean; {@code DataInitializer} runs them all in {@link org.springframework.core.annotation.Order}
- * order. Implementations must be idempotent — a restart against a persistent store must not duplicate
- * data (see {@link AbstractDemoSeeder} for the standard "skip when the store is not empty" guard).
+ * Seeds the demo data of one aggregate at startup.
+ *
+ * <p>Implementations are idempotent: a restart against a persistent store does not duplicate the data.</p>
  */
 public interface DemoSeeder {
 
     /**
-     * Order value for seeders that produce reference data other seeders look up (e.g. departments
-     * before employees). Seeders without an explicit order run afterwards.
+     * The order of the seeders whose data other seeders look up. Seeders without an order run after them.
      */
     int REFERENCE_DATA = 0;
 
     /**
-     * Seeds the aggregate's demo data if it is not present yet.
+     * Seeds the demo data of the aggregate, unless it is already present.
      */
     void seed();
 }

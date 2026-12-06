@@ -1,14 +1,11 @@
 package com.paganbit.telaio.audit.event;
 
 /**
- * Persists {@link DalAuditEvent}s — the facade behind which audit storage backends plug in.
+ * Persists a {@link DalAuditEvent}.
  *
- * <p>The default implementation writes to the application log; alternative backends (relational,
- * document stores, message brokers) only need to provide a bean of this type to replace it.</p>
- *
- * <p>{@code store} is called synchronously within the audited invocation, after the business
- * transaction has completed. Implementations should not throw errors: any exception is caught and logged
- * by the audit interceptors and never propagates to the business operation.</p>
+ * <p>Called synchronously within the audited invocation, after its transaction has completed.
+ * Implementations should not throw: an exception is logged by the interceptors and never reaches the
+ * business operation.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -16,7 +13,7 @@ package com.paganbit.telaio.audit.event;
 public interface DalAuditEventStore {
 
     /**
-     * Persists the given audit event.
+     * Persists an audit event.
      *
      * @param event the event to persist
      */

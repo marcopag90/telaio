@@ -6,19 +6,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Default {@link DalAuditEventStore} that writes each event to the application log as a single line,
- * delegating its serialization to a {@link DalAuditEventFormatter} (logfmt or JSON Lines).
+ * {@link DalAuditEventStore} that writes each event to the application log as one line.
  *
- * <p>Successful operations are logged at {@code INFO}; denied and failed ones at {@code WARN}. Events
- * are emitted under a dedicated, configurable logger category (default
- * {@code com.paganbit.telaio.audit.AUDIT}) so the host application can route auditing to its own
- * appender — a separate file, index, or sourcetype — independently of its other logs.</p>
- *
- * <p>A failing formatter never propagates: the store catches it and emits, at {@code WARN}, a minimal
- * fallback line of the form
- * {@code dal=<name> operation=<op> outcome=<outcome> [audit formatting failed: <exception>]} so the
- * audited operation stays observable, then returns. This holds the {@code DalAuditEventStore} "should
- * not throw" contract at the store boundary itself, independently of any outer interceptor guard.</p>
+ * <p>Successful operations are logged at {@code INFO}, the others at {@code WARN}. A failing formatter
+ * is replaced by a fallback line that names the DAL, the operation, and the outcome.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -29,12 +20,10 @@ public class LoggingDalAuditEventStore implements DalAuditEventStore {
     private final DalAuditEventFormatter formatter;
 
     /**
-     * Creates a store that logs formatted events under the given SLF4J logger category.
+     * Creates the store.
      *
-     * @param formatter renders each event into its single-line form (logfmt or JSON Lines)
-     * @param category  the logger category events are emitted under — see
-     *                  {@code telaio.audit.logging.category} (default {@code com.paganbit.telaio.audit.AUDIT}),
-     *                  which the host routes to its own appender
+     * @param formatter the formatter of each event
+     * @param category  the logger category the events are emitted under
      */
     public LoggingDalAuditEventStore(DalAuditEventFormatter formatter, String category) {
         this.formatter = formatter;

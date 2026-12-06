@@ -11,7 +11,7 @@ import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.ser.std.StdSerializer;
 
 /**
- * Jackson 3 module mapping {@link ObjectId} to its 24-character hexadecimal string form.
+ * Jackson module mapping {@link ObjectId} to its hexadecimal string form.
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -19,7 +19,7 @@ import tools.jackson.databind.ser.std.StdSerializer;
 public class ObjectIdJacksonModule extends SimpleModule {
 
     /**
-     * Creates the module with the {@link ObjectId} serializer and deserializer registered.
+     * Creates the module, with the {@link ObjectId} serializer and deserializer.
      */
     public ObjectIdJacksonModule() {
         super(ObjectIdJacksonModule.class.getName());

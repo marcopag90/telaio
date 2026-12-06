@@ -13,16 +13,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Checks that every field path of a filter addresses a <em>persistent</em> property of the Spring Data
- * mapping context, so that a property the wire exposes but the document does not store (a computed
- * getter) is rejected as a client fault instead of silently matching nothing inside {@code $expr}.
+ * Checks that every field path of a filter addresses a persistent property of the mapping context.
  *
- * <p>Paths are walked segment by segment through embedded documents; collections are unwrapped to their
- * element type. The walk stops at a schemaless property — a {@code Map}, an {@code Object}, or a
- * collection of either — whose remaining segments are dynamic keys and are accepted as long as none
- * looks like an operator; and at a stored reference ({@code @DBRef}/{@code @DocumentReference}), which
- * is never dereferenced and may only be followed by one of the {@code $id}/{@code $ref}/{@code $db}
- * keys. A segment applied to a simple property can never resolve and is rejected.</p>
+ * <p>Paths are walked through embedded documents; collections are unwrapped to their element type. Below
+ * a {@code Map} or {@code Object} property the segments are dynamic keys, accepted unless they start with
+ * {@code $}. A reference may be followed by {@code $id}, {@code $ref}, or {@code $db} only. Nothing may
+ * follow a simple property.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -40,11 +36,11 @@ final class MongoFilterFieldValidator {
     }
 
     /**
-     * Validates every field reference of {@code filter} against the mapping of {@code entityClass}.
+     * Validates every field path of a filter.
      *
-     * @param filter      the filter tree, with field names already translated to Java property names
+     * @param filter      the filter, with its field names in Java property names
      * @param entityClass the document class the filter is rooted at
-     * @throws DalInvalidFilterException if a path segment does not address a persistent property
+     * @throws DalInvalidFilterException when a path segment does not address a persistent property
      */
     void validate(FilterNode filter, Class<?> entityClass) {
         MongoPersistentEntity<?> root = mappingContext.getRequiredPersistentEntity(entityClass);
@@ -80,8 +76,7 @@ final class MongoFilterFieldValidator {
     }
 
     /**
-     * A stored reference is never dereferenced: it may stand alone or be followed by exactly one of the
-     * raw {@link #REFERENCE_KEYS} of the reference document.
+     * A reference may stand alone or be followed by exactly one of the {@link #REFERENCE_KEYS}.
      */
     private static void validateReferenceKeys(List<String> tail, String path) {
         boolean allowed = tail.isEmpty() || (tail.size() == 1 && REFERENCE_KEYS.contains(tail.getFirst()));
@@ -91,8 +86,7 @@ final class MongoFilterFieldValidator {
     }
 
     /**
-     * The segments below a schemaless property are dynamic keys the mapping cannot describe; they are
-     * accepted as long as none looks like an operator.
+     * The segments below a schemaless property are dynamic keys, accepted unless they start with {@code $}.
      */
     private static void validateDynamicKeys(List<String> keys, String path) {
         for (String key : keys) {
@@ -103,8 +97,7 @@ final class MongoFilterFieldValidator {
     }
 
     /**
-     * Whether the property (or the element type of collection property) carries dynamic keys that the
-     * mapping context cannot describe: a {@code Map} or a plain {@code Object}.
+     * Whether a property, or the element of a collection property, is a {@code Map} or an {@code Object}.
      */
     private static boolean isSchemaless(MongoPersistentProperty property) {
         TypeInformation<?> element = property.getTypeInformation().getRequiredActualType();

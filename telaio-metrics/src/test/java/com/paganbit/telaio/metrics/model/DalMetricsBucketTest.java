@@ -8,6 +8,9 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalMetricsBucket}: equality, hashing, and the addition of two buckets.
+ */
 class DalMetricsBucketTest {
 
     private static final Instant START = Instant.parse("2026-06-12T10:00:00Z");
@@ -16,26 +19,26 @@ class DalMetricsBucketTest {
     // --- equals / hashCode / toString ---
 
     @Test
-    void equals_shouldConsiderHistogramContent() {
+    void equals_considersTheHistogramContent() {
         assertThat(bucket(new long[]{1, 2, 3, 0}))
             .isEqualTo(bucket(new long[]{1, 2, 3, 0}));
     }
 
     @Test
-    void equals_shouldReturnFalseForDifferentHistogramContent() {
+    void equals_withDifferentHistogramContent_isFalse() {
         assertThat(bucket(new long[]{1, 2, 3, 0}))
             .isNotEqualTo(bucket(new long[]{1, 2, 4, 0}));
     }
 
     @Test
-    void equals_shouldBeReflexiveAndRejectOtherTypesAndNull() {
+    void equals_isReflexiveAndRejectsOtherTypesAndNull() {
         DalMetricsBucket bucket = bucket(new long[]{1, 2, 3, 0});
         assertThat(bucket)
             .isNotEqualTo(null);
     }
 
     @Test
-    void equals_shouldConsiderEveryComponent() {
+    void equals_considersEveryComponent() {
         long[] histogram = {1, 2, 3, 0};
         DalMetricsBucket reference = new DalMetricsBucket(
             START, WINDOW, "products", DalOperationType.READ, 10, 1, 2, 5_000, 100, 900, histogram);
@@ -74,20 +77,20 @@ class DalMetricsBucketTest {
     }
 
     @Test
-    void hashCode_shouldBeConsistentWithEquals() {
+    void hashCode_isConsistentWithEquals() {
         assertThat(bucket(new long[]{1, 2, 3, 0}))
             .hasSameHashCodeAs(bucket(new long[]{1, 2, 3, 0}));
     }
 
     @Test
-    void toString_shouldIncludeHistogramValues() {
+    void toString_includesTheHistogramValues() {
         assertThat(bucket(new long[]{1, 2, 3, 0}).toString()).contains("[1, 2, 3, 0]");
     }
 
     // --- add ---
 
     @Test
-    void add_shouldSumCountsAndErrors() {
+    void add_sumsCountsAndErrors() {
         DalMetricsBucket result = bucketWith(10, 1, 2, 0, 0, 0, new long[]{5, 5, 0, 0})
             .add(bucketWith(20, 3, 1, 0, 0, 0, new long[]{10, 5, 5, 0}));
 
@@ -97,13 +100,13 @@ class DalMetricsBucketTest {
     }
 
     @Test
-    void equals_shouldConsiderClientErrorCount() {
+    void equals_considersTheClientErrorCount() {
         assertThat(bucketWith(10, 1, 2, 0, 0, 0, new long[]{5, 5, 0, 0}))
             .isNotEqualTo(bucketWith(10, 1, 3, 0, 0, 0, new long[]{5, 5, 0, 0}));
     }
 
     @Test
-    void add_shouldSumTotalDuration() {
+    void add_sumsTheTotalDuration() {
         DalMetricsBucket result = bucketWith(1, 0, 0, 1_000_000, 0, 0, new long[]{1, 0, 0, 0})
             .add(bucketWith(1, 0, 0, 2_000_000, 0, 0, new long[]{0, 1, 0, 0}));
 
@@ -111,7 +114,7 @@ class DalMetricsBucketTest {
     }
 
     @Test
-    void add_shouldTakeMinOfMinDurations() {
+    void add_takesTheMinOfTheMinDurations() {
         DalMetricsBucket result = bucketWith(1, 0, 0, 0, 5_000_000, 0, new long[]{1, 0, 0, 0})
             .add(bucketWith(1, 0, 0, 0, 2_000_000, 0, new long[]{1, 0, 0, 0}));
 
@@ -119,7 +122,7 @@ class DalMetricsBucketTest {
     }
 
     @Test
-    void add_shouldTakeMaxOfMaxDurations() {
+    void add_takesTheMaxOfTheMaxDurations() {
         DalMetricsBucket result = bucketWith(1, 0, 0, 0, 0, 5_000_000, new long[]{0, 0, 1, 0})
             .add(bucketWith(1, 0, 0, 0, 0, 9_000_000, new long[]{0, 0, 0, 1}));
 
@@ -127,7 +130,7 @@ class DalMetricsBucketTest {
     }
 
     @Test
-    void add_shouldAddHistogramElementWise() {
+    void add_addsTheHistogramsElementWise() {
         DalMetricsBucket result = bucketWith(5, 0, 0, 0, 0, 0, new long[]{1, 2, 2, 0})
             .add(bucketWith(5, 0, 0, 0, 0, 0, new long[]{3, 1, 0, 1}));
 
@@ -135,7 +138,7 @@ class DalMetricsBucketTest {
     }
 
     @Test
-    void add_shouldKeepThisHistogramOnLengthMismatch() {
+    void add_onLengthMismatch_keepsThisHistogram() {
         DalMetricsBucket result = bucketWith(5, 0, 0, 0, 0, 0, new long[]{1, 2, 2, 0})
             .add(bucketWith(5, 0, 0, 0, 0, 0, new long[]{3, 2}));
 
@@ -144,7 +147,7 @@ class DalMetricsBucketTest {
     }
 
     @Test
-    void add_shouldPreserveKey() {
+    void add_preservesTheKey() {
         DalMetricsBucket result = bucket(new long[]{1, 0, 0, 0})
             .add(bucket(new long[]{0, 1, 0, 0}));
 

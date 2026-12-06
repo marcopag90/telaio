@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Unit tests for {@link DefaultDalAccessDeniedMessageResolver}: each message names the DAL and, for by-id
+ * operations, the identifier.
+ */
 class DefaultDalAccessDeniedMessageResolverTest {
 
     private DefaultDalAccessDeniedMessageResolver resolver;
@@ -15,27 +19,33 @@ class DefaultDalAccessDeniedMessageResolverTest {
     }
 
     @Test
-    void testForCreate() {
+    void forCreate_namesTheDal() {
         assertEquals("Not authorized to create entity in DAL [testDal]", resolver.forCreate("testDal"));
     }
 
     @Test
-    void testForRead() {
+    void forRead_namesTheDal() {
         assertEquals("Not authorized to read entities in DAL [testDal]", resolver.forRead("testDal"));
     }
 
     @Test
-    void testForReadOne() {
-        assertEquals("Not authorized to read entity with ID [123] in DAL [testDal]", resolver.forReadOne("testDal", 123L));
+    void forReadOne_namesTheDalAndTheId() {
+        assertEquals(
+            "Not authorized to read entity with ID [123] in DAL [testDal]",
+            resolver.forReadOne("testDal", 123L));
     }
 
     @Test
-    void testForUpdate() {
-        assertEquals("Not authorized to update entity with ID [123] in DAL [testDal]", resolver.forUpdate("testDal", 123L));
+    void forUpdate_namesTheDalAndTheId() {
+        assertEquals(
+            "Not authorized to update entity with ID [123] in DAL [testDal]",
+            resolver.forUpdate("testDal", 123L));
     }
 
     @Test
-    void testForDelete() {
-        assertEquals("Not authorized to delete entity with ID [123] in DAL [testDal]", resolver.forDelete("testDal", 123L));
+    void forDelete_namesTheDalAndTheId() {
+        assertEquals(
+            "Not authorized to delete entity with ID [123] in DAL [testDal]",
+            resolver.forDelete("testDal", 123L));
     }
 }

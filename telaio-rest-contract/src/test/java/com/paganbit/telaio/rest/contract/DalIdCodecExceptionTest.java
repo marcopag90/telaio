@@ -4,10 +4,13 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalIdCodecException}: message and cause are kept.
+ */
 class DalIdCodecExceptionTest {
 
     @Test
-    void constructorSetsMessageAndCause() {
+    void constructor_setsMessageAndCause() {
         var message = "Failed to decode Base64 ID segment";
         var cause = new IllegalArgumentException("Invalid Base64");
 
@@ -20,7 +23,7 @@ class DalIdCodecExceptionTest {
     }
 
     @Test
-    void canBeThrownAndCaught() {
+    void throw_isCaughtAsDalIdCodecException() {
         var cause = new RuntimeException("Original failure");
 
         var exception = new DalIdCodecException("Encoding failed", cause);

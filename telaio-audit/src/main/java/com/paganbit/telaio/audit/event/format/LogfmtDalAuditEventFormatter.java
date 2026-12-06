@@ -9,22 +9,16 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Formats audit events as a robust {@code key=value} (logfmt) single line.
+ * {@link DalAuditEventFormatter} that renders each event as one logfmt ({@code key=value}) line.
  *
- * <p>Every value is quoted and escaped when it contains a space, {@code =}, a quote, a backslash, or
- * a control character, so a value can never spill into the next field — keeping the line parseable by
- * the automatic key/value extractors of log aggregators. The argument snapshot is flattened
- * into {@code arg.<name>} fields rather than emitted as a single {@code Map.toString()} token,
- * and the event timestamp is rendered explicitly in ISO-8601.</p>
+ * <p>The fields are {@code timestamp} (ISO-8601), {@code dal}, {@code operation}, {@code outcome},
+ * {@code principal}, {@code durationMs}, and one {@code arg.<name>} per argument. {@code errorType} and
+ * {@code errorMessage} follow when the outcome is not {@link DalAuditOutcome#SUCCESS}, and one
+ * {@code mdc.<key>} per context entry, in key order, when MDC inclusion is enabled.</p>
  *
- * <p>When MDC inclusion is enabled, the current context entries are appended as sorted
- * {@code mdc.<key>} fields for request correlation.</p>
- *
- * <p>Keys are written verbatim (not escaped): argument keys are the fixed parameter roles
- * ({@code input}/{@code id}/{@code patch}/{@code filter}/{@code pageable}) and MDC keys are
- * caller-controlled, so no key contains a logfmt delimiter. Control characters other than
- * {@code \n}/{@code \r}/{@code \t} are replaced by a single space (lossy) to preserve one-line
- * output.</p>
+ * <p>An empty value, or one containing a space, {@code =}, a quote, a backslash, or a control character,
+ * is quoted and escaped. Control characters other than {@code \n}, {@code \r}, and {@code \t} are
+ * replaced by a space. Keys are written verbatim.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -35,6 +29,11 @@ public class LogfmtDalAuditEventFormatter implements DalAuditEventFormatter {
 
     private final boolean includeMdc;
 
+    /**
+     * Creates the formatter.
+     *
+     * @param includeMdc whether the MDC entries are appended to each line
+     */
     public LogfmtDalAuditEventFormatter(boolean includeMdc) {
         this.includeMdc = includeMdc;
     }

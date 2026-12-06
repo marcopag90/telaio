@@ -16,8 +16,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit tests for {@link JpaFilterFieldValidator} against a stubbed metamodel: which paths resolve to
- * persistent attributes, where the walk stops ({@code Map} accessors), and which segments are rejected.
+ * Unit tests for {@link JpaFilterFieldValidator} on a stubbed metamodel: the paths accepted and rejected.
  */
 class JpaFilterFieldValidatorTest {
 
@@ -44,7 +43,7 @@ class JpaFilterFieldValidatorTest {
         "attributes", "attributes.key", "attributes.keys", "attributes.value", "attributes.values",
         "attributes.value.width"
     })
-    void acceptsPersistentPaths(String path) {
+    void validate_acceptsPersistentPaths(String path) {
         assertThatCode(() -> JpaFilterFieldValidator.validate(new FieldNode(path), widget)).doesNotThrowAnyException();
     }
 
@@ -54,7 +53,7 @@ class JpaFilterFieldValidatorTest {
         "name.length", "tags.size", "lines.amount.abs", // a segment on a basic attribute
         "attributes.color", "attributes.key.nope"       // a map is addressed through its accessors only
     })
-    void rejectsNonPersistentPaths(String path) {
+    void validate_rejectsNonPersistentPaths(String path) {
         FieldNode field = new FieldNode(path);
 
         assertThatThrownBy(() -> JpaFilterFieldValidator.validate(field, widget))
@@ -62,7 +61,7 @@ class JpaFilterFieldValidatorTest {
     }
 
     @Test
-    void acceptsAttributesDeclaredOnSubtypesOfAPolymorphicRoot() {
+    void validate_acceptsTheAttributesOfTheSubtypesOfAPolymorphicRoot() {
         // Hibernate resolves `root.get("special")` on a polymorphic root by looking into its subtypes.
         ManagedDomainType<?> polymorphicRoot = mock(ManagedDomainType.class);
         doThrow(new IllegalArgumentException("Unable to locate Attribute"))

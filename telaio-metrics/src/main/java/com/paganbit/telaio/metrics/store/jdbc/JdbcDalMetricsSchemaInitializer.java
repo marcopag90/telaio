@@ -18,23 +18,10 @@ import java.util.List;
 import java.util.stream.StreamSupport;
 
 /**
- * Creates the metrics table from a per-vendor DDL script.
+ * Creates the metrics table from the {@code schema-<platform>.sql} script of the database platform.
  *
- * <p>Mirrors the mechanism Spring Session, Batch, and Quartz use for their JDBC stores: the
- * {@code @@platform@@} placeholder in the script location is resolved against the
- * {@link DataSource} (or the configured platform override) by
- * {@link PlatformPlaceholderDatabaseDriverResolver}, and the resolved script is run by
- * {@link DataSourceScriptDatabaseInitializer}. Supported platforms ship a
- * {@code schema-<platform>.sql} on the classpath; production deployments that manage their schema
- * externally set {@code telaio.metrics.jdbc.initialize-schema=never} and apply those scripts with
- * their own migration tooling.</p>
- *
- * <p>The shipped scripts carry a {@code @@table_name@@} placeholder so the table (and its derived
- * constraint/index names) follow {@code telaio.metrics.jdbc.table-name}. Spring resolves only the
- * {@code @@platform@@} placeholder in the location, so the table-name substitution is applied to the
- * script <em>content</em> here, in {@code runScripts}, before the scripts run. Deployments that
- * apply the scripts externally ({@code initialize-schema=never}) must substitute
- * {@code @@table_name@@} themselves (default: {@code telaio_metrics_bucket}).</p>
+ * <p>The platform is the configured one, or is detected from the {@link DataSource}. The
+ * {@code @@table_name@@} placeholder of the script is replaced with the configured table name.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -45,12 +32,18 @@ public class JdbcDalMetricsSchemaInitializer extends DataSourceScriptDatabaseIni
         "classpath:com/paganbit/telaio/metrics/store/jdbc/schema-@@platform@@.sql";
 
     /**
-     * Placeholder in the shipped DDL scripts, replaced with the configured table name.
+     * The placeholder of the table name in the shipped scripts.
      */
     private static final String TABLE_NAME_PLACEHOLDER = "@@table_name@@";
 
     private final String tableName;
 
+    /**
+     * Creates the initializer.
+     *
+     * @param dataSource the DataSource of the metrics table
+     * @param jdbc       the JDBC settings
+     */
     public JdbcDalMetricsSchemaInitializer(
         DataSource dataSource,
         TelaioMetricsProperties.Jdbc jdbc
@@ -60,9 +53,9 @@ public class JdbcDalMetricsSchemaInitializer extends DataSourceScriptDatabaseIni
     }
 
     /**
-     * Substitutes the {@link #TABLE_NAME_PLACEHOLDER} in each resolved script with the configured
-     * table name, then delegates to the standard JDBC runner. The table name is a validated SQL
-     * identifier (see {@link JdbcDalMetricsStore#TABLE_NAME_PATTERN}), so the interpolation is safe.
+     * Replaces the table-name placeholder in each script, then runs them.
+     *
+     * @param scripts the scripts to run
      */
     @Override
     protected void runScripts(Scripts scripts) {

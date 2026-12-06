@@ -11,12 +11,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Builds the per-operation argument snapshot recorded on audit events.
+ * Builds the argument snapshot of an audited operation.
  *
- * <p>Property maps are copied defensively so later mutations do not alter the recorded event.
- * Filters are rendered back to their query form through the {@link FilterStringConverter} when
- * one is available; otherwise (or when rendering fails) the raw {@code toString()} value is
- * recorded — never at the expense of the business operation.</p>
+ * <p>Property maps are copied. A filter is rendered through the {@link FilterStringConverter} when one
+ * is available, or with {@code toString()} otherwise.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -31,6 +29,13 @@ final class DalAuditArgumentSnapshotter {
         this.filterStringConverter = filterStringConverter;
     }
 
+    /**
+     * Returns the snapshot of the arguments of an operation, keyed by argument role.
+     *
+     * @param operation the operation invoked
+     * @param args      the invocation arguments, in declaration order
+     * @return the snapshot
+     */
     Map<String, Object> snapshot(DalOperationType operation, Object[] args) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         switch (operation) {

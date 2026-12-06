@@ -10,6 +10,8 @@ import com.paganbit.telaio.introspection.DefaultSimpleTypePredicate;
 import com.paganbit.telaio.openapi.generator.DalPathsGenerator;
 import com.paganbit.telaio.openapi.generator.FilterParameterDescriber;
 import com.paganbit.telaio.openapi.introspection.DalEntitySchemaResolver;
+import com.paganbit.telaio.web.annotation.DalWeb;
+import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
 import com.turkraft.springfilter.parser.node.FilterNode;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -28,14 +30,17 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 /**
- * Verifies that {@link DalOpenApiCustomizer} replaces the generic templated operations with concrete,
- * per-DAL operations and registers the corresponding schemas.
+ * Unit tests for {@link DalOpenApiCustomizer}: the DALs documented, the templated paths removed, and the
+ * tags pruned.
  */
 class DalOpenApiCustomizerTest {
 
@@ -49,13 +54,12 @@ class DalOpenApiCustomizerTest {
         final var jsonPathResolver = new JsonPropertyPathResolver(objectMapper);
         final var simpleTypePredicate = new DefaultSimpleTypePredicate();
         final var describer = new FilterParameterDescriber(jsonPathResolver, simpleTypePredicate, true);
-        DalPathsGenerator generator = new DalPathsGenerator(
-            schemaResolver, describer, objectMapper, simpleTypePredicate, true);
-        return new DalOpenApiCustomizer(dalManager, generator, schemaResolver);
+        final var generator = new DalPathsGenerator(schemaResolver, describer, objectMapper, simpleTypePredicate, true);
+        return new DalOpenApiCustomizer(dalManager, new DalRestChannelDefinition(), generator, schemaResolver);
     }
 
     @Test
-    void shouldSynthesizePerDalPaths_andRemoveGenericOnes() {
+    void customise_addsThePathsOfEachDal_andRemovesTheTemplatedOnes() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions())
             .thenReturn(List.of(new DalDefinitionEntry("products", TestProductDal.class)));
@@ -95,7 +99,7 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldNotDocumentInternalDal() {
+    void customise_doesNotDocumentAnInternalDal() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions())
             .thenReturn(List.of(new DalDefinitionEntry("products", TestProductDal.class, true)));
@@ -115,12 +119,11 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldDocumentOnlyExposedOperationsForPartialDal() {
+    void customise_documentsTheExposedOperationsOnly() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions())
-            .thenReturn(List.of(new DalDefinitionEntry("products", TestProductDal.class, false,
-                EnumSet.of(DalOperationType.CREATE, DalOperationType.READ))));
-        doReturn(new TestProductDal()).when(dalManager).getServiceByName("products");
+            .thenReturn(List.of(new DalDefinitionEntry("products", AppendOnlyProductDal.class)));
+        doReturn(new AppendOnlyProductDal()).when(dalManager).getServiceByName("products");
 
         OpenAPI openApi = new OpenAPI().paths(new Paths());
         openApi.getPaths().addPathItem(GENERIC_COLLECTION, new PathItem().post(new Operation()));
@@ -138,7 +141,23 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldTolerateEmptyRegistry() {
+    void customise_doesNotDocumentADalHiddenFromRest() {
+        DalManager dalManager = mock(DalManager.class);
+        when(dalManager.getAllDefinitions())
+            .thenReturn(List.of(new DalDefinitionEntry("products", HiddenProductDal.class)));
+
+        OpenAPI openApi = new OpenAPI().paths(new Paths());
+        openApi.getPaths().addPathItem(GENERIC_COLLECTION, new PathItem().post(new Operation()));
+
+        customizer(dalManager).customise(openApi);
+
+        // @DalWeb(operations = {}) means "not on REST": no path, and the DAL is never even resolved.
+        assertThat(openApi.getPaths()).isEmpty();
+        verify(dalManager, never()).getServiceByName("products");
+    }
+
+    @Test
+    void customise_withEmptyCatalog_addsNothing() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions()).thenReturn(List.of());
 
@@ -152,7 +171,7 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldCreatePathsWhenDocumentHasNone() {
+    void customise_withoutPaths_createsThem() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions())
             .thenReturn(List.of(new DalDefinitionEntry("products", TestProductDal.class)));
@@ -168,7 +187,7 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldSkipMisbehavingDalAndDocumentTheOthers() {
+    void customise_skipsAFailingDalAndDocumentsTheOthers() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions()).thenReturn(List.of(
             new DalDefinitionEntry("broken", TestProductDal.class),
@@ -186,7 +205,7 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldLeaveEmptyTagListUntouched() {
+    void customise_leavesAnEmptyTagListUntouched() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions())
             .thenReturn(List.of(new DalDefinitionEntry("products", TestProductDal.class)));
@@ -203,7 +222,7 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldNotKeepOrphanTagAliveThroughUntaggedOperation() {
+    void customise_dropsAnOrphanTagDespiteAnUntaggedOperation() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions()).thenReturn(List.of());
 
@@ -218,7 +237,7 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldRetainReferencedTagAndDropOrphanTag() {
+    void customise_keepsTheReferencedTagAndDropsTheOrphanOne() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions())
             .thenReturn(List.of(new DalDefinitionEntry("products", TestProductDal.class)));
@@ -235,7 +254,7 @@ class DalOpenApiCustomizerTest {
     }
 
     @Test
-    void shouldPruneOrphanControllerTag() {
+    void customise_dropsTheOrphanControllerTag() {
         DalManager dalManager = mock(DalManager.class);
         when(dalManager.getAllDefinitions())
             .thenReturn(List.of(new DalDefinitionEntry("products", TestProductDal.class)));
@@ -290,6 +309,14 @@ class DalOpenApiCustomizerTest {
         public Class<Long> getIdClass() {
             return Long.class;
         }
+    }
+
+    @DalWeb(operations = {DalOperationType.CREATE, DalOperationType.READ})
+    static class AppendOnlyProductDal extends TestProductDal {
+    }
+
+    @DalWeb(operations = {})
+    static class HiddenProductDal extends TestProductDal {
     }
 
     /**

@@ -1,15 +1,14 @@
 package com.paganbit.telaio.core.adapter;
 
+import com.paganbit.telaio.core.channel.DalChannel;
 import com.paganbit.telaio.core.exception.DalNotFoundException;
 
 /**
- * Holds the assembled {@link DalOperationAdapter} of each DAL, indexed by name.
+ * Holds the assembled {@link DalOperationAdapter} of each (channel, DAL) pair.
  *
- * <p>Populated at startup by the {@link DalOperationAdapterAssembler}; every remote boundary resolves the
- * adapter of a DAL from here instead of reaching the {@link com.paganbit.telaio.core.Dal} bean directly,
- * so the cross-cutting interceptors woven around it always apply. Per-operation exposure is one of those
- * interceptors, contributed by the boundary module that enforces it; the registry itself does not
- * enforce it.</p>
+ * <p>Populated at startup by the {@link DalOperationAdapterAssembler}. A channel resolves the adapter
+ * of a DAL from here, under its own channel. An internal DAL, or one exposing no operation on a
+ * channel, has no adapter on that channel.</p>
  *
  * @author Marco Pagan
  * @since 3.0.0
@@ -17,19 +16,21 @@ import com.paganbit.telaio.core.exception.DalNotFoundException;
 public interface DalOperationAdapterRegistry {
 
     /**
-     * Registers a pre-built adapter for the given DAL name.
+     * Registers a pre-built adapter for the given channel and DAL name.
      *
-     * @param name    the DAL name
+     * @param channel the channel the adapter was assembled for
+     * @param name    the name of the DAL
      * @param adapter the adapter to register
      */
-    void register(String name, DalOperationAdapter<?, ?> adapter);
+    void register(DalChannel channel, String name, DalOperationAdapter<?> adapter);
 
     /**
-     * Retrieves the adapter registered under the given DAL name.
+     * Retrieves the adapter registered for the given channel and DAL name.
      *
-     * @param name the DAL name
+     * @param channel the channel
+     * @param name    the name of the DAL
      * @return the registered adapter
-     * @throws DalNotFoundException if no adapter is registered for the given name
+     * @throws DalNotFoundException if no adapter is registered for the given channel and name
      */
-    DalOperationAdapter<Object, Object> get(String name);
+    DalOperationAdapter<Object> get(DalChannel channel, String name);
 }

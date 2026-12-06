@@ -7,14 +7,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 /**
- * Identity-aware CRUD authorization: reads are allowed for any authenticated principal, while writes
- * (create/update/delete) are allowed only for the {@code ADMIN} role.
- *
- * <p>This is the kind of decision the authorization layer exists for — it inspects the
- * {@link Authentication} per request, something structural per-operation exposure cannot express. A
- * denied write returns an auditable {@code 403}, and the write endpoints remain part of the documented
- * contract. Registered as a {@code @Component} so {@code DalManager.getAdapter(...)} can resolve it by
- * class.</p>
+ * {@link DalAuthAdapter} of {@link BulletinDalService} that allows the reads to every principal and the writes
+ * to {@code ADMIN} only.
  */
 @Component
 public class AdminWritesDalAuthAdapter implements DalAuthAdapter<Long> {

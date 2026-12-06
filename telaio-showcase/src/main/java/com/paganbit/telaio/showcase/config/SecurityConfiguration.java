@@ -20,6 +20,13 @@ import org.springframework.security.web.SecurityFilterChain;
 
 import java.util.Optional;
 
+/**
+ * Security configuration of the showcase: HTTP basic authentication on every endpoint but the root, the API
+ * documentation, and the actuator.
+ *
+ * <p>It declares one in-memory user per {@link UserRole}, whose password is its username, and the auditor of
+ * the JPA auditing.</p>
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfiguration {

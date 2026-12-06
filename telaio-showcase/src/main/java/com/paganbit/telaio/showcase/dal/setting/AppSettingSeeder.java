@@ -4,7 +4,7 @@ import com.paganbit.telaio.showcase.seed.AbstractDemoSeeder;
 import org.springframework.stereotype.Component;
 
 /**
- * Demo application settings for the internal (non-REST) {@code app-settings} DAL.
+ * Seeds the demo application settings.
  */
 @Component
 class AppSettingSeeder extends AbstractDemoSeeder {

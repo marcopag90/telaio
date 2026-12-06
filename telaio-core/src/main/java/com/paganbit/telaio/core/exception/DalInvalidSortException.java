@@ -1,14 +1,10 @@
 package com.paganbit.telaio.core.exception;
 
 /**
- * Exception thrown when a sort parameter cannot be applied to the target entity: it references a
- * property the entity does not expose or does not persist, or that the current principal is not
- * allowed to read, or one the persistence backend cannot order by.
+ * Thrown when a sort cannot be applied to the target entity: it references a property the entity does
+ * not have, or that the current principal cannot read, or one the backend cannot order by.
  *
- * <p>This is a <em>client fault</em> ({@link DalFailureKind#VALIDATION}): the request cannot be satisfied
- * as-is and must be corrected by the caller. The message may name the offending property, never a
- * literal value. The read-permission case is raised as the {@link DalSortFieldNotReadableException}
- * specialisation — same wire answer, distinguishable for audit.</p>
+ * <p>The message may name the offending property, never a literal value.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -16,7 +12,7 @@ package com.paganbit.telaio.core.exception;
 public class DalInvalidSortException extends RuntimeException {
 
     /**
-     * Creates the exception with a message describing the offending part of the sort.
+     * Creates the exception.
      *
      * @param message the reason the sort was rejected
      */
@@ -25,7 +21,7 @@ public class DalInvalidSortException extends RuntimeException {
     }
 
     /**
-     * Creates the exception wrapping the failure raised while applying the sort.
+     * Creates the exception with its cause.
      *
      * @param message the reason the sort was rejected
      * @param cause   the underlying failure
@@ -47,8 +43,7 @@ public class DalInvalidSortException extends RuntimeException {
     }
 
     /**
-     * Creates the exception for a resolvable property the persistence backend cannot order by
-     * (e.g. a collection or map-valued attribute as the terminal path segment).
+     * Creates the exception for a property the backend cannot order by.
      *
      * @param path the complete property path as written in the sort
      * @return the exception to throw

@@ -9,12 +9,12 @@ import org.springframework.mock.env.MockEnvironment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies defaults and {@code telaio.openapi} binding of {@link TelaioOpenApiProperties}.
+ * Unit tests for {@link TelaioOpenApiProperties}: defaults and binding.
  */
 class TelaioOpenApiPropertiesTest {
 
     @Test
-    void defaults_shouldEnableEverything() {
+    void defaults_matchTheDocumentedValues() {
         TelaioOpenApiProperties properties = new TelaioOpenApiProperties();
 
         assertThat(properties.isEnabled()).isTrue();
@@ -23,7 +23,7 @@ class TelaioOpenApiPropertiesTest {
     }
 
     @Test
-    void binding_shouldMapPrefixedProperties() {
+    void customProperties_bind() {
         MockEnvironment environment = new MockEnvironment()
             .withProperty("telaio.openapi.enabled", "false")
             .withProperty("telaio.openapi.include-examples", "false")

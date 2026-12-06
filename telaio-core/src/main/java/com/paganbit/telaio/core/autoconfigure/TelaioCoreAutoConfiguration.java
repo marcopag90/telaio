@@ -9,6 +9,7 @@ import com.paganbit.telaio.core.beans.DefaultDalPropertyMerger;
 import com.paganbit.telaio.core.beans.registration.DalDefinitionBeanPostProcessor;
 import com.paganbit.telaio.core.beans.registration.DalFactoryPostProcessor;
 import com.paganbit.telaio.core.beans.registration.DalInterceptionBeanPostProcessor;
+import com.paganbit.telaio.core.channel.DalChannelDefinition;
 import com.paganbit.telaio.core.interceptor.DalInterceptorProvider;
 import com.paganbit.telaio.core.json.JsonFieldNameSortRewriter;
 import com.paganbit.telaio.core.json.JsonPropertyPathResolver;
@@ -36,7 +37,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio Core
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-core.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -124,18 +125,14 @@ public class TelaioCoreAutoConfiguration {
         return new InMemoryDalOperationAdapterRegistry();
     }
 
-    /**
-     * Assembles one interceptor-wrapped adapter per non-internal DAL after all singletons exist and
-     * publishes it to the {@link DalOperationAdapterRegistry}.
-     * Providers from every module (audit, security, any remote-boundary module)
-     * are collected regardless of autoconfiguration order.
-     */
     @Bean
     DalOperationAdapterAssembler dalOperationAdapterAssembler(
         DalManager dalManager,
         DalOperationAdapterRegistry registry,
+        ObjectProvider<DalChannelDefinition> channelDefinitions,
         List<DalAdapterInterceptorProvider> interceptorProviders
     ) {
-        return new DalOperationAdapterAssembler(dalManager, registry, interceptorProviders);
+        return new DalOperationAdapterAssembler(
+            dalManager, registry, channelDefinitions.orderedStream().toList(), interceptorProviders);
     }
 }

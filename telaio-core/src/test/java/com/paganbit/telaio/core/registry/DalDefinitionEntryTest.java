@@ -1,25 +1,26 @@
 package com.paganbit.telaio.core.registry;
 
 import com.paganbit.telaio.core.Dal;
-import com.paganbit.telaio.core.adapter.DalOperationType;
-import com.paganbit.telaio.core.exception.DalDefinitionException;
 import com.turkraft.springfilter.parser.node.FilterNode;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.EnumSet;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Unit tests for {@link DalDefinitionEntry}: the components are kept, the two-argument constructor creates a
+ * non-internal entry, and equality and the string form cover every component.
+ */
 class DalDefinitionEntryTest {
 
     @Test
-    void constructor_shouldInitializeAllFields() {
+    void constructor_keepsAllComponents() {
         DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class, true);
 
         assertEquals("testDal", definition.name());
@@ -28,58 +29,14 @@ class DalDefinitionEntryTest {
     }
 
     @Test
-    void convenienceConstructor_shouldDefaultToExposed() {
+    void constructor_withoutInternalFlag_isNotInternal() {
         DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class);
 
         assertFalse(definition.internal());
     }
 
     @Test
-    void convenienceConstructor_shouldDefaultToFullCrudSurface() {
-        DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class);
-
-        assertEquals(EnumSet.allOf(DalOperationType.class), definition.exposedOperations());
-    }
-
-    @Test
-    void constructor_shouldPreserveExposedOperations() {
-        DalDefinitionEntry definition = new DalDefinitionEntry(
-            "testDal", TestEntity.class, false,
-            EnumSet.of(DalOperationType.CREATE, DalOperationType.READ));
-
-        assertEquals(EnumSet.of(DalOperationType.CREATE, DalOperationType.READ), definition.exposedOperations());
-    }
-
-    @Test
-    void exposedOperations_shouldBeImmutable() {
-        DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class);
-        var exposedOperations = definition.exposedOperations();
-
-        assertThrows(UnsupportedOperationException.class,
-            () -> exposedOperations.add(DalOperationType.CREATE));
-    }
-
-    @Test
-    void constructor_shouldRejectExposedDalWithNoOperations() {
-        var noOperations = EnumSet.noneOf(DalOperationType.class);
-
-        DalDefinitionException exception = assertThrows(
-            DalDefinitionException.class,
-            () -> new DalDefinitionEntry("testDal", TestEntity.class, false, noOperations));
-
-        assertTrue(exception.getMessage().contains("exposes no operation"));
-    }
-
-    @Test
-    void constructor_shouldAllowInternalDalWithNoOperations() {
-        DalDefinitionEntry definition = new DalDefinitionEntry(
-            "testDal", TestEntity.class, true, EnumSet.noneOf(DalOperationType.class));
-
-        assertTrue(definition.exposedOperations().isEmpty());
-    }
-
-    @Test
-    void equals_shouldReturnTrue_whenObjectsAreEqual() {
+    void equals_withSameComponents_isTrue() {
         DalDefinitionEntry definition1 = new DalDefinitionEntry("testDal", TestEntity.class);
         DalDefinitionEntry definition2 = new DalDefinitionEntry("testDal", TestEntity.class);
 
@@ -88,7 +45,7 @@ class DalDefinitionEntryTest {
     }
 
     @Test
-    void equals_shouldReturnFalse_whenObjectsAreDifferent() {
+    void equals_withDifferentComponents_isFalse() {
         DalDefinitionEntry definition1 = new DalDefinitionEntry("testDal1", TestEntity.class);
         DalDefinitionEntry definition2 = new DalDefinitionEntry("testDal2", TestEntity.class);
 
@@ -96,7 +53,7 @@ class DalDefinitionEntryTest {
     }
 
     @Test
-    void toString_shouldContainAllFieldValues() {
+    void toString_namesEveryComponent() {
         DalDefinitionEntry definition = new DalDefinitionEntry("testDal", TestEntity.class);
 
         String toString = definition.toString();

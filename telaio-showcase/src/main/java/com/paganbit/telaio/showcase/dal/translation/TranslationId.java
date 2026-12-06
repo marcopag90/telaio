@@ -7,11 +7,7 @@ import lombok.*;
 import java.io.Serializable;
 
 /**
- * Composite primary key for {@link Translation}: a message key plus a locale. As a JPA {@code @EmbeddedId}
- * it must be {@link Serializable} and implement {@code equals}/{@code hashCode} (provided by Lombok).
- *
- * <p>Over REST this object is sent as a nested JSON object in the request body, and as a Base64 URL-safe
- * encoded JSON string in the {@code {id}} path segment (decoded by {@code DalIdArgumentResolver}).</p>
+ * The composite identifier of a {@link Translation}: a message key and a locale.
  */
 @Getter
 @Setter

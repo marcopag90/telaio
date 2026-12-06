@@ -10,6 +10,7 @@ import com.paganbit.telaio.showcase.dal.announcement.AnnouncementRepository;
 import com.paganbit.telaio.showcase.dal.notification.NotificationDalService;
 import com.paganbit.telaio.showcase.dal.notification.NotificationRepository;
 import com.paganbit.telaio.showcase.dal.product.ProductPriceHistoryRepository;
+import com.paganbit.telaio.web.channel.DalChannels;
 import com.turkraft.springfilter.parser.node.FilterNode;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -30,10 +31,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * End-to-end smoke test that boots the full Telaio stack (core + security + web + jpa + mongo) and
- * verifies that all DAL services are registered and their operation adapters are assembled, and that
- * the two persistence backends coexist with their own transaction managers.
- * Also confirms that a DAL without {@code @DalSecurity} is denied by default.
+ * Integration tests for the showcase application: the DALs are registered and their adapters assembled, the
+ * two stores coexist with their own transaction managers, and a DAL without {@code @DalSecurity} is open.
  */
 @SpringBootTest(properties = "spring.docker.compose.enabled=false")
 @Import(TestcontainersConfiguration.class)
@@ -55,73 +54,69 @@ class TelaioShowcaseApplicationTests {
     private NotificationDalService notificationDal;
 
     @Test
-    void articlesDalIsRegistered() {
+    void articlesDal_isRegistered() {
         assertNotNull(dalManager.getDefinitionByName("articles"));
     }
 
     @Test
-    void productsDalIsRegistered() {
+    void productsDal_isRegistered() {
         assertNotNull(dalManager.getDefinitionByName("products"));
     }
 
     @Test
-    void announcementsDalIsRegistered() {
+    void announcementsDal_isRegistered() {
         assertNotNull(dalManager.getDefinitionByName("announcements"));
     }
 
     @Test
-    void employeesDalIsRegistered() {
+    void employeesDal_isRegistered() {
         assertNotNull(dalManager.getDefinitionByName("employees"));
     }
 
     @Test
-    void departmentsDalIsRegistered() {
+    void departmentsDal_isRegistered() {
         assertNotNull(dalManager.getDefinitionByName("departments"));
     }
 
     @Test
-    void notificationsDalIsRegistered() {
+    void notificationsDal_isRegistered() {
         assertNotNull(dalManager.getDefinitionByName("notifications"));
     }
 
     @Test
-    void allOperationAdaptersAreAssembled() {
-        assertNotNull(adapterRegistry.get("articles"));
-        assertNotNull(adapterRegistry.get("products"));
-        assertNotNull(adapterRegistry.get("announcements"));
-        assertNotNull(adapterRegistry.get("employees"));
-        assertNotNull(adapterRegistry.get("departments"));
-        assertNotNull(adapterRegistry.get("notifications"));
+    void operationAdapters_areAssembled() {
+        assertNotNull(adapterRegistry.get(DalChannels.REST, "articles"));
+        assertNotNull(adapterRegistry.get(DalChannels.REST, "products"));
+        assertNotNull(adapterRegistry.get(DalChannels.REST, "announcements"));
+        assertNotNull(adapterRegistry.get(DalChannels.REST, "employees"));
+        assertNotNull(adapterRegistry.get(DalChannels.REST, "departments"));
+        assertNotNull(adapterRegistry.get(DalChannels.REST, "notifications"));
     }
 
     /**
-     * The repository scans are scoped per store with explicit include filters (see
-     * {@code JpaConfiguration}/{@code MongoConfiguration}), so cross-store candidates are never
-     * reported. This test pins the filters as inclusive enough: Telaio JPA repositories, plain
-     * Spring Data JPA repositories, and Mongo repositories must all still be registered.
+     * The scoped repository scans register the Telaio JPA, the plain Spring Data JPA, and the MongoDB
+     * repositories.
      */
     @Test
-    void scopedRepositoryScansRegisterBothStores() {
+    void repositoryScans_registerBothStores() {
         assertNotNull(context.getBean(AnnouncementRepository.class));
         assertNotNull(context.getBean(ProductPriceHistoryRepository.class));
         assertNotNull(context.getBean(NotificationRepository.class));
     }
 
     /**
-     * Two backends, two transaction managers: the JPA DALs keep Boot's {@code JpaTransactionManager}
-     * (plain by-type autowiring), while the Mongo DAL receives the {@code MongoTransactionManager}
-     * declared under the qualified {@code telaioMongoTransactionManager} name — the qualified,
-     * non-default bean never disturbs the by-type resolution.
+     * The JPA DALs use the {@code JpaTransactionManager}, and the MongoDB DAL the
+     * {@code MongoTransactionManager}.
      */
     @Test
-    void twoBackendsUseTwoTransactionManagers() {
+    void backends_useTwoTransactionManagers() {
         assertInstanceOf(JpaTransactionManager.class, announcementDal.getTransactionManager());
         assertInstanceOf(MongoTransactionManager.class, notificationDal.getTransactionManager());
     }
 
     @Test
-    void dalWithoutSecurityDefinitionIsPermittedByDefault() {
-        DalOperationAdapter<Object, Object> adapter = adapterRegistry.get("widgets");
+    void dalWithoutSecurity_permitsByDefault() {
+        DalOperationAdapter<Object> adapter = adapterRegistry.get(DalChannels.REST, "widgets");
 
         Map<String, Object> props = Map.of("name", "w");
         // A DAL declared without @DalSecurity is open by default (PermitAll fallback), so the

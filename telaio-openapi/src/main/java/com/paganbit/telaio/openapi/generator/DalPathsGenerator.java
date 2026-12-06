@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.paganbit.telaio.core.adapter.DalOperationType;
 import com.paganbit.telaio.openapi.introspection.DalEntitySchemaResolver;
 import com.paganbit.telaio.web.DalRestApiV1;
+import com.paganbit.telaio.web.DalRestOperationMapping;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import org.springdoc.core.utils.Constants;
+import org.springframework.http.HttpStatus;
 import tools.jackson.databind.ObjectMapper;
 
 import java.lang.reflect.Field;
@@ -23,15 +25,12 @@ import java.util.*;
 import java.util.function.Predicate;
 
 /**
- * Synthesizes a concrete set of OpenAPI operations for a single DAL, mirroring the five operations the
- * generic {@link DalRestApiV1} controller routes dynamically — but typed to the DAL's actual entity and
- * id, with real request/response schemas, a documented {@code q} filter parameter, pagination parameters,
- * and the standard error responses.
+ * Builds the OpenAPI operations of one DAL, typed to its entity and id, on a collection path and an item
+ * path.
  *
- * <p>Two paths are produced per DAL: a collection path ({@code /dal/v1/<name>}) carrying create (POST) and
- * read-page (GET), and an item path ({@code /dal/v1/<name>/{id}}) carrying read-one (GET), update (PATCH)
- * and delete (DELETE). Operations are tagged per DAL when {@code tagPerDal} is enabled, so Swagger UI
- * groups each DAL's operations together.</p>
+ * <p>Each exposed operation lands on the path and the HTTP method of {@link DalRestOperationMapping}. A
+ * path left without operations is not added. The operations are tagged with the capitalized DAL name, or
+ * with {@code DAL} when tagging per DAL is off.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -47,11 +46,21 @@ public class DalPathsGenerator {
     private static final String DEFAULT_TAG = "DAL";
     private static final String ACCESS_DENIED_MESSAGE = "Access denied";
     private static final String CONCURRENT_MODIFICATION_MESSAGE =
-        "Concurrent modification of a versioned entity — re-read and retry";
+        "Concurrent modification of a versioned entity: re-read and retry";
     private static final String DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE = "DAL service or entity not found";
-    private static final String MALFORMED_READ_REQUEST_MESSAGE = "Malformed or inapplicable filter, or invalid pagination parameters";
+    private static final String MALFORMED_READ_REQUEST_MESSAGE = "Malformed or inapplicable filter or sort";
+    private static final String MALFORMED_ID_MESSAGE = "Malformed resource identifier";
     private static final String UNEXPECTED_ERROR_MESSAGE = "Unexpected error";
 
+    /**
+     * Creates the generator.
+     *
+     * @param schemaResolver      the resolver of the entity schemas
+     * @param filterDescriber     the describer of the {@code q} parameter
+     * @param objectMapper        the mapper rendering the example of a composite id
+     * @param simpleTypePredicate the predicate telling which identifier types travel as their string form
+     * @param tagPerDal           whether the operations are tagged with the DAL name
+     */
     public DalPathsGenerator(
         DalEntitySchemaResolver schemaResolver,
         FilterParameterDescriber filterDescriber,
@@ -67,18 +76,14 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Adds the collection and item paths for one DAL to the document, documenting only the
-     * {@code exposedOperations}. An operation a DAL does not expose is omitted; a path item that ends up
-     * with no operation (e.g., the item path when only collection operations are exposed) is not added at
-     * all.
+     * Adds the paths of a DAL to a document, with its exposed operations only.
      *
-     * @param openApi           the document to enrich (paths and components are assumed initialized)
-     * @param dalName           the DAL registration name (the {@code dalName} path segment)
-     * @param entityClass       the DAL's managed entity type
-     * @param idClass           the DAL's identifier type
-     * @param problemDetailRef  a {@code $ref} schema for the RFC 9457 {@code ProblemDetail} error body,
-     *                          shared across every {@code 400}/{@code 404}/{@code 500} response
-     * @param exposedOperations the CRUD operations the DAL exposes on the remote boundary
+     * @param openApi           the document, with its paths and components initialized
+     * @param dalName           the name of the DAL
+     * @param entityClass       the entity type of the DAL
+     * @param idClass           the id type of the DAL
+     * @param problemDetailRef  the {@code $ref} schema of the {@code ProblemDetail} error body
+     * @param exposedOperations the operations the DAL exposes on the REST channel
      */
     @SuppressWarnings("squid:S1075")
     public void generate(
@@ -91,34 +96,43 @@ public class DalPathsGenerator {
     ) {
         Schema<?> entityRef = schemaResolver.resolveAndRegister(entityClass, openApi);
         String tag = tagPerDal ? capitalize(dalName) : DEFAULT_TAG;
-        String collectionPath = "%s/%s".formatted(DalRestApiV1.BASE_PATH, dalName);
-        String itemPath = "%s/{%s}".formatted(collectionPath, DalRestApiV1.PATH_VARIABLE_ID);
 
         PathItem collection = new PathItem();
-        if (exposedOperations.contains(DalOperationType.CREATE)) {
-            collection.post(createOperation(dalName, tag, entityRef, problemDetailRef));
-        }
-        if (exposedOperations.contains(DalOperationType.READ)) {
-            collection.get(readOperation(dalName, tag, entityClass, entityRef, problemDetailRef));
-        }
-
         PathItem item = new PathItem();
-        if (exposedOperations.contains(DalOperationType.READ_ONE)) {
-            item.get(readOneOperation(dalName, tag, entityRef, idClass, problemDetailRef));
-        }
-        if (exposedOperations.contains(DalOperationType.UPDATE)) {
-            item.patch(updateOperation(dalName, tag, entityRef, idClass, problemDetailRef));
-        }
-        if (exposedOperations.contains(DalOperationType.DELETE)) {
-            item.delete(deleteOperation(dalName, tag, idClass, problemDetailRef));
+        for (DalOperationType operation : exposedOperations) {
+            boolean onCollection =
+                DalRestOperationMapping.uriGroup(operation) == DalRestOperationMapping.COLLECTION_OPERATIONS;
+            PathItem target = onCollection ? collection : item;
+            PathItem.HttpMethod method =
+                PathItem.HttpMethod.valueOf(DalRestOperationMapping.httpMethod(operation).name());
+            target.operation(method,
+                describe(operation, dalName, tag, entityClass, entityRef, idClass, problemDetailRef));
         }
 
         if (!collection.readOperations().isEmpty()) {
-            openApi.getPaths().addPathItem(collectionPath, collection);
+            openApi.getPaths().addPathItem(DalRestOperationMapping.collectionPath(dalName), collection);
         }
         if (!item.readOperations().isEmpty()) {
-            openApi.getPaths().addPathItem(itemPath, item);
+            openApi.getPaths().addPathItem(DalRestOperationMapping.itemPath(dalName), item);
         }
+    }
+
+    private Operation describe(
+        DalOperationType operation,
+        String dalName,
+        String tag,
+        Class<?> entityClass,
+        Schema<?> entityRef,
+        Class<?> idClass,
+        Schema<?> problemDetailRef
+    ) {
+        return switch (operation) {
+            case CREATE -> createOperation(dalName, tag, entityRef, problemDetailRef);
+            case READ -> readOperation(dalName, tag, entityClass, entityRef, problemDetailRef);
+            case READ_ONE -> readOneOperation(dalName, tag, entityRef, idClass, problemDetailRef);
+            case UPDATE -> updateOperation(dalName, tag, entityRef, idClass, problemDetailRef);
+            case DELETE -> deleteOperation(dalName, tag, idClass, problemDetailRef);
+        };
     }
 
     private Operation createOperation(
@@ -127,11 +141,12 @@ public class DalPathsGenerator {
         return baseOperation(tag, "create_" + dalName, "Create a new " + dalName + " entity")
             .requestBody(jsonRequestBody(entityRef))
             .responses(new ApiResponses()
-                .addApiResponse("201", jsonResponse("Entity created", entityRef))
-                .addApiResponse("400", problemResponse("Validation failed", problemDetailRef))
-                .addApiResponse("403", problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
-                .addApiResponse("404", problemResponse("DAL service not found", problemDetailRef))
-                .addApiResponse("500", problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
+                .addApiResponse(code(HttpStatus.CREATED), jsonResponse("Entity created", entityRef))
+                .addApiResponse(code(HttpStatus.BAD_REQUEST), problemResponse("Validation failed", problemDetailRef))
+                .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.NOT_FOUND), problemResponse("DAL service not found", problemDetailRef))
+                .addApiResponse(code(HttpStatus.INTERNAL_SERVER_ERROR),
+                    problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
     }
 
     private Operation readOperation(
@@ -142,11 +157,13 @@ public class DalPathsGenerator {
         operation.addParametersItem(filterDescriber.describe(entityClass));
         pageableParameters().forEach(operation::addParametersItem);
         return operation.responses(new ApiResponses()
-            .addApiResponse("200", jsonResponse("Page of entities", pageSchema(entityRef)))
-            .addApiResponse("400", problemResponse(MALFORMED_READ_REQUEST_MESSAGE, problemDetailRef))
-            .addApiResponse("403", problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
-            .addApiResponse("404", problemResponse("DAL service not found", problemDetailRef))
-            .addApiResponse("500", problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
+            .addApiResponse(code(HttpStatus.OK), jsonResponse("Page of entities", pageSchema(entityRef)))
+            .addApiResponse(code(HttpStatus.BAD_REQUEST),
+                problemResponse(MALFORMED_READ_REQUEST_MESSAGE, problemDetailRef))
+            .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
+            .addApiResponse(code(HttpStatus.NOT_FOUND), problemResponse("DAL service not found", problemDetailRef))
+            .addApiResponse(code(HttpStatus.INTERNAL_SERVER_ERROR),
+                problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
     }
 
     private Operation readOneOperation(
@@ -155,10 +172,13 @@ public class DalPathsGenerator {
         return baseOperation(tag, "readOne_" + dalName, "Read a single " + dalName + " entity by id")
             .addParametersItem(idParameter(idClass))
             .responses(new ApiResponses()
-                .addApiResponse("200", jsonResponse("Entity found", entityRef))
-                .addApiResponse("403", problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
-                .addApiResponse("404", problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
-                .addApiResponse("500", problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
+                .addApiResponse(code(HttpStatus.OK), jsonResponse("Entity found", entityRef))
+                .addApiResponse(code(HttpStatus.BAD_REQUEST), problemResponse(MALFORMED_ID_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.NOT_FOUND),
+                    problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.INTERNAL_SERVER_ERROR),
+                    problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
     }
 
     private Operation updateOperation(
@@ -169,24 +189,39 @@ public class DalPathsGenerator {
             .addParametersItem(idParameter(idClass))
             .requestBody(jsonRequestBody(entityRef))
             .responses(new ApiResponses()
-                .addApiResponse("200", jsonResponse("Entity updated", entityRef))
-                .addApiResponse("204", emptyResponse("Update applied, no content returned"))
-                .addApiResponse("400", problemResponse("Validation failed", problemDetailRef))
-                .addApiResponse("403", problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
-                .addApiResponse("404", problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
-                .addApiResponse("409", problemResponse(CONCURRENT_MODIFICATION_MESSAGE, problemDetailRef))
-                .addApiResponse("500", problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
+                .addApiResponse(code(HttpStatus.OK), jsonResponse("Entity updated", entityRef))
+                .addApiResponse(code(HttpStatus.NO_CONTENT), emptyResponse("Update applied, no content returned"))
+                .addApiResponse(code(HttpStatus.BAD_REQUEST),
+                    problemResponse("Validation failed or malformed resource identifier", problemDetailRef))
+                .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.NOT_FOUND),
+                    problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.CONFLICT),
+                    problemResponse(CONCURRENT_MODIFICATION_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.INTERNAL_SERVER_ERROR),
+                    problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
     }
 
     private Operation deleteOperation(String dalName, String tag, Class<?> idClass, Schema<?> problemDetailRef) {
         return baseOperation(tag, "delete_" + dalName, "Delete a " + dalName + " entity by id")
             .addParametersItem(idParameter(idClass))
             .responses(new ApiResponses()
-                .addApiResponse("204", emptyResponse("Entity deleted"))
-                .addApiResponse("403", problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
-                .addApiResponse("404", problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
-                .addApiResponse("409", problemResponse(CONCURRENT_MODIFICATION_MESSAGE, problemDetailRef))
-                .addApiResponse("500", problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
+                .addApiResponse(code(HttpStatus.NO_CONTENT), emptyResponse("Entity deleted"))
+                .addApiResponse(code(HttpStatus.BAD_REQUEST), problemResponse(MALFORMED_ID_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.FORBIDDEN), problemResponse(ACCESS_DENIED_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.NOT_FOUND),
+                    problemResponse(DAL_SERVICE_OR_ENTITY_NOT_FOUND_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.CONFLICT),
+                    problemResponse(CONCURRENT_MODIFICATION_MESSAGE, problemDetailRef))
+                .addApiResponse(code(HttpStatus.INTERNAL_SERVER_ERROR),
+                    problemResponse(UNEXPECTED_ERROR_MESSAGE, problemDetailRef)));
+    }
+
+    /**
+     * The key of an {@link ApiResponses} entry: the status code.
+     */
+    private static String code(HttpStatus status) {
+        return String.valueOf(status.value());
     }
 
     private Operation baseOperation(String tag, String operationId, String summary) {
@@ -194,8 +229,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Capitalizes the first character of the DAL name for display as the Swagger UI section title, leaving
-     * the rest unchanged. The route still uses the original DAL name.
+     * Capitalizes the first character of the DAL name, for the tag.
      */
     private static String capitalize(String value) {
         if (value.isEmpty()) {
@@ -222,8 +256,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Builds a placeholder JSON skeleton of a composite id ({@code fieldJsonName -> sample value}), used to
-     * generate a copy-pasteable Base64 example for the {@code id} path parameter in Swagger UI.
+     * Builds the placeholder JSON of a composite id, keyed by JSON name.
      */
     private Map<String, Object> idSkeleton(Class<?> idClass) {
         Map<String, Object> skeleton = new LinkedHashMap<>();
@@ -300,9 +333,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * Models the {@code PagedModel} DTO returned by the DAL read endpoint: a {@code content} array
-     * plus a {@code page} metadata object. The controller returns {@code PagedModel} explicitly, so
-     * this shape is fixed regardless of the host application's Spring Data page serialization mode.
+     * The shape of the read response: a {@code content} array and a {@code page} metadata object.
      */
     private Schema<?> pageSchema(Schema<?> entityRef) {
         ObjectSchema pageMetadata = new ObjectSchema();
@@ -327,7 +358,7 @@ public class DalPathsGenerator {
     }
 
     /**
-     * An RFC 9457 error response: the {@code ProblemDetail} schema served as {@code application/problem+json}.
+     * An error response: the {@code ProblemDetail} schema as {@code application/problem+json}.
      */
     private ApiResponse problemResponse(String description, Schema<?> problemDetailRef) {
         Content content = new Content().addMediaType(

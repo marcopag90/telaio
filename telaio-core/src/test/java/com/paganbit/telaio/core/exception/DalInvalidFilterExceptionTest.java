@@ -4,10 +4,14 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link DalInvalidFilterException}: constructors keep message and cause, and the factory names
+ * segment and path.
+ */
 class DalInvalidFilterExceptionTest {
 
     @Test
-    void constructor_shouldSetMessage() {
+    void constructor_withMessage_setsIt() {
         DalInvalidFilterException exception = new DalInvalidFilterException("unsupported function");
 
         assertEquals("unsupported function", exception.getMessage());
@@ -16,7 +20,7 @@ class DalInvalidFilterExceptionTest {
     }
 
     @Test
-    void constructor_shouldSetMessageAndCause() {
+    void constructor_withMessageAndCause_setsBoth() {
         IllegalArgumentException cause = new IllegalArgumentException("boom");
 
         DalInvalidFilterException exception = new DalInvalidFilterException("cannot apply filter", cause);
@@ -26,7 +30,7 @@ class DalInvalidFilterExceptionTest {
     }
 
     @Test
-    void unknownField_shouldNameTheSegmentAndTheWholePath() {
+    void unknownField_namesTheSegmentAndTheWholePath() {
         DalInvalidFilterException exception = DalInvalidFilterException.unknownField("depth", "dims.depth");
 
         assertEquals("Unknown filter field 'depth' in 'dims.depth'", exception.getMessage());

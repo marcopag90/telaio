@@ -1,19 +1,17 @@
 # Telaio: JPA Module
 
-The JPA module is an implementation of the persistence-agnostic DAL abstraction (the
-other is [telaio-mongo](./mongo.md)), built on Spring Data JPA. 
-It delegates CRUD operations to a Spring Data JPA repository and converts Turkraft filter expressions to JPA
-`Specification` objects.
+The JPA module is an implementation of the persistence-agnostic DAL abstraction (the other is [telaio-mongo](./mongo.md)),
+built on Spring Data JPA. It delegates CRUD operations to a Spring Data JPA repository and converts Turkraft filter
+expressions to JPA `Specification` objects.
 
-The core contract knows nothing about JPA — `Dal`/`AbstractDal` use only Spring Data's paging/sorting abstractions,
-and a backend implements the `execute*` SPI. 
-MongoDB ships as `telaio-mongo`; additional backends (e.g. QueryDSL-based
-querying) are on the roadmap and plug into the same contract.
+The core contract knows nothing about JPA. `Dal` and `AbstractDal` use only Spring Data's paging and sorting
+abstractions, and a backend implements the `execute*` SPI. MongoDB ships as `telaio-mongo`. Additional backends (for
+example, QueryDSL-based querying) are on the roadmap and plug into the same contract.
 
 ## Purpose
 
 - **Spring Data JPA integration:** Transparent delegation to your repository
-- **Filter-to-JPA conversion:** Dynamic Turkraft filter queries → JPA `Specification`
+- **Filter-to-JPA conversion:** Dynamic Turkraft filter queries converted to JPA `Specification`
 - **Type-safe repository definitions:** Minimal boilerplate interface declarations
 - **Setter-based injection:** Concrete DAL classes need no constructor in Spring
 - **Metadata extraction:** Entity type and default sort order resolution
@@ -25,14 +23,14 @@ querying) are on the roadmap and plug into the same contract.
 | Type                     | Purpose                                                                                                                                                                                                       |
 |--------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `JpaDal<E, I>`           | Extends `AbstractDal`, implements `JpaDalMetadata`. Delegates CRUD to `JpaDalRepository` and converts filters to JPA `Specification`. Setter-injects `repository`, `entityManager`, `specificationConverter`. |
-| `JpaDalRepository<T, I>` | Spring Data `@NoRepositoryBean` interface extending `JpaRepositoryImplementation`. Developers write: `interface XRepository extends JpaDalRepository<X, Long> {}`. No custom methods needed; reads can be customized by overriding `findOne(Specification)` and `findAll(Specification, Pageable)` (see 3b). |
-| `JpaDalMetadata<E, I>`   | Read-only: `JpaDalRepository<E,I> getRepository()` + `EntityType<E> getEntityType()`. Exposes the backing repository and JPA metamodel introspection.                                                         |
+| `JpaDalRepository<T, I>` | Spring Data `@NoRepositoryBean` interface extending `JpaRepositoryImplementation`. Developers write `interface XRepository extends JpaDalRepository<X, Long> {}`. No custom methods are needed. Reads can be customized by overriding `findOne(Specification)` and `findAll(Specification, Pageable)` (see 3b). |
+| `JpaDalMetadata<E, I>`   | Read-only: `JpaDalRepository<E,I> getRepository()` and `EntityType<E> getEntityType()`. Exposes the backing repository and JPA metamodel introspection.                                                         |
 
 ### Support
 
 | Type                        | Purpose                                                                        |
 |-----------------------------|--------------------------------------------------------------------------------|
-| `EntityDefaultSortResolver` | Resolves default sort order from entity metadata (e.g. via custom annotations) |
+| `EntityDefaultSortResolver` | Resolves the default sort order from the primary key of the entity             |
 | `ByIdSpecification`         | Specification for filtering by ID                                              |
 
 ### Configuration
@@ -45,7 +43,7 @@ querying) are on the roadmap and plug into the same contract.
 
 ### 1. Define a Repository Interface
 
-No implementation needed — Spring Data JPA generates it:
+No implementation is needed. Spring Data JPA generates it:
 
 ```java
 public interface AnnouncementRepository
@@ -94,26 +92,31 @@ public interface ProductRepository
 }
 ```
 
-Then access them via the injected repository in your DAL:
+Then inject the typed repository into your DAL to call them:
 
 ```java
 @DalService(name = "products")
 public class ProductDalService extends JpaDal<Product, Long> {
 
-    // repository is autowired into the parent class
+    private final ProductRepository products;
+
+    public ProductDalService(ProductRepository products) {
+        this.products = products;
+    }
+
     public List<Product> getExpensiveItems(BigDecimal threshold) {
-        return repository.findByPriceGreaterThan(threshold);
+        return products.findByPriceGreaterThan(threshold);
     }
 }
 ```
 
 ### 3b. (Optional) Apply an Entity Graph to Reads
 
-`JpaDal` reads through exactly two repository methods: `findOne(Specification)` for single-entity reads
-(`readOne`, the re-read at the end of `update`, the pre-check of `delete`) and `findAll(Specification, Pageable)`
-for lists. A list without a filter still goes through `findAll(Specification, Pageable)`, with
-`Specification.unrestricted()`. Overriding those two methods is therefore enough to customize every read,
-for example to fetch a `LAZY` association with a named entity graph:
+`JpaDal` reads through exactly two repository methods. `findOne(Specification)` serves single-entity reads (`readOne`,
+the re-read at the end of `update`, and the pre-check of `delete`). `findAll(Specification, Pageable)` serves lists.
+A list without a filter still goes through `findAll(Specification, Pageable)`, with `Specification.unrestricted()`.
+Overriding those two methods is therefore enough to customize every read. For example, you can fetch a `LAZY`
+association with a named entity graph:
 
 ```java
 public interface EmployeeRepository extends JpaDalRepository<Employee, Long> {
@@ -128,8 +131,8 @@ public interface EmployeeRepository extends JpaDalRepository<Employee, Long> {
 }
 ```
 
-The DAL does not read through `findById`; `save` and `delete` are write paths. None of them need an override.
-An existing `findAll(Pageable)` override is no longer reached by the DAL: move its annotations to
+The DAL does not read through `findById`. `save` and `delete` are write paths, and none of them need an override.
+An existing `findAll(Pageable)` override is no longer reached by the DAL. Move its annotations to
 `findAll(Specification, Pageable)`.
 
 ### 4. Override Lifecycle Hooks
@@ -166,24 +169,24 @@ public class ProductDalService extends JpaDal<Product, Long> {
 
 Available hooks (from `AbstractDal`):
 
-- `finalizeBeforeCreate/Update(E)` — Modify the entity inside the operation transaction, after validation and just
-  before persistence (changes made here are **not** re-validated)
-- `finalizeAfterCreate/Update/Read/ReadOne(E)` — Side-effects after the operation
-- `finalizeBeforeDelete/AfterDelete(I)` — Hooks around deletion (receive the entity id)
-- `defaultSort()` → `Sort` — Default sort order
-- `defaultFilter()` → `FilterNode?` — Implicit baseline filter (enforced on reads, updates and deletes).
-  Build the node type-safely with the `@Filterable`-generated `<Entity>Filter` builder or manually via the
+- `finalizeBeforeCreate/Update(E)`: Modifies the entity inside the operation transaction, after validation and just
+  before persistence. Changes made here are **not** re-validated.
+- `finalizeAfterCreate/Update/Read/ReadOne(E)`: Side-effects after the operation
+- `finalizeBeforeDelete/AfterDelete(E)`: Hooks around deletion, given the entity loaded for the delete
+- `defaultSort()` returns `Sort`: Default sort order
+- `defaultFilter()` returns `FilterNode?`: Implicit baseline filter, enforced on reads, updates, and deletes.
+  Build the node type-safely with the `@Filterable`-generated `<Entity>Filter` builder, or manually via the
   injected `filterBuilder` (see the [introspection module docs](./introspection.md)).
-  The delete pre-check runs inside the delete transaction and removes the loaded managed instance, so an
-  entity with a JPA `@Version` attribute is race-proof (concurrent modification → `409 Conflict`); without
-  `@Version` a theoretical intra-transaction window remains (known limitation)
+  The delete pre-check runs inside the delete transaction and removes the loaded managed instance. An entity with a
+  JPA `@Version` attribute is therefore race-proof: a concurrent modification results in `409 Conflict`. Without
+  `@Version`, a theoretical intra-transaction window remains (known limitation).
 
 ### 5. Use Filtering
 
 Clients send Turkraft filter expressions in the `q` parameter:
 
 ```bash
-curl 'http://localhost:8080/dal/v1/announcements?q=type:%27URGENT%27'
+curl -u developer:developer 'http://localhost:8080/dal/v1/announcements?q=type:%27WARNING%27'
 ```
 
 `JpaDal` converts this to a JPA `Specification` internally and passes it to the repository.
@@ -204,7 +207,7 @@ public class Product {
 }
 ```
 
-A create/update with invalid data raises `DalEntityValidationException` (400 HTTP response with field details).
+A create or update with invalid data raises `DalEntityValidationException` (a 400 HTTP response with field details).
 
 ## Example: The Product DAL
 
@@ -289,7 +292,7 @@ No module-specific configuration. See [Configuration Reference](../configuration
 
 ## See Also
 
-- [Getting Started](../getting-started.md) — The 3-file recipe (entity + repository + `@DalService`)
-- [Core Module](./core.md) — `AbstractDal` base class and lifecycle hooks
-- [REST API Guide](../rest-api.md) — How filtering works at the HTTP boundary
-- [Architecture](../architecture.md) — DAL lifecycle and transaction flow
+- [Getting Started](../getting-started.md): The 3-file recipe (entity, repository, and `@DalService`)
+- [Core Module](./core.md): `AbstractDal` base class and lifecycle hooks
+- [REST API Guide](../rest-api.md): How filtering works at the HTTP boundary
+- [Architecture](../architecture.md): DAL lifecycle and transaction flow

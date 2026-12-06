@@ -11,17 +11,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Guards the key design property: the synthesized per-DAL operations must appear <em>only</em> in the
- * branded {@code TELAIO} group, never in a consuming application's own {@link GroupedOpenApi} groups. With a
- * user-defined {@code OTHER} group present alongside the TELAIO group, the DAL paths must be in TELAIO and
- * absent from OTHER.
+ * Integration tests of the group isolation: the operations of the DALs appear in the {@code TELAIO} group
+ * only, not in a group of the application.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.MOCK,
@@ -35,15 +32,16 @@ class TelaioOpenApiGroupIsolationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    private final ObjectMapper json = JsonMapper.builder().build();
+    @Autowired
+    private ObjectMapper mapper;
 
     @Test
-    void dalOperations_shouldAppearInTelaioGroupOnly() throws Exception {
+    void dalOperations_appearInTheTelaioGroupOnly() throws Exception {
         JsonNode telaioPaths = apiDocs("/v3/api-docs/TELAIO").path("paths");
         assertThat(telaioPaths.has("/dal/v1/products")).isTrue();
         assertThat(telaioPaths.has("/dal/v1/notes")).isTrue();
 
-        // The consumer's own group must stay clean — no DAL operations leak into it.
+        // The consumer's own group must stay clean: no DAL operations leak into it.
         JsonNode otherPaths = apiDocs("/v3/api-docs/OTHER").path("paths");
         assertThat(otherPaths.has("/dal/v1/products")).isFalse();
         assertThat(otherPaths.has("/dal/v1/notes")).isFalse();
@@ -56,7 +54,7 @@ class TelaioOpenApiGroupIsolationTest {
             .andReturn()
             .getResponse()
             .getContentAsString();
-        return json.readTree(body);
+        return mapper.readTree(body);
     }
 
     /**

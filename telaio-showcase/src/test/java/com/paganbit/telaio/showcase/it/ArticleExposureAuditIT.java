@@ -16,11 +16,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Use case — a read-only resource via per-operation exposure, audit, and an implicit row-level read
- * filter. {@code articles} is declared with {@code operations = {READ, READ_ONE}} (writes are not exposed,
- * so they never reach the DAL), {@code @DalAudit}, and a
- * {@code defaultFilter()} that hides non-{@code PUBLISHED} articles from non-power users. This exercises
- * all three end-to-end.
+ * Integration tests for the {@code articles} DAL: the read-only exposure, the audit of the reads, and the
+ * default filter that hides the unpublished articles from plain users.
  */
 class ArticleExposureAuditIT extends AbstractShowcaseIT {
 
@@ -30,7 +27,7 @@ class ArticleExposureAuditIT extends AbstractShowcaseIT {
     private CapturingDalAuditEventStore auditStore;
 
     @Test
-    void readsAreAllowedForEveryRole() {
+    void reads_areAllowedForEveryRole() {
         for (String user : new String[]{DEVELOPER, ADMIN, USER}) {
             assertThat(list(user, DAL, "size=100").getStatusCode())
                 .as("read allowed for %s", user)
@@ -39,14 +36,14 @@ class ArticleExposureAuditIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void writesAreNotExposedAndReturn405ForEveryRole() {
+    void writes_returns405ForEveryRole() {
         String createBody = body(Map.of(
             "title", "Should never persist",
             "slug", "it-should-never-persist",
             "status", "DRAFT",
             "revisionCount", 0
         ));
-        // Writes are not exposed (operations = {READ, READ_ONE}); each URI still answers its read sibling,
+        // Writes are not exposed (@DalWeb(operations = {READ, READ_ONE})); each URI still answers its read sibling,
         // so a write is rejected with 405 (not exposed) rather than 403 (authorization).
         for (String user : new String[]{DEVELOPER, ADMIN, USER}) {
             assertThat(create(user, DAL, createBody).getStatusCode())
@@ -59,7 +56,7 @@ class ArticleExposureAuditIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void userSeesOnlyPublishedArticles() {
+    void read_asUser_returnsOnlyPublishedArticles() {
         JsonNode page = tree(list(USER, DAL, "size=100"));
         JsonNode content = page.get("content");
         assertThat(content.isEmpty()).as("there are published articles to see").isFalse();
@@ -71,7 +68,7 @@ class ArticleExposureAuditIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void powerUsersSeeNonPublishedArticles() {
+    void read_asPowerUser_returnsNonPublishedArticles() {
         JsonNode page = tree(list(DEVELOPER, DAL, "size=100"));
         boolean hasNonPublished = false;
         for (JsonNode article : page.get("content")) {
@@ -86,7 +83,7 @@ class ArticleExposureAuditIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void implicitFilterHidesADraftFromUserButNotFromPowerUser() {
+    void readOne_withDraft_hidesItFromUserOnly() {
         String draftId = findArticleIdWithStatus();
         assertThat(draftId).as("seed data contains a DRAFT article").isNotNull();
 
@@ -99,7 +96,7 @@ class ArticleExposureAuditIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void readOperationsAreAudited() {
+    void reads_areAudited() {
         auditStore.clear();
 
         ResponseEntity<String> listed = list(USER, DAL, "size=5");

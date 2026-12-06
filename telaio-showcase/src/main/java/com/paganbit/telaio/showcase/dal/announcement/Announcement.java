@@ -11,6 +11,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 
+/**
+ * An announcement, the entity of {@link AnnouncementDalService}. {@code @Filterable} generates its type-safe
+ * filter builder, {@code AnnouncementFilter}.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

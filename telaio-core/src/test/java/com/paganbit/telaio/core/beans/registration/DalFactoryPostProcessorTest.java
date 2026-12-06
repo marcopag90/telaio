@@ -13,6 +13,9 @@ import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalFactoryPostProcessor}: a Dal bean without DalService fails the context.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalFactoryPostProcessorTest {
 
@@ -27,7 +30,7 @@ class DalFactoryPostProcessorTest {
     }
 
     @Test
-    void postProcessBeanFactory_withoutDalBeans_shouldCompleteSilently() {
+    void postProcessBeanFactory_withoutDalBeans_completes() {
         when(beanFactory.getBeanNamesForType(Dal.class)).thenReturn(new String[0]);
 
         assertDoesNotThrow(() -> processor.postProcessBeanFactory(beanFactory));
@@ -36,7 +39,7 @@ class DalFactoryPostProcessorTest {
     }
 
     @Test
-    void postProcessBeanFactory_withAnnotatedDalBean_shouldCompleteSilently() {
+    void postProcessBeanFactory_withAnnotatedDalBean_completes() {
         when(beanFactory.getBeanNamesForType(Dal.class)).thenReturn(new String[]{"annotatedDal"});
         when(beanFactory.findAnnotationOnBean("annotatedDal", DalService.class))
             .thenReturn(AnnotatedStub.class.getAnnotation(DalService.class));
@@ -45,7 +48,7 @@ class DalFactoryPostProcessorTest {
     }
 
     @Test
-    void postProcessBeanFactory_withUnannotatedDalBean_shouldThrowDalDefinitionException() {
+    void postProcessBeanFactory_withUnannotatedDalBean_throwsDalDefinitionException() {
         when(beanFactory.getBeanNamesForType(Dal.class)).thenReturn(new String[]{"rogueDal"});
         when(beanFactory.findAnnotationOnBean("rogueDal", DalService.class)).thenReturn(null);
 

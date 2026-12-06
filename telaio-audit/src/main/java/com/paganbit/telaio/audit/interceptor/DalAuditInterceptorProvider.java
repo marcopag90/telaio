@@ -18,10 +18,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Contributes the audit interceptor to each DAL annotated with {@link DalAudit}.
- *
- * <p>Auditing is opt-in: DALs without the annotation are left untouched. Ordered as
- * {@link DalInterceptorProvider#AUDIT_PRECEDENCE}.</p>
+ * Contributes the {@link DalAuditInterceptor} of each DAL annotated with {@link DalAudit}, at
+ * {@link DalInterceptorProvider#AUDIT_PRECEDENCE}.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -34,6 +32,15 @@ public class DalAuditInterceptorProvider implements DalInterceptorProvider {
     private final @Nullable FilterStringConverter filterStringConverter;
     private final Clock clock;
 
+    /**
+     * Creates the provider.
+     *
+     * @param store                 the store of the events
+     * @param principalResolver     the resolver of the principal recorded on each event
+     * @param outcomeClassifier     the classifier of the failures
+     * @param filterStringConverter the converter rendering filters, or {@code null} for none
+     * @param clock                 the clock of the event timestamps
+     */
     public DalAuditInterceptorProvider(
         DalAuditEventStore store,
         DalAuditPrincipalResolver principalResolver,
@@ -71,7 +78,10 @@ public class DalAuditInterceptorProvider implements DalInterceptorProvider {
     }
 
     /**
-     * Normalizes the annotation's operation set: empty means all operations.
+     * Returns the operations audited under an annotation: all of them when it names none.
+     *
+     * @param definition the annotation of the DAL
+     * @return the audited operations
      */
     static Set<DalOperationType> auditedOperations(DalAudit definition) {
         return definition.operations().length == 0

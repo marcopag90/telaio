@@ -7,12 +7,12 @@ tools.
 
 Telaio provides two complementary observability paths:
 
-1. **Audit**: Record *what happened* — operation, arguments, outcome, principal, duration. Opt-in per DAL via
+1. **Audit**: Record *what happened*: operation, arguments, outcome, principal, and duration. Opt-in per DAL via
    `@DalAudit`.
-2. **Metrics**: Record *how fast* — latency distribution, success/error rates, throughput. On by default; tune per DAL
-   via `@DalMetrics`.
+2. **Metrics**: Record *how fast*: latency distribution, success and error rates, and throughput. On by default; tune per
+   DAL via `@DalMetrics`.
 
-Both apply to every invocation channel (REST, messaging, programmatic), not just REST.
+Both apply to every invocation channel (REST and in-process calls), not just REST.
 
 ## Audit
 
@@ -47,15 +47,15 @@ When `@DalAudit` is absent, no auditing is performed.
 Each audit event captures:
 
 - **timestamp**: ISO 8601 (e.g., `2025-07-01T10:30:45.123Z`)
-- **event**: `"dal.audit"` — emitted **only** in the JSON format; the TEXT (logfmt) format omits this field
+- **event**: `"dal.audit"`. It is emitted **only** in the JSON format; the TEXT (logfmt) format omits this field.
 - **dal**: The DAL name (e.g., `"products"`)
 - **operation**: The CRUD operation (`CREATE`, `READ`, `READ_ONE`, `UPDATE`, `DELETE`)
 - **principal**: Username or principal name (from Spring Security)
 - **outcome**: `SUCCESS`, `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `ERROR`, or `DENIED`
 - **durationMs**: Latency in milliseconds
-- **args**: Per-operation argument snapshot, keyed by parameter role (`input`, `id`, `patch`, `filter`, `pageable`);
-  every value is stringified with `String.valueOf(...)`. TEXT flattens the roles to `arg.<role>` fields; JSON nests them
-  under `args` with string values.
+- **args**: Per-operation argument snapshot, keyed by parameter role (`input`, `id`, `patch`, `filter`, and `pageable`).
+  Every value is stringified with `String.valueOf(...)`. TEXT flattens the roles to `arg.<role>` fields. JSON nests
+  them under `args` with string values.
 - **errorType**: Exception class name (present whenever the outcome is not SUCCESS)
 - **errorMessage**: Exception message (present whenever the outcome is not SUCCESS)
 - **mdc** (optional): Current MDC values if `telaio.audit.logging.include-mdc=true`
@@ -73,8 +73,8 @@ timestamp=2025-07-01T10:30:45.123Z dal=products operation=CREATE outcome=SUCCESS
 **Characteristics**:
 
 - One line per event
-- `key=value` pairs with quoting/escaping
-- Arguments flattened with `arg.` prefix
+- `key=value` pairs with quoting and escaping
+- Arguments flattened with the `arg.` prefix
 - Robust parsing with standard logfmt tooling
 
 #### JSON Format
@@ -101,7 +101,7 @@ JSON Lines (one JSON object per line) for log aggregation systems:
 - One JSON object per line
 - Nested `args` object (string values, keyed by parameter role)
 - Suitable for Elasticsearch, Splunk, Datadog, etc.
-- No timestamps/levels/logger names (message is the JSON payload)
+- No timestamps, levels, or logger names (the message is the JSON payload)
 
 ### Configuration
 
@@ -160,11 +160,12 @@ dedicated appender:
 
 **Key points**:
 
-- The audit appender's `<pattern>` is **`%msg%n`** (message + newline only). Do NOT include timestamp, level, or logger
-  name — the JSON event itself is the complete message.
+- The audit appender's `<pattern>` is **`%msg%n`** (message and newline only). Do NOT include the timestamp, level, or
+  logger name. The JSON event itself is the complete message.
 - `additivity="false"` prevents audit logs from propagating to the root logger and appearing in application logs.
 - Use a rolling policy to avoid unbounded file growth.
-- Do NOT wrap the JSON in another encoder (e.g., LogstashEncoder) — that would nest/escape the already-JSON message.
+- Do NOT wrap the JSON in another encoder (e.g., LogstashEncoder), because that would nest and escape the
+  already-JSON message.
 
 ### Outcomes
 
@@ -186,13 +187,12 @@ distinct from `ERROR`, so the trail separates misbehaving callers from genuine s
 {
   "outcome": "VALIDATION",
   "durationMs": 8,
-  "errorType": "com.paganbit.telaio.core.exception.DalEntityValidationException",
-  "errorMessage": "Validation failed for entity Product"
+  "errorType": "com.paganbit.telaio.core.exception.DalEntityValidationException"
 }
 ```
 
-**NOT_FOUND**: The target entity does not exist — or is hidden by the DAL's `defaultFilter()`,
-which is indistinguishable by design (client fault, HTTP 404). Useful to spot id probing.
+**NOT_FOUND**: The target entity does not exist, or it is hidden by the DAL's `defaultFilter()`. The two cases are
+indistinguishable by design (client fault, HTTP 404). The outcome is useful for spotting ID probing.
 
 ```json
 {
@@ -233,21 +233,21 @@ which is indistinguishable by design (client fault, HTTP 404). Useful to spot id
   "principal": "user",
   "durationMs": 2,
   "errorType": "com.paganbit.telaio.security.exception.DalAccessDeniedException",
-  "errorMessage": "Access denied"
+  "errorMessage": "Not authorized to create entity in DAL [products]"
 }
 ```
 
-The DENIED outcome is useful for security auditing — it shows denied access attempts and who tried
-them. `errorType`/`errorMessage` are present whenever the outcome is not `SUCCESS`.
+The DENIED outcome is useful for security auditing. It shows denied access attempts and who tried
+them. `errorType` and `errorMessage` are present whenever the outcome is not `SUCCESS`.
 
 DENIED covers only references to things that **exist**: an operation the principal may not perform, or a
-`q=`/`sort=` field that exists and is hidden from them (`DalFilterFieldNotReadableException` /
-`DalSortFieldNotReadableException` in `errorType`). A filter or sort key that does not exist on the
-entity at all — a typo, or a blind probe — is audited as **VALIDATION** instead, even on an RBAC-guarded
-DAL, so the trail separates real probing of hidden fields from client mistakes. The wire response is the
+`q=`/`sort=` field that exists and is hidden from them (`com.paganbit.telaio.core.exception.DalFilterFieldNotReadableException` or
+`com.paganbit.telaio.core.exception.DalSortFieldNotReadableException` in `errorType`). A filter or sort key that does not exist on the
+entity at all (a typo or a blind probe) is audited as **VALIDATION** instead, even on an RBAC-guarded
+DAL. This separates real probing of hidden fields from client mistakes. The wire response is the
 same generic 400 in both cases.
 
-> **Compatibility note for dashboard owners:** the `outcome` value space is extensible — new
+> **Compatibility note for dashboard owners:** the `outcome` value space is extensible. New
 > values may be introduced in future versions without changing the field schema (name and string
 > type stay stable). Consumers of the trail should tolerate unknown outcome strings.
 
@@ -269,8 +269,8 @@ enables correlation with distributed traces:
 }
 ```
 
-If you're using **Micrometer Tracing** (with `spring-cloud-starter-sleuth`), `traceId` and `spanId` are automatically
-populated in the MDC, and audit events inherit them.
+If you're using **Micrometer Tracing** (with a tracer bridge such as `micrometer-tracing-bridge-brave`), `traceId` and
+`spanId` are automatically populated in the MDC, and audit events inherit them.
 
 ### Parsing and Indexing
 
@@ -352,7 +352,7 @@ telaio:
 The `DalMetricsInterceptor` records each operation's:
 
 - **Duration** (latency in milliseconds)
-- **Outcome** (SUCCESS, CLIENT_ERROR or ERROR)
+- **Outcome** (SUCCESS, CLIENT_ERROR, or ERROR)
 - **Bucket** (time window the operation falls into)
 
 A **histogram** buckets latencies into configurable ranges (e.g., 1ms, 2ms, 4ms, 8ms, …). Statistics are computed per
@@ -379,7 +379,7 @@ telaio:
 
 #### JDBC Store (Persistent)
 
-When a `DataSource` is on the classpath, metrics are automatically persisted to the database. Buckets older than 7
+When a `DataSource` bean is available, metrics are automatically persisted to the database. Buckets older than 7
 days (configurable) are deleted periodically.
 
 **Supported platforms** (verified on every build):
@@ -405,7 +405,7 @@ telaio:
 ```
 
 When `initialize-schema: always`, Telaio creates the `telaio_metrics_bucket` table automatically. For production, use
-`initialize-schema: never` and manage schema externally:
+`initialize-schema: never` and manage the schema externally:
 
 The DDL is shipped per-vendor under
 `telaio-metrics/src/main/resources/com/paganbit/telaio/metrics/store/jdbc/schema-<platform>.sql`. The
@@ -436,10 +436,10 @@ CREATE INDEX IF NOT EXISTS @@table_name@@_ix1
 ```
 
 Each row is one completed time bucket per `(bucket_start, dal_name, operation, instance_id)`. Durations
-are stored in **nanoseconds** (`total_duration_nanos`, `min_duration_nanos`, `max_duration_nanos`);
-there is no outcome column — service errors are counted in `error_count` and client faults
-(validation, not-found, optimistic-lock conflicts) in `client_error_count`, alongside the overall
-`invocation_count`; the latency histogram is serialized into `histogram_counts`.
+are stored in **nanoseconds** (`total_duration_nanos`, `min_duration_nanos`, `max_duration_nanos`).
+There is no outcome column. Service errors are counted in `error_count`, and client faults
+(validation, not-found, optimistic-lock conflicts) are counted in `client_error_count`, alongside the overall
+`invocation_count`. The latency histogram is serialized into `histogram_counts`.
 
 > **Schema migration note:** the shipped DDL uses `CREATE TABLE IF NOT EXISTS` and never alters an
 > existing table. If you created the metrics table before `client_error_count` existed, add the
@@ -492,7 +492,7 @@ histogram_quantile(0.95, rate(telaio_dal_operation_seconds_bucket[5m]))
 # Success rate per DAL
 rate(telaio_dal_operation_seconds_count{outcome="success"}[5m]) / rate(telaio_dal_operation_seconds_count[5m])
 
-# Client-fault rate (validation, not-found, conflicts) — misbehaving callers, not service health
+# Client-fault rate (validation, not-found, conflicts): misbehaving callers, not service health
 rate(telaio_dal_operation_seconds_count{outcome="client_error"}[5m])
 ```
 
@@ -582,8 +582,8 @@ curl "http://localhost:8080/actuator/telaiometrics?top=5"
 
 Telaio integrates with **Micrometer Tracing** to correlate operations across services.
 
-If you include `spring-cloud-starter-sleuth` (Spring Boot 3+) or `io.micrometer:micrometer-tracing-bridge-brave` (Spring
-Boot 4+), trace IDs are automatically propagated:
+If you include a Micrometer Tracing bridge such as `io.micrometer:micrometer-tracing-bridge-brave`, trace IDs are
+automatically propagated:
 
 ```xml
 <dependency>
@@ -597,11 +597,10 @@ Boot 4+), trace IDs are automatically propagated:
 </dependency>
 ```
 
-When enabled, every DAL operation includes the current trace/span IDs, which:
+When enabled, every DAL operation includes the current trace and span IDs, which:
 
-- Appear in audit event's MDC (if `include-mdc=true`)
-- Are passed to Micrometer metrics (if `micrometer.enabled=true`)
-- Appear in your application's logs (standard Spring Sleuth integration)
+- Appear in the audit event's MDC (if `include-mdc=true`)
+- Appear in your application's logs (standard Micrometer Tracing integration)
 
 **Example Zipkin configuration**:
 
@@ -614,7 +613,7 @@ management:
       endpoint: http://zipkin:9411/api/v2/spans
 ```
 
-Then trace a request in Zipkin's UI to see all DAL operations and their latencies correlated with your application's
+Then trace a request in Zipkin's UI to see all DAL operations and their latencies, correlated with your application's
 other operations.
 
 ## Combining Audit and Metrics
@@ -658,7 +657,7 @@ management:
 
 ## Dashboarding Example (Grafana + PostgreSQL)
 
-If using JDBC metrics storage, you can query the metrics table directly from Grafana:
+If you use JDBC metrics storage, you can query the metrics table directly from Grafana:
 
 ```sql
 -- Average latency per DAL per hour (durations are stored in nanoseconds)
@@ -689,21 +688,21 @@ ORDER BY success_rate ASC
 
 - Ensure `@DalAudit` is present on the DAL service.
 - Check that the logger category matches your Logback configuration (default: `com.paganbit.telaio.audit.AUDIT`).
-- Verify the Logback configuration routes the category to the correct appender.
+- Verify that the Logback configuration routes the category to the correct appender.
 
 **Metrics not persisting**:
 
 - Ensure `telaio.metrics.enabled=true` (default).
 - Check that a `DataSource` bean is available (Spring Data JPA or similar).
 - Verify `telaio.metrics.jdbc.enabled=true` (default).
-- Ensure schema is initialized (`initialize-schema: always` or `create` the schema manually).
+- Ensure the schema is initialized (`initialize-schema: always`, or create the schema manually).
 
 **Micrometer metrics missing from Prometheus**:
 
 - Ensure `telaio.metrics.micrometer.enabled=true`.
 - Check that a `MeterRegistry` bean is available (Spring Boot auto-creates one when Micrometer is on the classpath).
 - Verify the metric name in Prometheus (default: `telaio_dal_operation_seconds`).
-- Check Prometheus scrape configuration and targets.
+- Check the Prometheus scrape configuration and targets.
 
 **High audit overhead**:
 

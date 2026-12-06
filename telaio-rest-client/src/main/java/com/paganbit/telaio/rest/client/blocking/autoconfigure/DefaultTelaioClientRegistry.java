@@ -16,16 +16,10 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * {@link TelaioClientRegistry} over the configured connections. Each client is built lazily,
- * once per connection:
- * <ol>
- *   <li>Spring Boot's autoconfigured {@link RestClient.Builder} is cloned, inheriting
- *       {@code spring.http.client.*} settings, SSL, observation and every
- *       {@code RestClientCustomizer};</li>
- *   <li>the connection's base URL and static default headers are applied;</li>
- *   <li>every {@link TelaioRestClientCustomizer} bean runs, in order;</li>
- *   <li>the resulting {@link RestClient} is handed to {@link TelaioRestClient#create}.</li>
- * </ol>
+ * {@link TelaioClientRegistry} that builds one client per connection, on first use.
+ *
+ * <p>The client is built from a clone of the autoconfigured {@link RestClient.Builder}, with the base URL
+ * and the default headers of the connection and every {@link TelaioRestClientCustomizer} bean applied.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0

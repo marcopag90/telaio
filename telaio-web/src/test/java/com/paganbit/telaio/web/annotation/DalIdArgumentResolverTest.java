@@ -1,10 +1,13 @@
 package com.paganbit.telaio.web.annotation;
 
 import com.paganbit.telaio.core.Dal;
+import com.paganbit.telaio.core.exception.DalNotFoundException;
+import com.paganbit.telaio.core.registry.DalDefinitionEntry;
 import com.paganbit.telaio.core.registry.DalManager;
 import com.paganbit.telaio.introspection.DefaultSimpleTypePredicate;
 import com.paganbit.telaio.rest.contract.DalIdCodecException;
 import com.paganbit.telaio.web.DalRestApiV1;
+import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +32,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalIdArgumentResolver}: the decoding of simple and complex ids, and the rejection of
+ * unknown, internal, and hidden DALs before the id is decoded.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalIdArgumentResolverTest {
 
@@ -50,19 +57,24 @@ class DalIdArgumentResolverTest {
     @Mock
     private JavaType javaType;
 
+    private static final DalDefinitionEntry EXPOSED = new DalDefinitionEntry("testDal", StubDal.class);
+    private static final DalDefinitionEntry INTERNAL = new DalDefinitionEntry("testDal", StubDal.class, true);
+    private static final DalDefinitionEntry HIDDEN = new DalDefinitionEntry("testDal", HiddenDal.class);
+
     private DalIdArgumentResolver resolver;
     private Map<String, String> pathVariables;
 
     @BeforeEach
     void setUp() {
-        resolver = new DalIdArgumentResolver(dalManager, objectMapper, new DefaultSimpleTypePredicate());
+        resolver = new DalIdArgumentResolver(
+            dalManager, new DalRestChannelDefinition(), objectMapper, new DefaultSimpleTypePredicate());
         pathVariables = new HashMap<>();
         pathVariables.put(DalRestApiV1.PATH_VARIABLE_DAL_NAME, "testDal");
         pathVariables.put(DalRestApiV1.PATH_VARIABLE_ID, "123");
     }
 
     @Test
-    void supportsParameter_shouldReturnTrue_whenParameterHasDalIdAnnotation() throws NoSuchMethodException {
+    void supportsParameter_withDalId_isTrue() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -70,7 +82,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void supportsParameter_shouldReturnFalse_whenParameterDoesNotHaveDalIdAnnotation() throws NoSuchMethodException {
+    void supportsParameter_withoutDalId_isFalse() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithoutDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -78,7 +90,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldConvertSimpleIdType() throws Exception {
+    void resolveArgument_convertsASimpleId() throws Exception {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -86,6 +98,7 @@ class DalIdArgumentResolverTest {
             HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
             RequestAttributes.SCOPE_REQUEST
         )).thenReturn(pathVariables);
+        doReturn(EXPOSED).when(dalManager).getDefinitionByName(anyString());
         doReturn(dalService).when(dalManager).getServiceByName(anyString());
         doReturn(Long.class).when(dalService).getIdClass();
         doReturn(javaType).when(objectMapper).constructType(any(Class.class));
@@ -98,7 +111,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldDecodeAndDeserializeComplexIdType() throws Exception {
+    void resolveArgument_decodesAndDeserializesAComplexId() throws Exception {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -111,6 +124,7 @@ class DalIdArgumentResolverTest {
             HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
             RequestAttributes.SCOPE_REQUEST
         )).thenReturn(pathVariables);
+        doReturn(EXPOSED).when(dalManager).getDefinitionByName(anyString());
         doReturn(dalService).when(dalManager).getServiceByName(anyString());
         doReturn(ComplexId.class).when(dalService).getIdClass();
         doReturn(javaType).when(objectMapper).constructType(any(Class.class));
@@ -123,7 +137,60 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenPathVariablesAreMissing() throws NoSuchMethodException {
+    void resolveArgument_withUnknownDal_throwsNotFoundWithoutTouchingTheBeanFactory() throws NoSuchMethodException {
+        Method method = TestController.class.getMethod("methodWithDalId", Object.class);
+        MethodParameter parameter = new MethodParameter(method, 0);
+
+        when(webRequest.getAttribute(
+            HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
+            RequestAttributes.SCOPE_REQUEST
+        )).thenReturn(pathVariables);
+        doThrow(new DalNotFoundException("testDal")).when(dalManager).getDefinitionByName("testDal");
+
+        assertThrows(DalNotFoundException.class, () ->
+            resolver.resolveArgument(parameter, null, webRequest, binderFactory));
+        verify(dalManager, never()).getServiceByName(anyString());
+    }
+
+    @Test
+    void resolveArgument_withInternalDal_throwsTheSameNotFoundAsAnUnknownName() throws NoSuchMethodException {
+        Method method = TestController.class.getMethod("methodWithDalId", Object.class);
+        MethodParameter parameter = new MethodParameter(method, 0);
+
+        when(webRequest.getAttribute(
+            HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
+            RequestAttributes.SCOPE_REQUEST
+        )).thenReturn(pathVariables);
+        doReturn(INTERNAL).when(dalManager).getDefinitionByName("testDal");
+
+        DalNotFoundException ex = assertThrows(DalNotFoundException.class, () ->
+            resolver.resolveArgument(parameter, null, webRequest, binderFactory));
+        assertEquals("DAL service not found: testDal", ex.getMessage());
+        verify(dalManager, never()).getServiceByName(anyString());
+    }
+
+    @Test
+    void resolveArgument_withDalHiddenFromRest_throwsNotFoundBeforeDecodingTheId() throws NoSuchMethodException {
+        Method method = TestController.class.getMethod("methodWithDalId", Object.class);
+        MethodParameter parameter = new MethodParameter(method, 0);
+
+        // A malformed id must not turn into a 400 that reveals the DAL exists.
+        pathVariables.put(DalRestApiV1.PATH_VARIABLE_ID, "not-an-id");
+        when(webRequest.getAttribute(
+            HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
+            RequestAttributes.SCOPE_REQUEST
+        )).thenReturn(pathVariables);
+        doReturn(HIDDEN).when(dalManager).getDefinitionByName("testDal");
+
+        DalNotFoundException ex = assertThrows(DalNotFoundException.class, () ->
+            resolver.resolveArgument(parameter, null, webRequest, binderFactory));
+        assertEquals("DAL service not found: testDal", ex.getMessage());
+        verify(dalManager, never()).getServiceByName(anyString());
+        verifyNoInteractions(objectMapper);
+    }
+
+    @Test
+    void resolveArgument_withoutPathVariables_throwsIllegalStateException() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -137,7 +204,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenIdOrDalNameIsMissing() throws NoSuchMethodException {
+    void resolveArgument_withoutIdOrDalName_throwsIllegalStateException() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -162,7 +229,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenBase64IsInvalid() throws NoSuchMethodException {
+    void resolveArgument_withInvalidBase64_throwsDalIdCodecException() throws NoSuchMethodException {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -171,6 +238,7 @@ class DalIdArgumentResolverTest {
             HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
             RequestAttributes.SCOPE_REQUEST
         )).thenReturn(pathVariables);
+        doReturn(EXPOSED).when(dalManager).getDefinitionByName(anyString());
         doReturn(dalService).when(dalManager).getServiceByName(anyString());
         doReturn(ComplexId.class).when(dalService).getIdClass();
 
@@ -180,7 +248,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldThrowException_whenJsonProcessingFails() throws Exception {
+    void resolveArgument_withMalformedJson_throwsDalIdCodecException() throws Exception {
         Method method = TestController.class.getMethod("methodWithDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -192,6 +260,7 @@ class DalIdArgumentResolverTest {
             HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
             RequestAttributes.SCOPE_REQUEST
         )).thenReturn(pathVariables);
+        doReturn(EXPOSED).when(dalManager).getDefinitionByName(anyString());
         doReturn(dalService).when(dalManager).getServiceByName(anyString());
         doReturn(ComplexId.class).when(dalService).getIdClass();
         doReturn(javaType).when(objectMapper).constructType(any(Class.class));
@@ -205,7 +274,7 @@ class DalIdArgumentResolverTest {
     }
 
     @Test
-    void resolveArgument_shouldUseCustomPathVariableName() throws Exception {
+    void resolveArgument_usesTheCustomPathVariableName() throws Exception {
         Method method = TestController.class.getMethod("methodWithCustomDalId", Object.class);
         MethodParameter parameter = new MethodParameter(method, 0);
 
@@ -214,6 +283,7 @@ class DalIdArgumentResolverTest {
             HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE,
             RequestAttributes.SCOPE_REQUEST
         )).thenReturn(pathVariables);
+        doReturn(EXPOSED).when(dalManager).getDefinitionByName(anyString());
         doReturn(dalService).when(dalManager).getServiceByName(anyString());
         doReturn(Long.class).when(dalService).getIdClass();
         doReturn(javaType).when(objectMapper).constructType(any(Class.class));
@@ -241,5 +311,12 @@ class DalIdArgumentResolverTest {
     }
 
     record ComplexId(String name, int value) {
+    }
+
+    abstract static class StubDal implements Dal<Object, Object> {
+    }
+
+    @DalWeb(operations = {})
+    abstract static class HiddenDal implements Dal<Object, Object> {
     }
 }

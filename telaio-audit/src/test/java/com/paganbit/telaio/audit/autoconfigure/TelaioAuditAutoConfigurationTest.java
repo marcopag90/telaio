@@ -37,9 +37,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * Verifies channel-agnostic auditing: no telaio-web class is involved — DALs are invoked
- * programmatically, and the audit proxy applied by the core interception infrastructure records
- * the events.
+ * Unit tests for {@link TelaioAuditAutoConfiguration}: the beans registered, their fallbacks, and the
+ * auditing of a DAL invoked in process.
  */
 class TelaioAuditAutoConfigurationTest {
 
@@ -52,7 +51,7 @@ class TelaioAuditAutoConfigurationTest {
             () -> new SpringValidatorAdapter(mock(jakarta.validation.Validator.class)));
 
     @Test
-    void auditedDal_invokedProgrammatically_shouldStoreEvents() {
+    void auditedDal_invokedInProcess_storesEvents() {
         contextRunner
             .withBean(RecordingDalAuditEventStore.class)
             .withBean(AuditedStubDal.class)
@@ -74,7 +73,7 @@ class TelaioAuditAutoConfigurationTest {
     }
 
     @Test
-    void dalWithoutDalAudit_shouldNotBeProxiedNorAudited() {
+    void dalWithoutDalAudit_isNeitherProxiedNorAudited() {
         contextRunner
             .withBean(RecordingDalAuditEventStore.class)
             .withBean(PlainStubDal.class)
@@ -89,7 +88,7 @@ class TelaioAuditAutoConfigurationTest {
     }
 
     @Test
-    void userDefinedStore_shouldReplaceTheLoggingDefault() {
+    void userDefinedStore_replacesTheLoggingDefault() {
         contextRunner
             .withBean(RecordingDalAuditEventStore.class)
             .run(context -> assertThat(context.getBean(DalAuditEventStore.class))
@@ -97,13 +96,13 @@ class TelaioAuditAutoConfigurationTest {
     }
 
     @Test
-    void defaultFormat_shouldRegisterLogfmtFormatter() {
+    void defaultFormat_registersTheLogfmtFormatter() {
         contextRunner.run(context -> assertThat(context.getBean(DalAuditEventFormatter.class))
             .isInstanceOf(LogfmtDalAuditEventFormatter.class));
     }
 
     @Test
-    void jsonFormat_shouldRegisterJsonFormatter() {
+    void jsonFormat_registersTheJsonFormatter() {
         contextRunner
             .withPropertyValues("telaio.audit.logging.format=JSON")
             .run(context -> assertThat(context.getBean(DalAuditEventFormatter.class))
@@ -111,7 +110,7 @@ class TelaioAuditAutoConfigurationTest {
     }
 
     @Test
-    void loggingProperties_shouldBind() {
+    void loggingProperties_bind() {
         contextRunner
             .withPropertyValues(
                 "telaio.audit.logging.format=JSON",
@@ -127,7 +126,7 @@ class TelaioAuditAutoConfigurationTest {
     }
 
     @Test
-    void userDefinedFormatter_shouldReplaceTheDefault() {
+    void userDefinedFormatter_replacesTheDefault() {
         DalAuditEventFormatter custom = event -> "custom";
         contextRunner
             .withBean(DalAuditEventFormatter.class, () -> custom)
@@ -135,7 +134,7 @@ class TelaioAuditAutoConfigurationTest {
     }
 
     @Test
-    void withSpringSecurityOnClasspath_shouldRegisterSecurityAwareBeans() {
+    void withSpringSecurityOnClasspath_registersTheSecurityAwareBeans() {
         contextRunner.run(context -> {
             assertThat(context).hasSingleBean(SecurityContextDalAuditPrincipalResolver.class);
             assertThat(context).hasSingleBean(SecurityDalAuditOutcomeClassifier.class);

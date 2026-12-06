@@ -44,10 +44,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
- * Pure unit tests for {@link MongoDal}'s setter-based wiring and {@link MongoDal#afterPropertiesSet()}
- * lifecycle. The Spring-managed end-to-end path (component scanning, generic-aware repository
- * autowiring, CGLIB interception) is not exercised here; repository-and-template behavior against a
- * real server is covered by {@code MongoDalIntegrationTest}.
+ * Unit tests for {@link MongoDal}: the wiring, the lifecycle, the delegation of each operation, and the
+ * default filter.
  */
 @ExtendWith(MockitoExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

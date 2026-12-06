@@ -22,6 +22,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 
+/**
+ * Unit tests for {@link DefaultDalValidator}: violations are reported under JSON names, an untranslatable path
+ * keeps the original error, and null collaborators are rejected.
+ */
 @ExtendWith(MockitoExtension.class)
 class DefaultDalValidatorTest {
 
@@ -34,7 +38,7 @@ class DefaultDalValidatorTest {
     }
 
     @Test
-    void validate_validObject_shouldNotThrow() {
+    void validate_withValidObject_doesNotThrow() {
         TestEntity entity = new TestEntity();
 
         DefaultDalValidator target = dalValidator(validator);
@@ -43,7 +47,7 @@ class DefaultDalValidatorTest {
     }
 
     @Test
-    void validate_invalidObject_shouldThrowWithTheCollectedErrors() {
+    void validate_withInvalidObject_throwsWithTheCollectedErrors() {
         TestEntity entity = new TestEntity();
         doAnswer(invocation -> {
             BeanPropertyBindingResult errors = invocation.getArgument(1);
@@ -81,7 +85,7 @@ class DefaultDalValidatorTest {
     }
 
     @Test
-    void validate_invalidRenamedField_shouldReportJsonPropertyName() {
+    void validate_withInvalidRenamedField_reportsTheJsonPropertyName() {
         // A field renamed via @JsonProperty must be reported to the client by its JSON name, not the
         // Java property name returned by bean validation.
         RenamedEntity entity = new RenamedEntity();
@@ -105,7 +109,7 @@ class DefaultDalValidatorTest {
     }
 
     @Test
-    void validate_unresolvableFieldPath_shouldKeepTheOriginalError() {
+    void validate_withUnresolvableFieldPath_keepsTheOriginalError() {
         // A path the resolver cannot translate (e.g. an indexed segment) must fall through unchanged:
         // error reporting never breaks.
         TestEntity entity = new TestEntity();

@@ -19,7 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /**
- * Verifies the conditional wiring of {@link TelaioMetricsEndpointAutoConfiguration}.
+ * Unit tests for {@link TelaioMetricsEndpointAutoConfiguration}: the conditions under which the endpoint is
+ * registered.
  */
 class TelaioMetricsEndpointAutoConfigurationTest {
 

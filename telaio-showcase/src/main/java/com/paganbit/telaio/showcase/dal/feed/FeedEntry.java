@@ -8,6 +8,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * An activity feed entry, the entity of {@link FeedEntryDalService}.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

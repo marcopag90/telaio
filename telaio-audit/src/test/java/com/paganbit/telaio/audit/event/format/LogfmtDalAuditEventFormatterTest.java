@@ -13,6 +13,10 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link LogfmtDalAuditEventFormatter}: the fields of the line, and the quoting and escaping
+ * of values.
+ */
 class LogfmtDalAuditEventFormatterTest {
 
     private static final Instant TS = Instant.parse("2026-06-12T10:00:00Z");
@@ -20,7 +24,7 @@ class LogfmtDalAuditEventFormatterTest {
     private final LogfmtDalAuditEventFormatter formatter = new LogfmtDalAuditEventFormatter(false);
 
     @Test
-    void successfulEvent_shouldRenderFlattenedArgsAndNoErrorFields() {
+    void successfulEvent_rendersFlattenedArgsAndNoErrorFields() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "products", DalOperationType.CREATE, "admin",
             Map.of("input", Map.of("name", "Widget")), DalAuditOutcome.SUCCESS, null, null,
@@ -32,7 +36,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void failedEvent_shouldIncludeErrorFields() {
+    void failedEvent_includesTheErrorFields() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "products", DalOperationType.DELETE, "user", Map.of("id", 5L),
             DalAuditOutcome.DENIED, "java.lang.SecurityException", "forbidden", Duration.ofMillis(3));
@@ -44,7 +48,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void valuesWithDelimiters_shouldBeQuotedAndEscaped() {
+    void valuesWithDelimiters_areQuotedAndEscaped() {
         Map<String, Object> args = new LinkedHashMap<>();
         args.put("note", "a \"quoted\" line\nwith breaks\tand\ttabs");
         DalAuditEvent event = new DalAuditEvent(
@@ -61,7 +65,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void nullPrincipal_shouldRenderLiteralNull() {
+    void nullPrincipal_rendersLiteralNull() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "products", DalOperationType.READ_ONE, null, Map.of("id", 1L),
             DalAuditOutcome.SUCCESS, null, null, Duration.ofMillis(1));
@@ -70,7 +74,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void includeMdc_shouldAppendSortedMdcFields() {
+    void includeMdc_appendsSortedMdcFields() {
         LogfmtDalAuditEventFormatter withMdc = new LogfmtDalAuditEventFormatter(true);
         DalAuditEvent event = new DalAuditEvent(
             TS, "products", DalOperationType.READ_ONE, "admin", Map.of("id", 1L),
@@ -87,7 +91,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void includeMdcDisabled_shouldOmitMdcFields() {
+    void includeMdcDisabled_omitsTheMdcFields() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "products", DalOperationType.READ_ONE, "admin", Map.of("id", 1L),
             DalAuditOutcome.SUCCESS, null, null, Duration.ofMillis(1));
@@ -101,7 +105,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void emptyStringValue_shouldRenderQuotedEmpty() {
+    void emptyStringValue_rendersQuotedEmpty() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "products", DalOperationType.CREATE, "admin", Map.of("input", ""),
             DalAuditOutcome.SUCCESS, null, null, Duration.ofMillis(1));
@@ -110,7 +114,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void controlCharValue_shouldBeReplacedBySpace() {
+    void controlCharValue_isReplacedBySpace() {
         // Build the control character in code (no literal/escape in source) so it survives intact.
         String control = String.valueOf((char) 1);
         DalAuditEvent event = new DalAuditEvent(
@@ -125,7 +129,7 @@ class LogfmtDalAuditEventFormatterTest {
     }
 
     @Test
-    void nullArgValue_shouldRenderLiteralNull() {
+    void nullArgValue_rendersLiteralNull() {
         Map<String, Object> args = new LinkedHashMap<>();
         args.put("id", null);
         DalAuditEvent event = new DalAuditEvent(

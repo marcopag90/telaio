@@ -9,10 +9,8 @@ import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link EntityDefaultSortResolver} against a bare {@link MongoMappingContext} —
- * no server needed. Mongo has no composite-id concept, so there are only three shapes: implicit
- * {@code id} property, explicit {@code @Id} property, and no id property at all (raw {@code _id}
- * fallback).
+ * Unit tests for {@link EntityDefaultSortResolver} on a bare {@link MongoMappingContext}: the default sort
+ * of each id shape.
  */
 class EntityDefaultSortResolverTest {
 

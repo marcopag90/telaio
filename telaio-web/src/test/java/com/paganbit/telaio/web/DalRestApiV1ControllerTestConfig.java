@@ -16,6 +16,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * The test configuration of {@link DalRestApiV1ControllerTest}: the web autoconfiguration and a stub DAL.
+ */
 @TestConfiguration
 @Import(TelaioWebAutoConfiguration.class)
 @ImportAutoConfiguration(DataWebAutoConfiguration.class)

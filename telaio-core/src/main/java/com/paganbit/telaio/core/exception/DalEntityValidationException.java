@@ -5,8 +5,7 @@ import org.springframework.validation.FieldError;
 import java.util.List;
 
 /**
- * Exception thrown when validation fails in the Telaio Data Access Layer.
- * Contains a list of validation errors that occurred during validation.
+ * Thrown when an entity fails validation.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -16,18 +15,18 @@ public class DalEntityValidationException extends RuntimeException {
     private final List<FieldError> errors;
 
     /**
-     * Returns the list of validation errors that caused this exception.
+     * Returns the validation errors.
      *
-     * @return a list of Spring {@link FieldError} instances containing validation error details
+     * @return the field errors, one per violated constraint
      */
     public List<FieldError> getErrors() {
         return errors;
     }
 
     /**
-     * Constructs a new DalValidatorException with the specified validation errors.
+     * Creates the exception.
      *
-     * @param errors a list of Spring {@link FieldError} instances containing validation error details
+     * @param errors the field errors, one per violated constraint
      */
     public DalEntityValidationException(List<FieldError> errors) {
         this.errors = errors;

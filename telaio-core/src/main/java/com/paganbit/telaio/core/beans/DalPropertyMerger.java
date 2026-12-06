@@ -3,7 +3,7 @@ package com.paganbit.telaio.core.beans;
 import java.util.Map;
 
 /**
- * Defines a contract to merge a map of properties into an existing entity instance.
+ * Merges a map of properties into an existing entity.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -11,12 +11,10 @@ import java.util.Map;
 public interface DalPropertyMerger {
 
     /**
-     * Merges the provided property values into the given target object.
-     * Implementations are expected to map each property entry to its corresponding
-     * field or setter on the target and apply type conversion when needed.
+     * Merges the given property values into the target, in place.
      *
-     * @param properties the incoming field-value map
-     * @param target     the object that receives the merged property values
+     * @param properties the properties to apply, keyed by property name
+     * @param target     the entity that receives them
      */
     void merge(Map<String, Object> properties, Object target);
 }

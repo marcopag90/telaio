@@ -1,14 +1,19 @@
 package com.paganbit.telaio.rest.contract;
 
 /**
- * Raised by a DAL ID path-segment codec when an ID segment cannot be encoded or decoded
- * (e.g. malformed Base64 for a composite key).
+ * Thrown when an ID path segment cannot be encoded or decoded.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 public class DalIdCodecException extends RuntimeException {
 
+    /**
+     * Creates the exception with its cause.
+     *
+     * @param message the reason the segment was rejected
+     * @param cause   the underlying failure
+     */
     public DalIdCodecException(String message, Throwable cause) {
         super(message, cause);
     }

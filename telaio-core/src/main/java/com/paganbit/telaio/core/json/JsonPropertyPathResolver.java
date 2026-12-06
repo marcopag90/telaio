@@ -21,11 +21,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * for a given root type. {@code @JsonProperty} and {@code PropertyNamingStrategy} renames are
  * honored, across nested objects and collections.
  *
- * <p>The forward direction ({@link #toJsonPath}/{@link #toJsonPaths}) maps Java names to the names
- * clients see on the wire; an unresolvable segment yields {@code null}. The reverse direction maps
- * wire names back to Java names: {@link #resolveJavaPath} reports the first segment that does not
- * resolve, {@link #toJavaPath} is its lenient form. Resolution uses Jackson introspection; per-class
- * name maps are cached.</p>
+ * <p>The forward direction ({@link #toJsonPath}, {@link #toJsonPaths}) maps Java names to wire names;
+ * an unresolvable segment yields {@code null}. The reverse direction maps wire names back to Java
+ * names: {@link #resolveJavaPath} reports the first segment that does not resolve, {@link #toJavaPath}
+ * is its lenient form.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -33,8 +32,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class JsonPropertyPathResolver {
 
     /**
-     * Reference accessor segments a backend may append to a property path (e.g. the keys of a Mongo
-     * {@code DBRef}); they are never checked against the bean.
+     * Reference accessor segments a backend may append to a property path; never checked against the
+     * bean.
      */
     private static final Set<String> REFERENCE_KEY_SEGMENTS = Set.of("$id", "$ref", "$db");
 
@@ -46,6 +45,11 @@ public class JsonPropertyPathResolver {
     private final Map<Class<?>, Map<String, PropertyMeta>> deserializationNames = new ConcurrentHashMap<>();
     private final Map<Class<?>, Map<String, PropertyMeta>> javaNames = new ConcurrentHashMap<>();
 
+    /**
+     * Creates the resolver.
+     *
+     * @param objectMapper the mapper whose naming configuration the translation follows
+     */
     public JsonPropertyPathResolver(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
@@ -62,7 +66,7 @@ public class JsonPropertyPathResolver {
     public record JavaPathResolution(String javaPath, @Nullable String unresolvedSegment) {
 
         /**
-         * Whether the whole path resolved (no segment failed on a bean type).
+         * Returns whether the whole path resolved.
          *
          * @return {@code true} when {@link #unresolvedSegment()} is {@code null}
          */
@@ -75,10 +79,9 @@ public class JsonPropertyPathResolver {
      * Translates a single dot-notation Java-property path into its JSON-name equivalent.
      *
      * @param rootType         the type the path is rooted at
-     * @param javaPath         the dot-notation path of Java property names (e.g. {@code address.zipCode})
-     * @param forSerialization {@code true} to use the serialization view (output) — a property Jackson never
-     *                         writes (e.g. {@code @JsonProperty(access = WRITE_ONLY)}) does not resolve in
-     *                         it; {@code false} for the deserialization view (input)
+     * @param javaPath         the dot-notation path of Java property names
+     * @param forSerialization {@code true} for the serialization view, in which a property Jackson never
+     *                         writes does not resolve; {@code false} for the deserialization view
      * @return the translated JSON-name path, or {@code null} if any segment cannot be resolved
      */
     public @Nullable String toJsonPath(Class<?> rootType, String javaPath, boolean forSerialization) {
@@ -97,17 +100,13 @@ public class JsonPropertyPathResolver {
     }
 
     /**
-     * Translates a single dot-notation JSON-name path into its underlying Java-property path — the
-     * reverse of {@link #toJsonPath}. Resolution honors {@code PropertyNamingStrategy} and
-     * {@code @JsonProperty} renames in either Jackson view (serialization and deserialization names are
-     * both accepted), and also accepts the Java names of the properties and declared fields.
+     * Translates a single dot-notation JSON-name path into its Java-property path, leniently: a segment
+     * that cannot be matched, and every segment after it, is kept verbatim.
      *
-     * <p>This translation is <em>lenient</em>: a segment that cannot be matched is appended verbatim
-     * (and so are all segments after it), so the caller always receives a usable path. Use
-     * {@link #resolveJavaPath} to learn whether a segment failed.</p>
+     * <p>Serialization names, deserialization names, and Java names are all accepted.</p>
      *
      * @param rootType the type the path is rooted at
-     * @param jsonPath the dot-notation path of JSON wire names (e.g. {@code address.zip_code})
+     * @param jsonPath the dot-notation path of JSON wire names
      * @return the path translated to Java property names, with unresolvable segments left unchanged
      */
     public String toJavaPath(Class<?> rootType, String jsonPath) {
@@ -119,15 +118,14 @@ public class JsonPropertyPathResolver {
      * Java property name and reporting the first segment that does not exist on the bean type it is
      * applied to.
      *
-     * <p>Segments are checked as long as the current type is a bean (collections and arrays are unwrapped
-     * to their element type); a segment applied to a scalar type is reported as unresolved. Checking
-     * stops — and the remaining segments pass through verbatim — once the path enters a type whose keys
-     * are not introspectable ({@code Map}, {@code Object}, {@code JsonNode}) or reaches a reference
-     * accessor segment ({@code $id}, {@code $ref}, {@code $db} — the keys of a stored document
-     * reference).</p>
+     * <p>Segments are checked as long as the current type is a bean, with collections and arrays
+     * unwrapped to their element type; a segment applied to a scalar type is reported as unresolved.
+     * Checking stops, and the remaining segments pass through verbatim, once the path enters an
+     * {@linkplain #isOpaque opaque} type or reaches a {@linkplain #isReferenceKeySegment reference
+     * accessor} segment.</p>
      *
      * @param rootType the type the path is rooted at
-     * @param jsonPath the dot-notation path of JSON (or Java) property names
+     * @param jsonPath the dot-notation path of JSON or Java property names
      * @return the resolution outcome, never {@code null}
      * @since 2.0.0
      */
@@ -153,7 +151,7 @@ public class JsonPropertyPathResolver {
                         currentType = meta.type();
                         continue;
                     }
-                    // Unknown on a bean type: report it, and stop tracking the type chain — this and every
+                    // Unknown on a bean type: report it, and stop tracking the type chain; this and every
                     // remaining segment pass through unchanged.
                     unresolvedSegment = part;
                     checking = false;
@@ -166,12 +164,12 @@ public class JsonPropertyPathResolver {
 
     /**
      * Translates a set of Java-property paths into their JSON-name equivalents, dropping any path that
-     * cannot be resolved (deny by default).
+     * cannot be resolved.
      *
      * @param rootType         the type the paths are rooted at
      * @param javaPaths        the dot-notation paths of Java property names
-     * @param forSerialization {@code true} to use the serialization view (output), {@code false} for the
-     *                         deserialization view (input)
+     * @param forSerialization {@code true} for the serialization view, {@code false} for the
+     *                         deserialization view
      * @return the resolvable paths translated to JSON names
      */
     public Set<String> toJsonPaths(Class<?> rootType, Set<String> javaPaths, boolean forSerialization) {
@@ -183,6 +181,27 @@ public class JsonPropertyPathResolver {
             }
         }
         return result;
+    }
+
+    /**
+     * Returns whether a Java-property path addresses a serialized property of an {@linkplain #isOpaque
+     * opaque} type, whose content has no declared properties.
+     *
+     * @param rootType the type the path is rooted at
+     * @param javaPath the dot-notation path of Java property names
+     * @return {@code true} when every segment resolves and the last one is opaque
+     * @since 3.0.0
+     */
+    public boolean isOpaqueProperty(Class<?> rootType, String javaPath) {
+        JavaType currentType = objectMapper.constructType(rootType);
+        for (String part : javaPath.split("\\.")) {
+            PropertyMeta meta = jsonNames(rawContentClass(currentType), true).get(part);
+            if (meta == null) {
+                return false;
+            }
+            currentType = meta.type();
+        }
+        return isOpaque(unwrapElements(currentType));
     }
 
     private static void appendSegment(StringBuilder path, String segment) {
@@ -285,9 +304,9 @@ public class JsonPropertyPathResolver {
     // ------------------------------------------------------------------------
 
     /**
-     * Whether {@code segment} is a reference accessor a backend may append to a property path — the keys
-     * of a stored document reference ({@code $id}, {@code $ref}, {@code $db}). Such a segment, and every
-     * segment after it, is never checked against the bean.
+     * Returns whether {@code segment} is a reference accessor a backend may append to a property path
+     * ({@code $id}, {@code $ref}, {@code $db}). Such a segment, and every segment after it, is never
+     * checked against the bean.
      *
      * @param segment one dot-separated segment of a field path
      * @return {@code true} for a reference accessor segment
@@ -298,8 +317,7 @@ public class JsonPropertyPathResolver {
     }
 
     /**
-     * Unwraps collections and arrays (not maps) to their element type, so a path through a
-     * {@code List<Contact>} resolves against {@code Contact}.
+     * Unwraps collections and arrays, not maps, to their element type.
      *
      * @param type the declared type of the current property
      * @return the element type, or {@code type} itself when it is not a collection or array
@@ -314,10 +332,10 @@ public class JsonPropertyPathResolver {
     }
 
     /**
-     * Whether the segments applied to {@code element} cannot be checked against declared properties: maps
-     * (dynamic keys), {@code Object} (unknown shape) and raw JSON trees.
+     * Returns whether {@code element} has no introspectable properties: a map, {@code Object}, or a raw
+     * JSON tree.
      *
-     * @param element the (element-unwrapped) type a segment is applied to
+     * @param element the element-unwrapped type a segment is applied to
      * @return {@code true} when the type has no introspectable properties
      * @since 2.0.0
      */
@@ -327,10 +345,9 @@ public class JsonPropertyPathResolver {
     }
 
     /**
-     * Whether {@code element} is a scalar (primitive, wrapper, string, number, temporal, enum, ...) that
-     * has no addressable sub-properties, even though reflection would expose getters on it.
+     * Returns whether {@code element} is a scalar type, with no addressable sub-properties.
      *
-     * @param element the (element-unwrapped) type a segment is applied to
+     * @param element the element-unwrapped type a segment is applied to
      * @return {@code true} for a scalar type
      * @since 2.0.0
      */
@@ -339,8 +356,7 @@ public class JsonPropertyPathResolver {
     }
 
     /**
-     * A resolved property's target name (the JSON name in the forward map, the Java internal name in
-     * the reverse map) together with its declared type for walking nested paths.
+     * A resolved property's target name together with its declared type.
      */
     private record PropertyMeta(String name, JavaType type) {
     }

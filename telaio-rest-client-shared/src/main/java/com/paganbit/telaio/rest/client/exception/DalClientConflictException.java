@@ -4,17 +4,23 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 
 /**
- * {@code 409 Conflict}: a versioned entity was modified concurrently between its load and the
- * write or remove that followed. Re-read the resource and retry the operation.
+ * Thrown on a {@code 409} response: the entity was modified concurrently.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 // S110: depth comes from the JDK exception chain
-// Telaio adds only two deliberate levels (DalClientException, DalClientResponseException).
+// Telaio adds two levels (DalClientException, DalClientResponseException).
 @SuppressWarnings("java:S110")
 public class DalClientConflictException extends DalClientResponseException {
 
+    /**
+     * Creates the exception.
+     *
+     * @param message       the message
+     * @param statusCode    the HTTP status code
+     * @param problemDetail the problem body, or {@code null}
+     */
     public DalClientConflictException(
         String message,
         int statusCode,

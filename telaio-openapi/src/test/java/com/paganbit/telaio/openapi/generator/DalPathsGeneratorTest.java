@@ -25,7 +25,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link DalPathsGenerator}.
+ * Unit tests for {@link DalPathsGenerator}: the paths, operations, id parameter, and tags of a DAL.
  */
 class DalPathsGeneratorTest {
 
@@ -56,14 +56,14 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldAddCollectionAndItemPaths() {
+    void generate_addsTheCollectionAndItemPaths() {
         OpenAPI openApi = generate(true, Long.class);
 
         assertThat(openApi.getPaths()).containsKeys(COLLECTION_PATH, ITEM_PATH);
     }
 
     @Test
-    void generate_shouldBuildCreateAndReadOnCollection() {
+    void generate_putsCreateAndReadOnTheCollection() {
         PathItem collection = generate(true, Long.class).getPaths().get(COLLECTION_PATH);
 
         Operation create = collection.getPost();
@@ -85,7 +85,7 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldModelPageWrapperOnReadResponse() {
+    void generate_modelsThePageOfTheReadResponse() {
         PathItem collection = generate(true, Long.class).getPaths().get(COLLECTION_PATH);
 
         Schema<?> body = collection.getGet().getResponses().get("200")
@@ -94,7 +94,7 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldBuildReadOneUpdateDeleteOnItem() {
+    void generate_putsReadOneUpdateAndDeleteOnTheItem() {
         PathItem item = generate(true, Long.class).getPaths().get(ITEM_PATH);
 
         assertThat(item.getGet()).isNotNull();
@@ -121,7 +121,7 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldOmitUnexposedOperationsAndEmptyItemPath() {
+    void generate_omitsTheUnexposedOperationsAndTheEmptyItemPath() {
         OpenAPI openApi = generate(true, Long.class,
             EnumSet.of(DalOperationType.CREATE, DalOperationType.READ));
 
@@ -135,7 +135,7 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldOmitCollectionPathWhenOnlyItemOperationsExposed() {
+    void generate_withItemOperationsOnly_omitsTheCollectionPath() {
         OpenAPI openApi = generate(true, Long.class, EnumSet.of(DalOperationType.READ_ONE));
 
         assertThat(openApi.getPaths()).doesNotContainKey(COLLECTION_PATH);
@@ -148,7 +148,7 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldTypeSimpleIdAsString() {
+    void generate_typesASimpleIdAsString() {
         PathItem item = generate(true, Long.class).getPaths().get(ITEM_PATH);
 
         Parameter idParam = idParameter(item);
@@ -157,14 +157,14 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldDocumentBase64ForComplexId() {
+    void generate_documentsBase64ForAComplexId() {
         PathItem item = generate(true, CompositeId.class).getPaths().get(ITEM_PATH);
 
         assertThat(idParameter(item).getDescription()).contains("Base64");
     }
 
     @Test
-    void generate_shouldAttachDecodableBase64ExampleForComplexId() {
+    void generate_attachesADecodableBase64ExampleForAComplexId() {
         PathItem item = generate(true, CompositeId.class).getPaths().get(ITEM_PATH);
 
         Object example = idParameter(item).getSchema().getExample();
@@ -177,21 +177,21 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldTagPerDalCapitalizedByDefault() {
+    void generate_tagsPerCapitalizedDalByDefault() {
         PathItem collection = generate(true, Long.class).getPaths().get(COLLECTION_PATH);
 
         assertThat(collection.getPost().getTags()).containsExactly("Products");
     }
 
     @Test
-    void generate_shouldUseDefaultTagWhenTaggingDisabled() {
+    void generate_withTaggingOff_usesTheDefaultTag() {
         PathItem collection = generate(false, Long.class).getPaths().get(COLLECTION_PATH);
 
         assertThat(collection.getPost().getTags()).containsExactly("DAL");
     }
 
     @Test
-    void generate_shouldTolerateEmptyDalName() {
+    void generate_toleratesAnEmptyDalName() {
         OpenAPI openApi = new OpenAPI().paths(new Paths());
         Schema<Object> problemDetailRef = new Schema<>();
         problemDetailRef.set$ref("#/components/schemas/ProblemDetail");
@@ -206,7 +206,7 @@ class DalPathsGeneratorTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void generate_shouldBuildSkeletonExampleForWideCompositeId() {
+    void generate_buildsTheSkeletonExampleOfAWideCompositeId() {
         PathItem item = generate(true, WideCompositeId.class).getPaths().get(ITEM_PATH);
 
         Object example = idParameter(item).getSchema().getExample();
@@ -235,7 +235,7 @@ class DalPathsGeneratorTest {
     }
 
     @Test
-    void generate_shouldBuildEmptySkeletonForInterfaceId() {
+    void generate_buildsAnEmptySkeletonForAnInterfaceId() {
         PathItem item = generate(true, MarkerId.class).getPaths().get(ITEM_PATH);
 
         Parameter idParam = idParameter(item);
@@ -268,7 +268,7 @@ class DalPathsGeneratorTest {
     /**
      * A wide composite id covering every skeleton placeholder shape. Declared as a non-static inner
      * class on purpose: its compiler-generated {@code this$0} field is synthetic and must be skipped.
-     * The outer reference below is deliberate — without it the compiler omits {@code this$0} entirely.
+     * The outer reference below is deliberate: without it the compiler omits {@code this$0} entirely.
      */
     @SuppressWarnings("unused")
     class WideCompositeId {

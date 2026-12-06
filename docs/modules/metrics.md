@@ -1,16 +1,16 @@
 # Telaio: Metrics Module
 
 The metrics module collects performance statistics for every DAL operation: counts, error rates, and latency
-percentiles. Metrics are **ON by default** via `@DalMetrics`.
+percentiles. Metrics are **on by default**. Use `@DalMetrics` to tune them for a single DAL.
 
 ## Purpose
 
-- **Performance monitoring:** Measure operation latency (min, max, mean, percentiles)
-- **Reliability tracking:** Count successes and errors per operation
-- **Multi-vendor JDBC persistence:** Optional persistent storage (PostgreSQL, MySQL, MariaDB, Oracle, SQL Server)
-- **Micrometer integration:** Export metrics to Prometheus, CloudWatch, Datadog, etc.
-- **Actuator endpoint:** Built-in `/actuator/telaiometrics` for ad-hoc queries
-- **On by default:** Metrics are collected unless explicitly disabled
+- **Performance monitoring:** measures operation latency (min, max, mean, and percentiles)
+- **Reliability tracking:** counts successes and errors per operation
+- **Multi-vendor JDBC persistence:** optional persistent storage (PostgreSQL, MySQL, MariaDB, Oracle, SQL Server)
+- **Micrometer integration:** exports metrics to Prometheus, CloudWatch, Datadog, and similar systems
+- **Actuator endpoint:** built-in `/actuator/telaiometrics` for ad-hoc queries
+- **On by default:** metrics are collected unless they are explicitly disabled
 
 ## Key Public Types
 
@@ -18,16 +18,16 @@ percentiles. Metrics are **ON by default** via `@DalMetrics`.
 
 | Annotation                         | Target                            | Purpose                                                                                                                                                                                                                                                  |
 |------------------------------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `@DalMetrics`                      | Class                             | Tunes metrics collection. Attributes: `enabled` (default true), `operations` (default all). Use `@DalMetrics(enabled=false)` to exclude a DAL.                                                                                                           |
-| `@TelaioMetricsDataSource`         | `DataSource` bean                 | Qualifier: the DataSource the JDBC store and its schema initializer use, when the application has several (e.g. metrics on a dedicated schema). See [Choosing the DataSource and transaction manager](#choosing-the-datasource-and-transaction-manager). |
-| `@TelaioMetricsTransactionManager` | `PlatformTransactionManager` bean | Qualifier: optional override of the transaction manager the JDBC store uses for its background writes (JTA/XA setups).                                                                                                                                   |
+| `@DalMetrics`                      | Class                             | Tunes metrics collection. Attributes: `enabled` (default true) and `operations` (default all). Use `@DalMetrics(enabled=false)` to exclude a DAL.                                                                                                        |
+| `@TelaioMetricsDataSource`         | `DataSource` bean                 | Qualifier: the DataSource that the JDBC store and its schema initializer use, when the application has several (for example, metrics on a dedicated schema). See [Choosing the DataSource and transaction manager](#choosing-the-datasource-and-transaction-manager). |
+| `@TelaioMetricsTransactionManager` | `PlatformTransactionManager` bean | Qualifier: optional override of the transaction manager that the JDBC store uses for its background writes (JTA and XA setups).                                                                                                                          |
 
 ### Core Types
 
 | Type                    | Purpose                                                                                                                                                                                                                                                                                                                                                        |
 |-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `DalMetricsInterceptor` | Channel-agnostic: intercepts every DAL operation to measure latency and count outcomes (SUCCESS / CLIENT_ERROR for validation, not-found and conflicts / ERROR for service faults). Classification follows core's fixed `DalFailureKind` taxonomy — unlike audit there is no classifier SPI; to customize it, replace the `DalMetricsInterceptorProvider` bean |
-| `DalMetricsRecorder`    | SPI: sink for recording individual operation timings (aggregator + optional Micrometer)                                                                                                                                                                                                                                                                        |
+| `DalMetricsInterceptor` | Channel-agnostic: intercepts every DAL operation to measure latency and count outcomes (SUCCESS, CLIENT_ERROR for validation, not-found, and conflicts, or ERROR for service faults). Classification follows core's fixed `DalFailureKind` taxonomy. Unlike audit, there is no classifier SPI. To customize it, replace the `DalMetricsInterceptorProvider` bean. |
+| `DalMetricsRecorder`    | SPI: sink for recording individual operation timings (aggregator and optional Micrometer)                                                                                                                                                                                                                                                                     |
 | `DalMetricsAggregator`  | Lock-free in-memory accumulator: buckets timings by 1-minute windows (configurable) and computes percentiles                                                                                                                                                                                                                                                   |
 
 ### Storage
@@ -43,7 +43,7 @@ percentiles. Metrics are **ON by default** via `@DalMetrics`.
 
 | Type                    | Purpose                                                                        |
 |-------------------------|--------------------------------------------------------------------------------|
-| `TelaioMetricsEndpoint` | Actuator endpoint (`telaiometrics`): HTTP + JMX interface for querying metrics |
+| `TelaioMetricsEndpoint` | Actuator endpoint (`telaiometrics`): HTTP and JMX interface for querying metrics |
 
 ## How Developers Use It
 
@@ -56,7 +56,7 @@ public class ProductDalService extends JpaDal<Product, Long> {
 }
 ```
 
-Metrics are automatically collected for all operations.
+Metrics are collected automatically for all operations.
 
 ### Disable Metrics for a DAL
 
@@ -78,7 +78,7 @@ public class ProductDalService extends JpaDal<Product, Long> {
 }
 ```
 
-Only create and update are measured; reads are not.
+Only create and update are measured. Reads are not.
 
 ### Query Metrics via the Actuator Endpoint
 
@@ -99,7 +99,7 @@ curl 'http://localhost:8080/actuator/telaiometrics/products/update'
 
 | Property          | Type     | Default  | Purpose                                             |
 |-------------------|----------|----------|-----------------------------------------------------|
-| `enabled`         | Boolean  | `true`   | Global switch: disable metrics collection entirely  |
+| `enabled`         | Boolean  | `true`   | Global switch: disables metrics collection entirely |
 | `bucket-duration` | Duration | 1 minute | Length of one aggregation window                    |
 | `flush-interval`  | Duration | 1 minute | How often completed buckets are persisted to stores |
 
@@ -110,7 +110,7 @@ curl 'http://localhost:8080/actuator/telaiometrics/products/update'
 | `histogram.first-upper-bound` | Duration     | 1 ms                     | Upper bound of the first histogram bucket                 |
 | `histogram.growth-factor`     | Double       | 2.0                      | Geometric growth factor between consecutive bucket bounds |
 | `histogram.bucket-count`      | Integer      | 20                       | Total number of histogram buckets                         |
-| `histogram.quantiles`         | List<Double> | `[0.5, 0.9, 0.95, 0.99]` | Percentiles to compute (50th, 90th, 95th, 99th)           |
+| `histogram.quantiles`         | List<Double> | `[0.5, 0.9, 0.95, 0.99]` | Percentiles to compute (50th, 90th, 95th, and 99th)       |
 
 #### In-Memory Store
 
@@ -125,29 +125,29 @@ curl 'http://localhost:8080/actuator/telaiometrics/products/update'
 |--------------------------|-------------------------|-------------------------|-------------------------------------------------------------------------------------------------------------------|
 | `jdbc.enabled`           | Boolean                 | `true`                  | Whether to use the JDBC store when a DataSource is available                                                      |
 | `jdbc.table-name`        | String                  | `telaio_metrics_bucket` | Table name for storing metric buckets                                                                             |
-| `jdbc.initialize-schema` | EMBEDDED, ALWAYS, NEVER | EMBEDDED                | Schema initialization: `EMBEDDED` (H2/tests only), `ALWAYS` (all), `NEVER` (application-managed)                  |
+| `jdbc.initialize-schema` | EMBEDDED, ALWAYS, NEVER | EMBEDDED                | Schema initialization: `EMBEDDED` (embedded databases only), `ALWAYS` (all), `NEVER` (application-managed)              |
 | `jdbc.retention`         | Duration                | 7 days                  | How long persisted buckets are retained                                                                           |
 | `jdbc.cleanup-interval`  | Duration                | 1 hour                  | How often expired rows are deleted                                                                                |
-| `jdbc.platform`          | String                  | auto-detected           | Database platform: `postgresql`, `mysql`, `mariadb`, `oracle`, `sqlserver`. Auto-detected from driver when unset. |
+| `jdbc.platform`          | String                  | auto-detected           | Database platform: `postgresql`, `mysql`, `mariadb`, `oracle`, or `sqlserver`. Auto-detected from the driver when unset. |
 
 #### Choosing the DataSource and transaction manager
 
-The JDBC store writes on its own background thread (the flusher) — the framework itself never writes inside a request or
-a caller's transaction — so it does not depend on the application's transaction management at all. (Should you call
-`flushNow()` from inside your own transaction, the store's statements simply take part in it.) Resolution rules:
+The JDBC store writes on its own background thread, the flusher. The framework itself never writes inside a request or a
+caller's transaction, so the store does not depend on the application's transaction management at all. Should you call
+`flushNow()` from inside your own transaction, the store's statements simply take part in it. Resolution rules:
 
-- **DataSource:** the bean marked `@TelaioMetricsDataSource` if present; otherwise the application's single (or
-  `@Primary`) `DataSource`. With several DataSources and none marked or primary, the context **fails at startup**
-  with a message listing the candidates — metrics are never persisted into an arbitrary database silently.
-- **Transaction manager:** never looked up by type. The store builds a private JDBC transaction manager on the
-  DataSource above (not registered as a bean, so Spring Boot's own `DataSource`/`TransactionManager`
-  autoconfiguration is unaffected). Mark a bean `@TelaioMetricsTransactionManager` only when a different manager must
-  drive the writes (e.g. JTA); it must manage the metrics DataSource.
+- **DataSource:** the bean marked `@TelaioMetricsDataSource` if one is present. Otherwise, the application's single (or
+  `@Primary`) `DataSource`. With several DataSources and none marked or primary, the context **fails at startup** with a
+  message that lists the candidates. Metrics are never persisted silently into an arbitrary database.
+- **Transaction manager:** never looked up by type. The store builds a private JDBC transaction manager on the DataSource
+  above. It is not registered as a bean, so Spring Boot's own `DataSource` and `TransactionManager` autoconfiguration is
+  unaffected. Mark a bean `@TelaioMetricsTransactionManager` only when a different manager must drive the writes (for
+  example, JTA). That manager must manage the metrics DataSource.
 
-To keep the metrics **on a dedicated schema**, declare a DataSource whose default schema is that schema — the table name
-is deliberately unqualified, so the schema is always the connection's default — and mark it. Declaring it as a
-non-default candidate keeps it invisible to by-type injection, to Spring Boot's DataSource autoconfiguration and to JPA,
-while the qualifier still resolves it:
+To keep the metrics **on a dedicated schema**, declare a DataSource whose default schema is that schema, and mark it. The
+table name is deliberately unqualified, so the schema is always the connection's default. Declaring the DataSource as a
+non-default candidate keeps it invisible to by-type injection, Spring Boot's DataSource autoconfiguration, and JPA. The
+qualifier still resolves it:
 
 ```java
 
@@ -165,7 +165,7 @@ class MetricsStorageConfiguration {
 }
 ```
 
-The recipe also works when the marked DataSource is the application's *only* one: the JDBC store's presence check
+The recipe also works when the marked DataSource is the application's *only* one. The JDBC store's presence check
 deliberately sees non-default candidates, so it does not silently fall back to the in-memory store.
 
 #### Micrometer Export (Opt-In)
@@ -173,19 +173,19 @@ deliberately sees non-default candidates, so it does not silently fall back to t
 | Property                 | Type    | Default                | Purpose                                                                                                                                                    |
 |--------------------------|---------|------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `micrometer.enabled`     | Boolean | `false`                | Whether to record timings to Micrometer `MeterRegistry`. Off by default; requires Micrometer on the classpath. When enabled, supersedes the in-house path. |
-| `micrometer.metric-name` | String  | `telaio.dal.operation` | Micrometer metric name (tagged with `dal`, `operation`, `outcome`)                                                                                         |
+| `micrometer.metric-name` | String  | `telaio.dal.operation` | Micrometer metric name (tagged with `dal`, `operation`, and `outcome`)                                                                                     |
 
 #### In-House Path Control
 
 | Property           | Type    | Default     | Purpose                                                                                                                                                           |
 |--------------------|---------|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `in-house.enabled` | Boolean | null (auto) | Whether the in-house collection path is active. `null` (default) = "on unless Micrometer takes over"; `true` = "run both"; `false` = "disable in-house entirely". |
+| `in-house.enabled` | Boolean | null (auto) | Whether the in-house collection path is active. `null` (default) means "on unless Micrometer takes over"; `true` means "run both"; `false` means "disable in-house entirely". |
 
 #### Actuator Endpoint
 
 | Property                 | Type     | Default | Purpose                                        |
 |--------------------------|----------|---------|------------------------------------------------|
-| `endpoint.default-range` | Duration | 1 hour  | Time range when request omits `from`/`to`      |
+| `endpoint.default-range` | Duration | 1 hour  | Time range when the request omits `from` or `to` |
 | `endpoint.top-n`         | Integer  | 10      | Default size of the slowest-operations ranking |
 
 ### Example application.yaml
@@ -206,7 +206,7 @@ telaio:
 
 ## Supported JDBC Platforms
 
-Metrics module is tested against:
+The metrics module is tested against:
 
 - **PostgreSQL 17**
 - **MySQL 8.4**
@@ -218,7 +218,7 @@ H2 is supported for tests and development only.
 
 ## See Also
 
-- [Observability Guide](../observability.md) — Metrics + Audit together
-- [Configuration Reference](../configuration.md) — All metrics properties
-- [Architecture](../architecture.md) — Metrics' place in interception
-- [Core Module](./core.md) — The DAL contract
+- [Observability Guide](../observability.md): metrics and audit together
+- [Configuration Reference](../configuration.md): all metrics properties
+- [Architecture](../architecture.md): metrics' place in interception
+- [Core Module](./core.md): the DAL contract

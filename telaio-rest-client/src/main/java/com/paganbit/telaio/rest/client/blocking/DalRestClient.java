@@ -28,12 +28,10 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * {@link DalClient} implementation of {@link TelaioRestClient}: one immutable, thread-safe
- * handle per {@code (dalName, entityType, idType)} triple.
+ * {@link DalClient} over a {@link RestClient}: one immutable, thread-safe handle per DAL.
  *
- * <p>Requests run through {@code RestClient.exchange(...)}: status handling and body parsing are
- * performed here with the client's own pinned mapper — the supplied {@code RestClient} is never
- * mutated and the wire behavior never depends on the host application's converters.</p>
+ * <p>Requests run through {@code exchange}. The status handling and the body parsing use the pinned
+ * mapper, and the {@link RestClient} is never altered.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -53,8 +51,7 @@ final class DalRestClient<E, I> implements DalClient<E, I> {
     private final Class<I> idType;
 
     /**
-     * The transport, codecs and filter converter of one {@link TelaioRestClient}, built once and
-     * shared as-is by every DAL handle it creates.
+     * The transport, codecs, and filter converter of one {@link TelaioRestClient}, shared by its handles.
      */
     record Wiring(
         RestClient restClient,
@@ -155,9 +152,8 @@ final class DalRestClient<E, I> implements DalClient<E, I> {
     }
 
     /**
-     * Executes the request and reads the response body with the pinned mapper: error statuses
-     * are mapped onto the client exception hierarchy, a bodiless success maps to empty, a
-     * non-JSON success body raises {@link DalClientMalformedResponseException}.
+     * Executes a request and reads its body: an error status maps to a client exception, an empty body to an
+     * empty {@link Optional}, a non-JSON body to {@link DalClientMalformedResponseException}.
      */
     private Optional<JsonNode> exchangeForBody(Supplier<RestClient.RequestHeadersSpec<?>> request) {
         return exchange(request, body -> body.length == 0
@@ -201,7 +197,7 @@ final class DalRestClient<E, I> implements DalClient<E, I> {
         } catch (IllegalArgumentException e) {
             if (indicatesMissingBaseUrl(e)) {
                 // The relative request template could not be resolved: the supplied RestClient
-                // carries no base URL (undetectable at create() time — Spring exposes no getter).
+                // carries no base URL (undetectable at create() time: Spring exposes no getter).
                 throw missingBaseUrl(e);
             }
             throw e;

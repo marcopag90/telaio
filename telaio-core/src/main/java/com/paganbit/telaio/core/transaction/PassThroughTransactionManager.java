@@ -9,10 +9,7 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 /**
  * No-op {@link PlatformTransactionManager}: callbacks run without transactional semantics.
  *
- * <p>Fallback for environments where no real transaction manager is available. Every DAL requires
- * a transaction manager; this implementation satisfies that contract while leaving each operation
- * non-transactional. Declare a real {@link PlatformTransactionManager} to restore full
- * transactional semantics.</p>
+ * <p>Fallback for a context without a real transaction manager.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0

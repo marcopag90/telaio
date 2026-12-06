@@ -28,7 +28,6 @@ import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 
-
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,17 +35,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Demonstrates the {@code @JsonProperty} filter bug and its fix end-to-end against a real JPA metamodel
- * (H2) with the actual Turkraft autoconfiguration loaded.
- *
- * <p>The {@link Product} entity exposes its {@code costPrice} attribute on the wire as {@code cost_price}.
- * The first test <em>pins the regression</em>: Turkraft's stock converter cannot resolve the JSON name
- * against the metamodel. The remaining tests prove the {@link JsonAwareFilterSpecificationConverter}
- * (registered as the {@code @Primary} bean by {@code TelaioJpaAutoConfiguration}) resolves both the JSON
- * name and the Java name.</p>
- *
- * <p>Uses a plain {@code @SpringBootTest} (not {@code @DataJpaTest}) because the JPA test slice excludes
- * Turkraft's auto-configurations, which this test needs.</p>
+ * Integration tests for {@link JsonAwareFilterSpecificationConverter} on H2: a filter under a JSON name and
+ * under a Java name.
  */
 @SpringBootTest(
     classes = JsonAwareFilterSpecificationConverterIntegrationTest.TestApp.class,
@@ -62,13 +52,13 @@ class JsonAwareFilterSpecificationConverterIntegrationTest {
     private FilterStringConverter filterStringConverter;
 
     /**
-     * Turkraft's stock converter, used to reproduce the broken behaviour.
+     * Turkraft's stock converter, used to reproduce the broken behavior.
      */
     @Autowired
     private FilterSpecificationConverterImpl rawConverter;
 
     /**
-     * The interface bean — resolves to the {@code @Primary} JSON-aware decorator.
+     * The interface bean: resolves to the {@code @Primary} JSON-aware decorator.
      */
     @Autowired
     private FilterSpecificationConverter primaryConverter;
@@ -80,12 +70,12 @@ class JsonAwareFilterSpecificationConverterIntegrationTest {
     }
 
     @Test
-    void primaryConverterIsTheJsonAwareDecorator() {
+    void primaryConverter_isTheJsonAwareDecorator() {
         assertThat(primaryConverter).isInstanceOf(JsonAwareFilterSpecificationConverter.class);
     }
 
     @Test
-    void rawTurkraftConverterCannotResolveJsonPropertyName() {
+    void springFilterConverter_cannotResolveAJsonName() {
         FilterNode node = filterStringConverter.convert("cost_price > 100");
         Specification<Product> spec = rawConverter.convert(node);
 
@@ -98,7 +88,7 @@ class JsonAwareFilterSpecificationConverterIntegrationTest {
     }
 
     @Test
-    void jsonAwareConverterResolvesJsonPropertyName() {
+    void jsonAwareConverter_resolvesAJsonName() {
         FilterNode node = filterStringConverter.convert("cost_price > 100");
         Specification<Product> spec = primaryConverter.convert(node);
 
@@ -106,8 +96,8 @@ class JsonAwareFilterSpecificationConverterIntegrationTest {
     }
 
     @Test
-    void jsonAwareConverterStillResolvesJavaPropertyName() {
-        // The Java attribute name must keep working — the fix is additive, not a replacement.
+    void jsonAwareConverter_resolvesAJavaName() {
+        // The Java attribute name must keep working: the fix is additive, not a replacement.
         FilterNode node = filterStringConverter.convert("costPrice > 100");
         Specification<Product> spec = primaryConverter.convert(node);
 
@@ -147,7 +137,7 @@ class JsonAwareFilterSpecificationConverterIntegrationTest {
         /**
          * Turkraft's {@code FilterConversionServiceConfiguration} requires a pre-existing
          * {@link ConversionService} bean (supplied as {@code mvcConversionService} in web apps). This
-         * bare non-web test context has none, so we provide one — {@link DefaultFormattingConversionService}
+         * bare non-web test context has none, so we provide one: {@link DefaultFormattingConversionService}
          * is also the {@code ConverterRegistry} Turkraft registers its converter into.
          */
         @Bean

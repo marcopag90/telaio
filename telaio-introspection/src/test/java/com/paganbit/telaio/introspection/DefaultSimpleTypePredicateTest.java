@@ -11,6 +11,10 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests for {@link DefaultSimpleTypePredicate}: the built-in classification, contributed types per
+ * instance, and null.
+ */
 class DefaultSimpleTypePredicateTest {
 
     private DefaultSimpleTypePredicate predicate;
@@ -21,19 +25,19 @@ class DefaultSimpleTypePredicateTest {
     }
 
     @Test
-    void testWithNull() {
+    void test_withNull_isFalse() {
         assertFalse(predicate.test(null));
     }
 
     @Test
-    void testWithArrayTypes() {
+    void test_withArrayTypes_isTrue() {
         assertTrue(predicate.test(int[].class));
         assertTrue(predicate.test(String[].class));
         assertTrue(predicate.test(Object[].class));
     }
 
     @Test
-    void testWithPrimitiveTypes() {
+    void test_withPrimitiveTypes_isTrue() {
         assertTrue(predicate.test(int.class));
         assertTrue(predicate.test(boolean.class));
         assertTrue(predicate.test(char.class));
@@ -41,12 +45,12 @@ class DefaultSimpleTypePredicateTest {
     }
 
     @Test
-    void testWithEnumTypes() {
+    void test_withEnumTypes_isTrue() {
         assertTrue(predicate.test(TestEnum.class));
     }
 
     @Test
-    void testWithBaseTypes() {
+    void test_withBaseTypes_isTrue() {
         assertTrue(predicate.test(Boolean.class));
         assertTrue(predicate.test(Character.class));
         assertTrue(predicate.test(String.class));
@@ -55,7 +59,7 @@ class DefaultSimpleTypePredicateTest {
     }
 
     @Test
-    void testWithNumberTypes() {
+    void test_withNumberTypes_isTrue() {
         assertTrue(predicate.test(Integer.class));
         assertTrue(predicate.test(Long.class));
         assertTrue(predicate.test(Double.class));
@@ -67,7 +71,7 @@ class DefaultSimpleTypePredicateTest {
     }
 
     @Test
-    void testWithDateAndTemporalTypes() {
+    void test_withDateAndTemporalTypes_isTrue() {
         assertTrue(predicate.test(Date.class));
         assertTrue(predicate.test(java.sql.Date.class));
         assertTrue(predicate.test(java.sql.Timestamp.class));
@@ -81,7 +85,7 @@ class DefaultSimpleTypePredicateTest {
     }
 
     @Test
-    void testWithCollectionTypes() {
+    void test_withCollectionTypes_isTrue() {
         assertTrue(predicate.test(List.class));
         assertTrue(predicate.test(ArrayList.class));
         assertTrue(predicate.test(Set.class));
@@ -89,14 +93,14 @@ class DefaultSimpleTypePredicateTest {
     }
 
     @Test
-    void testWithMapTypes() {
+    void test_withMapTypes_isTrue() {
         assertTrue(predicate.test(Map.class));
         assertTrue(predicate.test(HashMap.class));
         assertTrue(predicate.test(TreeMap.class));
     }
 
     @Test
-    void testWithContributedTypes() {
+    void test_withContributedTypes_isTrueOnlyForThatInstance() {
         var withContribution = new DefaultSimpleTypePredicate(Set.of(ContributedType.class));
 
         assertTrue(withContribution.test(ContributedType.class));
@@ -105,7 +109,7 @@ class DefaultSimpleTypePredicateTest {
     }
 
     @Test
-    void testWithComplexTypes() {
+    void test_withComplexTypes_isFalse() {
         assertFalse(predicate.test(Object.class));
         assertFalse(predicate.test(DefaultSimpleTypePredicateTest.class));
         assertFalse(predicate.test(ComplexType.class));

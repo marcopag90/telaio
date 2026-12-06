@@ -8,6 +8,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.mockito.Mockito.spy;
 
+/**
+ * Test double of {@link TransactionTemplate} that runs the callback inline, without a transaction manager.
+ */
 public class FakeTransactionTemplate extends TransactionTemplate {
 
     public static FakeTransactionTemplate spied() {

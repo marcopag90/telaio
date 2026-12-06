@@ -3,13 +3,7 @@ package com.paganbit.telaio.security.adapter;
 import org.springframework.security.core.Authentication;
 
 /**
- * Contract for operation-level authorization on a DAL resource.
- * <p>
- * Implementations evaluate whether the current authenticated principal is
- * permitted to execute each supported CRUD action. Authorization checks may
- * be global to the resource (for example, create and list reads) or specific
- * to an entity identifier (for example, read one, update, and delete).
- * </p>
+ * Authorizes each operation of a DAL for the current principal.
  *
  * @param <I> the entity identifier type
  * @author Marco Pagan
@@ -18,48 +12,45 @@ import org.springframework.security.core.Authentication;
 public interface DalAuthAdapter<I> {
 
     /**
-     * Determines whether the principal can create a new resource instance.
+     * Returns whether the principal may create an entity.
      *
-     * @param authentication the current authentication context
-     * @return {@code true} if create is authorized; otherwise {@code false}
+     * @param authentication the current authentication
+     * @return {@code true} to allow the operation
      */
     boolean authorizeCreate(Authentication authentication);
 
     /**
-     * Determines whether the principal can perform a read/list operation.
+     * Returns whether the principal may read entities.
      *
-     * @param authentication the current authentication context
-     * @return {@code true} if read/list is authorized; otherwise {@code false}
+     * @param authentication the current authentication
+     * @return {@code true} to allow the operation
      */
     boolean authorizeRead(Authentication authentication);
 
     /**
-     * Determines whether the principal can read a specific resource instance.
+     * Returns whether the principal may read the entity with the given identifier.
      *
-     * @param authentication the current authentication context
-     * @param id             the identifier of the target resource
-     * @return {@code true} if reading the identified resource is authorized;
-     * otherwise {@code false}
+     * @param authentication the current authentication
+     * @param id             the entity identifier
+     * @return {@code true} to allow the operation
      */
     boolean authorizeReadOne(Authentication authentication, I id);
 
     /**
-     * Determines whether the principal can update a specific resource instance.
+     * Returns whether the principal may update the entity with the given identifier.
      *
-     * @param authentication the current authentication context
-     * @param id             the identifier of the target resource
-     * @return {@code true} if updating the identified resource is authorized;
-     * otherwise {@code false}
+     * @param authentication the current authentication
+     * @param id             the entity identifier
+     * @return {@code true} to allow the operation
      */
     boolean authorizeUpdate(Authentication authentication, I id);
 
     /**
-     * Determines whether the principal can delete a specific resource instance.
+     * Returns whether the principal may delete the entity with the given identifier.
      *
-     * @param authentication the current authentication context
-     * @param id             the identifier of the target resource
-     * @return {@code true} if deleting the identified resource is authorized;
-     * otherwise {@code false}
+     * @param authentication the current authentication
+     * @param id             the entity identifier
+     * @return {@code true} to allow the operation
      */
     boolean authorizeDelete(Authentication authentication, I id);
 }

@@ -39,19 +39,12 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio Metrics.
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-metrics.
  *
- * <p>Registers the collection pipeline — the channel-agnostic interceptor provider plus, by
- * default, the in-house path: aggregator, flush scheduler, and a metrics store. When a
- * {@link DataSource} and Spring JDBC are present, the JDBC store is chosen; otherwise the bounded
- * in-memory store is the fallback so the {@code telaiometrics} endpoint works with zero
- * configuration. Metrics collection is on by default and disabled globally with
- * {@code telaio.metrics.enabled=false}.</p>
- *
- * <p>Set {@code telaio.metrics.micrometer.enabled=true} (with Micrometer on the classpath and a
- * {@link MeterRegistry} bean available) to record into Micrometer instead. The Micrometer recorder
- * then <em>supersedes</em> the in-house path ({@link OnInHouseMetricsCondition}); set
- * {@code telaio.metrics.in-house.enabled=true} to run both during a transition.</p>
+ * <p>Disabled by {@code telaio.metrics.enabled=false}. The in-house pipeline (aggregator, flush scheduler,
+ * and store) is registered under {@link OnInHouseMetricsCondition}: the store is the JDBC one when Spring
+ * JDBC and a {@link DataSource} are available, the in-memory one otherwise. The Micrometer recorder is
+ * registered when {@code telaio.metrics.micrometer.enabled} is {@code true}.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -88,9 +81,7 @@ public class TelaioMetricsAutoConfiguration {
     }
 
     /**
-     * Builds the latency histogram scale from the configured properties. The scale is an internal
-     * value object derived entirely from {@code telaio.metrics.histogram.*}, not an overridable
-     * bean — customize it through those properties, or replace the merger and aggregator beans.
+     * Builds the latency histogram scale from the {@code telaio.metrics.histogram.*} properties.
      */
     private static LatencyHistogramScale histogramScale(TelaioMetricsProperties properties) {
         final var histogramProperties = properties.getHistogram();
@@ -102,9 +93,7 @@ public class TelaioMetricsAutoConfiguration {
     }
 
     /**
-     * Contributes the metrics interceptor, fanning each measurement out to every available
-     * {@link DalMetricsRecorder} (the in-house aggregator and/or the Micrometer recorder). With no
-     * recorder active, the provider contributes nothing, so DALs incur no overhead.
+     * The interceptor provider, registered only when a {@link DalMetricsRecorder} bean exists.
      */
     @Bean
     @ConditionalOnMissingBean
@@ -124,10 +113,6 @@ public class TelaioMetricsAutoConfiguration {
         return new DefaultDalMetricsFlushScheduler(aggregator, stores, properties.getFlushInterval());
     }
 
-    /**
-     * In-memory fallback store, used only when no other {@link DalMetricsStore} (e.g., the JDBC
-     * store below) has been registered.
-     */
     @Bean
     @Conditional(OnInHouseMetricsCondition.class)
     @ConditionalOnMissingBean(DalMetricsStore.class)
@@ -142,23 +127,15 @@ public class TelaioMetricsAutoConfiguration {
     }
 
     /**
-     * JDBC store, selected when Spring JDBC and a {@link DataSource} are available. Nested
-     * configuration classes are processed before the enclosing class's bean methods, so this
-     * store is registered ahead of — and wins over — the in-memory fallback above.
+     * The JDBC store and its schema initializer, registered when Spring JDBC and a {@link DataSource} are
+     * available.
      *
-     * <p>The DataSource is the one marked {@link TelaioMetricsDataSource}, else the application's
-     * single or {@code @Primary} one; several unmarked candidates fail fast (see
-     * {@link #resolveMetricsDataSource}). The presence guard ({@link OnMetricsDataSourceCondition})
-     * also accepts a DataSource declared with {@code defaultCandidate = false}, the recommended way to
-     * declare a dedicated metrics DataSource. The transaction manager is never looked up by type: the
-     * store writes on its own background thread, so it gets a private JDBC transaction manager bound
-     * to that very DataSource — unless a {@link TelaioMetricsTransactionManager}-marked bean is
-     * declared. That manager has a single private consumer and nothing else should ever enlist in
-     * it, so it is not registered as a bean (a default-candidate bean would also make Spring Boot's
-     * JPA transaction manager back off); consequently Boot's {@code TransactionManagerCustomizers}
-     * and {@code spring.transaction.*} properties do not apply to it. The DataSource is only
-     * resolved, never re-registered.</p>
+     * <p>The DataSource is the one marked {@link TelaioMetricsDataSource}, or the application's single or
+     * {@code @Primary} one. The transaction manager is the one marked {@link TelaioMetricsTransactionManager},
+     * or a private {@link JdbcTransactionManager} on that DataSource, which is not registered as a bean.</p>
      */
+    // Nested configuration classes are processed before the enclosing bean methods, so this store is
+    // registered ahead of the in-memory fallback and wins over it.
     @Configuration(proxyBeanMethods = false)
     @Conditional({OnInHouseMetricsCondition.class, OnMetricsDataSourceCondition.class})
     @ConditionalOnClass(JdbcTemplate.class)
@@ -203,12 +180,7 @@ public class TelaioMetricsAutoConfiguration {
         }
 
         /**
-         * Selects the DataSource the metrics table lives in: the {@link TelaioMetricsDataSource}-marked
-         * bean when present, otherwise the application's single or {@code @Primary} DataSource
-         * ({@code getIfUnique()} is primary-aware). With several unmarked, non-primary DataSources
-         * there is no safe default — persisting metrics into an arbitrary database is worse than a
-         * clear startup failure — so the context fails with the candidates listed and the fix spelled
-         * out.
+         * Returns the marked DataSource, or the unique or primary one, or fails with the candidates listed.
          */
         private static DataSource resolveMetricsDataSource(
             ObjectProvider<DataSource> markedDataSourceProvider,
@@ -236,13 +208,11 @@ public class TelaioMetricsAutoConfiguration {
     }
 
     /**
-     * Micrometer recorder, opt-in via {@code telaio.metrics.micrometer.enabled=true}. Activation is
-     * deliberately a property, not mere classpath presence: Spring Boot auto-creates a
-     * {@code SimpleMeterRegistry} whenever Micrometer is present, so keying off presence would
-     * hijack apps that use Micrometer for unrelated metrics. When enabled it records into the
-     * application's {@link MeterRegistry} and, by default, the in-house path stands aside
-     * ({@link OnInHouseMetricsCondition}).
+     * The Micrometer recorder, registered when {@code telaio.metrics.micrometer.enabled} is {@code true} and
+     * Micrometer is on the classpath.
      */
+    // Activation is a property, not classpath presence: Spring Boot creates a SimpleMeterRegistry whenever
+    // Micrometer is present, so keying off presence would hijack applications using it for other metrics.
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(MeterRegistry.class)
     @ConditionalOnProperty(name = "telaio.metrics.micrometer.enabled", havingValue = "true")

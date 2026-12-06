@@ -20,9 +20,8 @@ import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit tests for the failure paths of {@link JdbcDalMetricsStore} that an embedded database cannot
- * provoke deterministically: a duplicate-key collision whose row has vanished by the time it is
- * re-read, and a failing retention cleanup — which must never break the flush that triggered it.
+ * Unit tests for the failure paths of {@link JdbcDalMetricsStore}: a colliding row vanished before the
+ * re-read, and a failing cleanup.
  */
 class JdbcDalMetricsStoreFallbackTest {
 
@@ -44,7 +43,7 @@ class JdbcDalMetricsStoreFallbackTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void store_whenCollidingRowVanishedBeforeReRead_shouldInsertAgain() {
+    void store_whenTheCollidingRowVanishedBeforeTheReRead_insertsAgain() {
         when(clock.instant()).thenReturn(NOW);
         // The INSERT collides, but the row is gone when re-read (e.g. swept by a concurrent cleanup).
         when(jdbcTemplate.update(startsWith("INSERT"), any(Object[].class)))
@@ -60,7 +59,7 @@ class JdbcDalMetricsStoreFallbackTest {
     }
 
     @Test
-    void store_whenExpiredCleanupFails_shouldStillCompleteTheFlush() {
+    void store_whenTheCleanupFails_completesTheFlush() {
         // Constructed at NOW; the flush happens a full cleanup interval later, so the sweep is due.
         when(clock.instant()).thenReturn(NOW, NOW.plus(CLEANUP_INTERVAL).plusSeconds(1));
         when(jdbcTemplate.update(startsWith("INSERT"), any(Object[].class))).thenReturn(1);

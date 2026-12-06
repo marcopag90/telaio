@@ -11,13 +11,8 @@ import org.springframework.http.ResponseEntity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Cross-cutting — field-level RBAC also governs the {@code q=} filter. A principal may not filter on a
- * property the RBAC adapter hides from them: the rows that come back would otherwise reveal its value
- * (bisection through {@code cost_price > 100}). Covered for both built-in adapters — property maps
- * ({@code products}: {@code cost_price}/{@code internal_sku} readable by DEVELOPER only) and
- * {@code @JsonView} ({@code employees}: {@code salary} in the Developer view, {@code employeeEmail} from the
- * Admin view up) — under the wire name and the Java name alike. The rejection is the same generic 400 as an
- * unknown field, so the filter cannot be used to probe which hidden properties exist either.
+ * Integration tests for the RBAC of the {@code q} filter, with both built-in adapters: a filter on a hidden
+ * property answers the same {@code 400} as an unknown one, and is audited as denied.
  */
 class RbacFilterFieldIT extends AbstractShowcaseIT {
 
@@ -51,9 +46,9 @@ class RbacFilterFieldIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void filterOnANonexistentField_isAuditedAsValidation_notDenied() {
+    void filterOnUnknownField_isAuditedAsValidation() {
         // The field resolves on no property at all: a typo (or a blind probe), not an authorization
-        // signal — the audit outcome must stay VALIDATION even under RBAC.
+        // signal: the audit outcome must stay VALIDATION even under RBAC.
         auditStore.clear();
 
         assertInvalidFilter(list(ADMIN, "products", "q=nonexistent:1"));
@@ -72,7 +67,7 @@ class RbacFilterFieldIT extends AbstractShowcaseIT {
 
     @Test
     void filterOnAHiddenField_isAuditedAsDenied() {
-        // cost_price exists and is hidden from USER: probing it stays a denied attempt — identical 400
+        // cost_price exists and is hidden from USER: probing it stays a denied attempt: the same 400
         // on the wire, distinguishable server-side from the nonexistent field above.
         auditStore.clear();
 

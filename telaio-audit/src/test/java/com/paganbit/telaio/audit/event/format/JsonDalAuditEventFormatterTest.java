@@ -14,6 +14,9 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link JsonDalAuditEventFormatter}: the fields of the JSON object and their types.
+ */
 class JsonDalAuditEventFormatterTest {
 
     private static final Instant TS = Instant.parse("2026-06-12T10:00:00Z");
@@ -28,7 +31,7 @@ class JsonDalAuditEventFormatterTest {
     }
 
     @Test
-    void successfulEvent_shouldEmitTypedFieldsAndStructuredArgs() {
+    void successfulEvent_emitsTypedFieldsAndStructuredArgs() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "article", DalOperationType.READ_ONE, "alice", Map.of("id", 5L),
             DalAuditOutcome.SUCCESS, null, null, Duration.ofMillis(12));
@@ -50,7 +53,7 @@ class JsonDalAuditEventFormatterTest {
     }
 
     @Test
-    void failedEvent_shouldIncludeErrorFields() {
+    void failedEvent_includesTheErrorFields() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "article", DalOperationType.DELETE, "bob", Map.of("id", 9L),
             DalAuditOutcome.ERROR, "java.lang.IllegalStateException", "boom", Duration.ofMillis(4));
@@ -64,7 +67,7 @@ class JsonDalAuditEventFormatterTest {
     }
 
     @Test
-    void valuesWithSpecialCharacters_shouldStayValidJson() {
+    void valuesWithSpecialCharacters_stayValidJson() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "article", DalOperationType.CREATE, "a \"weird\"\nname",
             Map.of("input", "{title=He said \"hi\"}"), DalAuditOutcome.SUCCESS, null, null,
@@ -78,7 +81,7 @@ class JsonDalAuditEventFormatterTest {
     }
 
     @Test
-    void nullPrincipal_shouldSerializeAsJsonNull() {
+    void nullPrincipal_isSerializedAsJsonNull() {
         DalAuditEvent event = new DalAuditEvent(
             TS, "article", DalOperationType.READ_ONE, null, Map.of("id", 1L),
             DalAuditOutcome.SUCCESS, null, null, Duration.ofMillis(1));
@@ -90,7 +93,7 @@ class JsonDalAuditEventFormatterTest {
     }
 
     @Test
-    void includeMdc_shouldEmitMdcObjectWhenContextPresent() {
+    void includeMdc_withContext_emitsTheMdcObject() {
         JsonDalAuditEventFormatter withMdc = new JsonDalAuditEventFormatter(true);
         DalAuditEvent event = new DalAuditEvent(
             TS, "article", DalOperationType.READ_ONE, "alice", Map.of("id", 1L),

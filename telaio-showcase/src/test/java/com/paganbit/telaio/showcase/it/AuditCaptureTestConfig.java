@@ -9,10 +9,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Replaces the default {@code LoggingDalAuditEventStore} with an in-memory capturing store so the
- * integration tests can assert on {@link DalAuditEvent}s deterministically (audit is otherwise only
- * observable through SLF4J). The default store is {@code @ConditionalOnMissingBean}, so declaring this
- * bean is enough to take over.
+ * Replaces the logging audit store with an in-memory one, so the tests can assert on the
+ * {@link DalAuditEvent}s.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class AuditCaptureTestConfig {

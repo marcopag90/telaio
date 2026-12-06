@@ -8,6 +8,9 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Unit tests for {@link DefaultDalTransactionPolicy}: reads are read-only, writes are not.
+ */
 class DefaultDalTransactionPolicyTest {
 
     private DefaultDalTransactionPolicy policy;
@@ -21,13 +24,13 @@ class DefaultDalTransactionPolicyTest {
     class ReadPolicies {
 
         @Test
-        void forRead_shouldBeReadOnly() {
+        void forRead_isReadOnly() {
             DefaultTransactionDefinition def = policy.forRead();
             assertTrue(def.isReadOnly(), "read transaction must be readOnly = true");
         }
 
         @Test
-        void forReadOne_shouldBeReadOnly() {
+        void forReadOne_isReadOnly() {
             DefaultTransactionDefinition def = policy.forReadOne();
             assertTrue(def.isReadOnly(), "readOne transaction must be readOnly = true");
         }
@@ -37,19 +40,19 @@ class DefaultDalTransactionPolicyTest {
     class WritePolicies {
 
         @Test
-        void forCreate_shouldNotBeReadOnly() {
+        void forCreate_isNotReadOnly() {
             DefaultTransactionDefinition def = policy.forCreate();
             assertFalse(def.isReadOnly(), "create transaction must be readOnly = false");
         }
 
         @Test
-        void forUpdate_shouldNotBeReadOnly() {
+        void forUpdate_isNotReadOnly() {
             DefaultTransactionDefinition def = policy.forUpdate();
             assertFalse(def.isReadOnly(), "update transaction must be readOnly = false");
         }
 
         @Test
-        void forDelete_shouldNotBeReadOnly() {
+        void forDelete_isNotReadOnly() {
             DefaultTransactionDefinition def = policy.forDelete();
             assertFalse(def.isReadOnly(), "delete transaction must be readOnly = false");
         }

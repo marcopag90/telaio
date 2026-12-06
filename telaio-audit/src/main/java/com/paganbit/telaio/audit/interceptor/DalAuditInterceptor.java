@@ -21,13 +21,11 @@ import java.time.Instant;
 import java.util.Set;
 
 /**
- * Records every audited DAL invocation as a {@link DalAuditEvent}.
+ * Records each audited operation of a DAL as a {@link DalAuditEvent}.
  *
- * <p>Applied directly to the {@link com.paganbit.telaio.core.Dal} bean, so it observes every
- * invocation channel. Each operation is identified via its {@link DalOperation} annotation;
- * methods without one, or whose operation is not in the audited set, are passed through unchanged.
- * Failures are rethrown after being recorded, and a failing {@link DalAuditEventStore} never
- * breaks the business operation.</p>
+ * <p>An operation is identified by its {@link DalOperation} annotation. A method without one, or whose
+ * operation is not audited, passes through unchanged. Failures are recorded, then rethrown. A failing
+ * {@link DalAuditEventStore} never breaks the operation.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -44,6 +42,17 @@ public class DalAuditInterceptor implements MethodInterceptor {
     private final DalAuditArgumentSnapshotter argumentSnapshotter;
     private final Clock clock;
 
+    /**
+     * Creates the interceptor.
+     *
+     * @param dalName               the name of the DAL
+     * @param auditedOperations     the operations to record
+     * @param store                 the store of the events
+     * @param principalResolver     the resolver of the principal recorded on each event
+     * @param outcomeClassifier     the classifier of the failures
+     * @param filterStringConverter the converter rendering filters, or {@code null} for none
+     * @param clock                 the clock of the event timestamps
+     */
     public DalAuditInterceptor(
         String dalName,
         Set<DalOperationType> auditedOperations,

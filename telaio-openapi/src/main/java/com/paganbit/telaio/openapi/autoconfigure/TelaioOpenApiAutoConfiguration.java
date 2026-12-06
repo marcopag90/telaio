@@ -8,6 +8,7 @@ import com.paganbit.telaio.openapi.generator.DalPathsGenerator;
 import com.paganbit.telaio.openapi.generator.FilterParameterDescriber;
 import com.paganbit.telaio.openapi.introspection.DalEntitySchemaResolver;
 import com.paganbit.telaio.web.autoconfigure.TelaioWebAutoConfiguration;
+import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -18,12 +19,11 @@ import org.springframework.context.annotation.Bean;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio OpenAPI.
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-openapi.
  *
- * <p>Registers a springdoc {@link OpenApiCustomizer} that auto-generates concrete, per-DAL operations for
- * the dynamic Telaio REST endpoints. Active only in a servlet web application that has springdoc on the
- * classpath and a {@link DalManager} bean, and unless {@code telaio.openapi.enabled=false}. Every
- * collaborator is a {@code @ConditionalOnMissingBean} so consumers can override any single piece.</p>
+ * <p>Active in a servlet web application with springdoc on the classpath and a {@link DalManager} bean,
+ * unless {@code telaio.openapi.enabled} is {@code false}. The customizer also requires a
+ * {@link DalRestChannelDefinition} bean.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -73,12 +73,14 @@ public class TelaioOpenApiAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnBean(DalRestChannelDefinition.class)
     @ConditionalOnMissingBean
     DalOpenApiCustomizer dalOpenApiCustomizer(
         DalManager dalManager,
+        DalRestChannelDefinition restChannel,
         DalPathsGenerator pathsGenerator,
         DalEntitySchemaResolver schemaResolver
     ) {
-        return new DalOpenApiCustomizer(dalManager, pathsGenerator, schemaResolver);
+        return new DalOpenApiCustomizer(dalManager, restChannel, pathsGenerator, schemaResolver);
     }
 }

@@ -4,18 +4,24 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 
 /**
- * {@code 400 Bad Request} without the {@code errors} problem extension — typically a malformed
- * {@code q} filter expression, a filter the entity cannot honor (unknown field or function), or invalid
- * pagination parameters.
+ * Thrown on a {@code 400} response without the {@code errors} extension, such as a malformed filter or an
+ * invalid sort.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 // S110: depth comes from the JDK exception chain
-// Telaio adds only two deliberate levels (DalClientException, DalClientResponseException).
+// Telaio adds two levels (DalClientException, DalClientResponseException).
 @SuppressWarnings("java:S110")
 public class DalClientBadRequestException extends DalClientResponseException {
 
+    /**
+     * Creates the exception.
+     *
+     * @param message       the message
+     * @param statusCode    the HTTP status code
+     * @param problemDetail the problem body, or {@code null}
+     */
     public DalClientBadRequestException(
         String message,
         int statusCode,

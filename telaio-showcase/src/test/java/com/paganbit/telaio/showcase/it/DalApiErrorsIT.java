@@ -7,27 +7,23 @@ import org.springframework.http.ResponseEntity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Cross-cutting — generic REST API error handling that is independent of any single DAL: authentication
- * is required, an unknown DAL name is a 404, a malformed filter is rejected rather than silently
- * ignored (which would otherwise leak every row), a filter the entity cannot honor (unknown field or
- * function) is a 400 and an unconvertible literal a 500 — on the JPA and the Mongo backend alike. The
- * {@code sort=} parameter follows the same contract: an unknown or non-persistent property is a 400 on
- * every backend (previously a 500 on JPA and a silently unsorted 200 on Mongo), and wire names work.
+ * Integration tests for the errors of the DAL REST API, on the JPA and the MongoDB backend: authentication,
+ * unknown DAL, and the filters and sorts a request cannot apply.
  */
 class DalApiErrorsIT extends AbstractShowcaseIT {
 
     @Test
-    void unauthenticatedAccessIsRejectedWith401() {
+    void read_unauthenticated_returns401() {
         assertThat(list(null, "products", null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
-    void unknownDalNameReturns404() {
+    void read_withUnknownDalName_returns404() {
         assertThat(list(USER, "no-such-dal", null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
-    void malformedFilterIsRejectedWithBadRequest() {
+    void read_withMalformedFilter_returns400() {
         // Passed raw (TestRestTemplate encodes once); unbalanced parens are a Turkraft syntax error.
         ResponseEntity<String> response = list(USER, "products", "q=(((");
 
@@ -38,7 +34,7 @@ class DalApiErrorsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void unknownFilterFieldIsRejectedWithBadRequestOnEveryBackend() {
+    void read_withUnknownFilterField_returns400OnEveryBackend() {
         // Same well-formed filter, same answer on a JPA DAL and on a Mongo DAL: a field the entity does
         // not expose is a client fault (previously a 500 on JPA and a silently empty page on Mongo).
         // On the RBAC-guarded products DAL the unknown field falls through the security check and is
@@ -48,18 +44,18 @@ class DalApiErrorsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void filterOnSerializedButNotPersistedPropertyIsRejectedWithBadRequest() {
+    void read_withFilterOnNonPersistentProperty_returns400() {
         // Product.profit is @Transient (computed by the DAL hooks) yet serialized in every response: the
-        // name resolves on the wire, but the persistence unit cannot filter on it — a 400, not a 500.
+        // name resolves on the wire, but the persistence unit cannot filter on it: a 400, not a 500.
         // DEVELOPER may read profit, so this genuinely reaches the backend validator (for the other
         // roles the RBAC check rejects it first, with the same 400).
         assertInvalidFilter(list(DEVELOPER, "products", "q=profit>10"));
     }
 
     @Test
-    void unconvertibleFilterLiteralIsAServerFaultOnEveryBackend() {
+    void read_withUnconvertibleFilterLiteral_returns500OnEveryBackend() {
         // By decision a literal that does not convert to the field's type is NOT a client fault: it fails
-        // inside the persistence layer and surfaces as a 500 — the same way on a JPA and on a Mongo DAL.
+        // inside the persistence layer and surfaces as a 500, the same way on a JPA and on a Mongo DAL.
         assertThat(list(USER, "products", "q=price:'abc'").getStatusCode())
             .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(list(USER, "notifications", "q=createdAt:'yesterday'").getStatusCode())
@@ -67,14 +63,14 @@ class DalApiErrorsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void unknownFilterFunctionIsRejectedWithBadRequestOnEveryBackend() {
+    void read_withUnknownFilterFunction_returns400OnEveryBackend() {
         // Rejected by the parser (no definition for the function) before any backend is reached.
         assertInvalidFilter(list(USER, "products", "q=nosuchfn(price)>1"));
         assertInvalidFilter(list(USER, "notifications", "q=nosuchfn(channel):'x'"));
     }
 
     @Test
-    void unknownSortPropertyIsRejectedWithBadRequestOnEveryBackend() {
+    void read_withUnknownSortProperty_returns400OnEveryBackend() {
         // Same sort, same answer on a JPA DAL and on a Mongo DAL: a property the entity does not expose
         // is a client fault (previously a PropertyReferenceException 500 on JPA and a silent 200 on Mongo).
         // On the RBAC-guarded products DAL the unknown key falls through the security check and is
@@ -84,16 +80,16 @@ class DalApiErrorsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void sortOnSerializedButNotPersistedPropertyIsRejectedWithBadRequest() {
+    void read_withSortOnNonPersistentProperty_returns400() {
         // Product.profit is @Transient (computed by the DAL hooks) yet serialized in every response: the
-        // name resolves on the wire, but the persistence unit cannot order by it — a 400, not a 500.
+        // name resolves on the wire, but the persistence unit cannot order by it: a 400, not a 500.
         // DEVELOPER may read profit, so this genuinely reaches the backend validator (for the other
         // roles the RBAC check rejects it first, with the same 400).
         assertInvalidSort(list(DEVELOPER, "products", "sort=profit,desc"));
     }
 
     @Test
-    void renamedFieldStillSortsThroughTheRewriter() {
+    void read_withSortOnRenamedField_sorts() {
         // The sort rewrite must honor the wire name and the Java name alike: both spellings produce the
         // same ordering.
         ResponseEntity<String> byWireName = list(DEVELOPER, "products", "sort=cost_price,asc&size=1");
@@ -110,7 +106,7 @@ class DalApiErrorsIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void renamedFieldStillFiltersThroughTheStrictResolver() {
+    void read_withFilterOnRenamedField_filters() {
         // The strict field check must not break the wire-name (or Java-name) resolution it sits on top of:
         // both spellings select the same, non-empty set of rows.
         ResponseEntity<String> byWireName = list(DEVELOPER, "products", "q=cost_price>0");

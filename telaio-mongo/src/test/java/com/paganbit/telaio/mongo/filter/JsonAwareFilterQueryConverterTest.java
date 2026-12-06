@@ -27,10 +27,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit tests for {@link JsonAwareFilterQueryConverter}: the decorator rewrites {@code @JsonProperty}
- * wire names to Java property names and hands the rewritten tree to the delegate; the string overloads
- * are parsed first. The full parse-to-match chain runs in
- * {@code JsonAwareFilterQueryConverterIntegrationTest}.
+ * Unit tests for {@link JsonAwareFilterQueryConverter}: the rewrite of the field names, the rejections, and
+ * the delegation of each overload.
  */
 class JsonAwareFilterQueryConverterTest {
 
@@ -105,7 +103,7 @@ class JsonAwareFilterQueryConverterTest {
     @Test
     void convert_rejectsPropertyTheDocumentDoesNotStore() {
         // Jackson exposes the computed getter, so the name rewrite passes; the mapping context has no such
-        // property, so the filter is a client fault — never a silently empty $expr match.
+        // property, so the filter is a client fault, never a silently empty $expr match.
         FieldNode computed = new FieldNode("label");
 
         assertThatThrownBy(() -> converter.convert(computed, Widget.class))
@@ -130,7 +128,7 @@ class JsonAwareFilterQueryConverterTest {
             .hasCause(unsupported);
 
         // ...whereas a literal that does not convert propagates unchanged (a server fault, consistently
-        // with the other backends) — e.g. new ObjectId("zzz") inside the BSON transformer.
+        // with the other backends), e.g. new ObjectId("zzz") inside the BSON transformer.
         ConversionFailedException conversion = new ConversionFailedException(
             TypeDescriptor.valueOf(String.class), TypeDescriptor.valueOf(BigDecimal.class), "abc",
             new NumberFormatException("abc"));

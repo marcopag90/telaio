@@ -6,6 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * A support ticket, the entity of {@link SupportTicketDalService}.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

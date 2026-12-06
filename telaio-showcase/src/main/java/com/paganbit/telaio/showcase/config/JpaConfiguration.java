@@ -9,19 +9,11 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 /**
- * JPA setup for the showcase: auditing plus an explicitly scoped repository scan.
- *
- * <p>This application runs two Spring Data stores (JPA and MongoDB). Spring Boot's autoconfigured scans
- * would both cover the whole application package in strict multi-store mode, and each store then
- * logs an INFO line for every repository candidate that belongs to the other store. The explicit
- * {@code includeFilters} below bypasses strict matching: this scan only ever sees
- * {@link JpaRepository} subtypes, so no cross-store candidates are reported. Boot's
- * {@code DataJpaRepositoriesAutoConfiguration} backs off in favor of this declaration.</p>
- *
- * <p>The filter targets {@link JpaRepository} rather than Telaio's {@code JpaDalRepository} on
- * purpose: the showcase also declares plain Spring Data repositories (e.g.
- * {@code ProductPriceHistoryRepository}).</p>
+ * JPA configuration of the showcase: auditing, and a repository scan limited to the {@link JpaRepository}
+ * subtypes under {@link DalPackage}.
  */
+// Explicit include filters bypass the strict multi-store matching, so the scan reports no MongoDB
+// candidate; JpaRepository rather than JpaDalRepository, since plain repositories live there too
 @Configuration
 @EnableJpaAuditing
 @EnableJpaRepositories(

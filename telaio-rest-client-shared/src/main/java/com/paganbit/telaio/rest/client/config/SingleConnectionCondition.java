@@ -13,10 +13,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Matches when one connection is unambiguously primary: it is the only one configured, or it is
- * named {@value TelaioRestClientProperties#DEFAULT_CONNECTION_NAME}. Gates the convenience
- * {@code TelaioClient} bean; otherwise clients are resolved through the
- * {@code TelaioClientRegistry}.
+ * Matches when one connection is primary: the only one configured, or the one named
+ * {@value TelaioRestClientProperties#DEFAULT_CONNECTION_NAME}.
  *
  * @author Marco Pagan
  * @since 1.1.0

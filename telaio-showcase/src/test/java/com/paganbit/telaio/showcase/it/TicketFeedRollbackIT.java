@@ -27,12 +27,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Proves the transactional contract of {@code SupportTicketDalService}: the feed publication runs
- * inside the write's transaction, so when the remote {@code feed} call fails the ticket write is
- * rolled back and nothing is persisted.
+ * Integration tests for the rollback of {@code SupportTicketDalService}: a failed feed call rolls the ticket
+ * write back.
  *
- * <p>The failure is forced by pointing the {@code self} connection at a dead port (nothing listens),
- * while the app itself is reachable on a separate, live port used by the test client.
+ * <p>The {@code self} connection points at a port where nothing listens.</p>
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
@@ -67,7 +65,7 @@ class TicketFeedRollbackIT {
     }
 
     @Test
-    void aFailedFeedCallRollsBackTheTicketWrite() {
+    void create_withFailingFeedCall_rollsBackTheTicket() {
         String subject = "rollback-" + UUID.randomUUID();
 
         // The in-app feed publication cannot reach the dead port; the unchecked DalClientException
@@ -82,11 +80,10 @@ class TicketFeedRollbackIT {
     }
 
     /**
-     * Allocates two distinct free ports. Both sockets are held open at the same time so the OS
-     * cannot hand back the same number twice — otherwise the "dead" feed port could collide with
-     * the live server port and the rollback would never be exercised.
+     * Allocates two distinct free ports.
      */
     private static int[] findTwoFreePorts() {
+        // Both sockets stay open together, so the OS cannot return the same port twice
         try (ServerSocket first = new ServerSocket(0);
              ServerSocket second = new ServerSocket(0)) {
             return new int[]{first.getLocalPort(), second.getLocalPort()};

@@ -4,9 +4,7 @@ import com.paganbit.telaio.core.DalMetadata;
 import jakarta.persistence.metamodel.EntityType;
 
 /**
- * JPA-specific metadata contract for DAL services.
- * <p>
- * Extends {@link DalMetadata} with access to repository and JPA metamodel details.
+ * The {@link DalMetadata} of a JPA DAL: its repository and the metamodel type of its entity.
  *
  * @param <E> the entity type
  * @param <I> the entity identifier type
@@ -16,16 +14,16 @@ import jakarta.persistence.metamodel.EntityType;
 public interface JpaDalMetadata<E, I> extends DalMetadata<E, I> {
 
     /**
-     * Returns the JPA repository used for CRUD operations on the entity.
+     * Returns the repository of the entity.
      *
-     * @return the JPA repository
+     * @return the repository
      */
     JpaDalRepository<E, I> getRepository();
 
     /**
-     * Returns the JPA {@link EntityType} for the managed entity.
+     * Returns the metamodel type of the entity.
      *
-     * @return the JPA metamodel entity type
+     * @return the entity type
      */
     EntityType<E> getEntityType();
 }

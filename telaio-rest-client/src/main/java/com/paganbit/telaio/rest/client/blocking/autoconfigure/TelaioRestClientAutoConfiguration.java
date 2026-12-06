@@ -21,15 +21,12 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Set;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio REST client.
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-rest-client.
  *
- * <p>Registers the {@link TelaioClientRegistry} over the connections configured under
- * {@code telaio.rest-client.connections.<name>}, and — when one connection is unambiguously primary
- * (a single connection, or one named {@code default}) — a convenience {@link TelaioClient} bean.
- * Each connection builds on Spring Boot's autoconfigured {@link RestClient.Builder}, inheriting
- * {@code spring.http.client.*} settings, SSL and every {@code RestClientCustomizer};
- * per-connection concerns (authentication above all) plug in via
- * {@link TelaioRestClientCustomizer} beans.</p>
+ * <p>Registers the {@link TelaioClientRegistry} and, when one connection is primary (the only one, or the
+ * one named {@code default}), a {@link TelaioClient} bean. The connections build on the autoconfigured
+ * {@link RestClient.Builder}, customized per connection by the {@link TelaioRestClientCustomizer}
+ * beans.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -58,6 +55,9 @@ public class TelaioRestClientAutoConfiguration {
             properties, restClientBuilder, objectMapper, filterStringConverters, customizers);
     }
 
+    /**
+     * The client of the primary connection.
+     */
     @Bean
     @ConditionalOnMissingBean
     @Conditional(SingleConnectionCondition.class)

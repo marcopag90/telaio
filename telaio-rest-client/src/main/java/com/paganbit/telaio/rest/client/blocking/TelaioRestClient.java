@@ -14,27 +14,10 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.Objects;
 
 /**
- * {@link TelaioClient} implementation backed by Spring's blocking {@link RestClient}, assembled
- * by composition: it layers the {@code /dal/v1} wire conventions (URI mapping, payload encoding,
- * error translation) on top of a caller-supplied {@link RestClient} and delegates every
- * transport concern to it. Configure the base URL (required) and anything else the connection
- * needs — authentication, SSL, timeouts, interceptors — on that client with Spring's own API
- * before passing it to {@link #create}. The given client is used exactly as configured and is
- * never altered, so its full capability set stays available and this class needs no
- * configuration surface of its own.
- * <p>
- * Instances are thread-safe. In a Spring Boot application, prefer the autoconfigured
- * {@code TelaioClientRegistry} over manual construction.
- * <pre>{@code
- * TelaioClient client = TelaioRestClient.create(RestClient.builder()
- *     .baseUrl("https://billing.example.com")
- *     .requestInterceptor(myAuthInterceptor)
- *     .build());
- * }</pre>
- * <p>
- * A missing base URL cannot be detected at creation time (a built {@link RestClient} exposes no
- * accessor for it) and surfaces on the first invocation with a descriptive exception. The base
- * URL must not embed credentials — authentication belongs to request interceptors.
+ * {@link TelaioClient} over a {@link RestClient} built with the base URL of the remote application.
+ *
+ * <p>The {@link RestClient} is used as given and never altered; a missing base URL fails its requests.
+ * Instances are thread-safe.</p>
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -60,44 +43,49 @@ public final class TelaioRestClient implements TelaioClient {
     }
 
     /**
-     * Creates a client on top of the given {@link RestClient}, which must be built with the
-     * remote Telaio application's base URL. Wire (de)serialization uses a fresh default Jackson
-     * mapper with the wire contract pinned on top, as described in
-     * {@link #create(RestClient, ObjectMapper, FilterStringConverter)}.
+     * Creates a client with a default mapper and the fallback filter converter.
+     *
+     * @param restClient the transport, built with the base URL of the remote application
+     * @return the client
      */
     public static TelaioRestClient create(RestClient restClient) {
         return create(restClient, JsonMapper.builder().build());
     }
 
     /**
-     * Creates a client with the given Jackson mapper and the default filter converter, as
-     * described in {@link #create(RestClient, ObjectMapper, FilterStringConverter)}.
+     * Creates a client with the given mapper and the fallback filter converter.
+     *
+     * @param restClient   the transport, built with the base URL of the remote application
+     * @param objectMapper the mapper the wire mapper is derived from
+     * @return the client
      */
     public static TelaioRestClient create(RestClient restClient, ObjectMapper objectMapper) {
         return create(restClient, objectMapper, DalFilterStringConverters.pinned());
     }
 
     /**
-     * Creates a client with a fresh default Jackson mapper and the given filter converter, as
-     * described in {@link #create(RestClient, ObjectMapper, FilterStringConverter)}.
+     * Creates a client with a default mapper and the given filter converter.
+     *
+     * @param restClient            the transport, built with the base URL of the remote application
+     * @param filterStringConverter the renderer of the filter trees
+     * @return the client
      */
     public static TelaioRestClient create(RestClient restClient, FilterStringConverter filterStringConverter) {
         return create(restClient, JsonMapper.builder().build(), filterStringConverter);
     }
 
     /**
-     * Creates a client from its three collaborators.
-     * <p>
-     * The wire mapper is derived from the given Jackson mapper: its modules and configuration
-     * are retained, but the {@code /dal/v1} wire contract is pinned on top regardless —
-     * responses deserialize leniently (unknown members, absent creator properties and null
-     * primitives are tolerated), and explicit {@code null} values in {@link java.util.Map}
-     * payloads reach the wire even under a non-null inclusion configuration.
-     * <p>
-     * The given {@link FilterStringConverter} renders the filter trees passed to
-     * {@code DalClient.read(FilterNode, ...)} into the {@code q} wire expression — typically
-     * Turkraft's autoconfigured bean. The overloads without one fall back to the library's
-     * converter over Spring's shared default conversion service.
+     * Creates a client.
+     *
+     * <p>The wire mapper is derived from the given one, with the wire contract pinned on top: lenient
+     * deserialization, and the {@code null} values of {@link java.util.Map} payloads written regardless of
+     * the inclusion configuration. The filter converter renders the filter trees of
+     * {@code DalClient.read(FilterNode, ...)}.</p>
+     *
+     * @param restClient            the transport, built with the base URL of the remote application
+     * @param objectMapper          the mapper the wire mapper is derived from
+     * @param filterStringConverter the renderer of the filter trees
+     * @return the client
      */
     public static TelaioRestClient create(
         RestClient restClient, ObjectMapper objectMapper, FilterStringConverter filterStringConverter) {

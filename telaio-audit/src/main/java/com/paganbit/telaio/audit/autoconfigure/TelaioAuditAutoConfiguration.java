@@ -23,12 +23,11 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Clock;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio Audit.
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-audit.
  *
- * <p>Registers the logging event store and the audit interceptor providers. When Spring Security
- * is on the classpath, the security-aware principal resolver and outcome classifier replace the
- * no-op fallbacks, and denied attempts are additionally audited at the operation-adapter
- * boundary.</p>
+ * <p>With Spring Security on the classpath, {@link SecurityContextDalAuditPrincipalResolver} and
+ * {@link SecurityDalAuditOutcomeClassifier} replace the default resolver and classifier, and the
+ * {@link DalAuditDeniedInterceptorProvider} is registered.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -87,10 +86,9 @@ public class TelaioAuditAutoConfiguration {
     }
 
     /**
-     * Security-aware variants, registered before the outer fallbacks when Spring Security is on
-     * the classpath. The class-name condition keeps the enclosing autoconfiguration loadable
-     * when it is not.
+     * The beans registered when Spring Security is on the classpath.
      */
+    // The condition names the class as a string so that the enclosing autoconfiguration loads without it
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(name = "org.springframework.security.access.AccessDeniedException")
     static class DalAuditSecurityIntegrationConfiguration {

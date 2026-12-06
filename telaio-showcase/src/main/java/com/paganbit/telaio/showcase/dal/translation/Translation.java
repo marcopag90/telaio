@@ -10,9 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Use case — a DAL keyed by a <em>composite</em> id ({@link TranslationId}: message key and locale). It
- * exercises the {@code @DalId} Base64 round-trip end to end: the id is a nested object in request bodies
- * and a Base64 URL-safe encoded JSON string in the {@code {id}} path segment.
+ * A translation, the entity of {@link TranslationDalService}, keyed by the composite {@link TranslationId}.
  */
 @Getter
 @Setter

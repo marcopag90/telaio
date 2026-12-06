@@ -8,26 +8,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Configuration properties for the Telaio REST client, bound to the {@code telaio.rest-client}
- * prefix: one named connection per remote Telaio application, resolved through the
- * {@code TelaioClientRegistry}.
- *
- * <pre>{@code
- * telaio:
- *   rest-client:
- *     connections:
- *       billing:
- *         base-url: https://billing.example.com
- * }</pre>
+ * Configuration properties of the Telaio REST client, bound to the {@code telaio.rest-client} prefix: one
+ * named connection per remote application.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
-// Deliberately NOT @Validated: Bean Validation constraints would make Spring Boot bootstrap a JSR-303
-// validator whenever the jakarta.validation API is on the classpath — and crash the whole
-// context (NoProviderFoundException) in the common case of API-without-provider. As a
-// lightweight client library we validate programmatically instead: a missing base-url fails
-// with a descriptive message when the connection is first resolved.
+// Not @Validated: Bean Validation constraints would make Spring Boot bootstrap a validator whenever the
+// jakarta.validation API is on the classpath, and crash the context without a provider. A missing base-url
+// fails with a descriptive message when the connection is first resolved.
 @ConfigurationProperties(TelaioRestClientProperties.PREFIX)
 public class TelaioRestClientProperties {
 
@@ -37,46 +26,64 @@ public class TelaioRestClientProperties {
     public static final String PREFIX = "telaio.rest-client";
 
     /**
-     * The connection name that, when present, backs the primary {@code TelaioClient} bean.
+     * The name of the connection backing the primary {@code TelaioClient} bean, when present.
      */
     public static final String DEFAULT_CONNECTION_NAME = "default";
 
     /**
-     * The named connections, one per remote Telaio application.
+     * The connections, keyed by name.
      */
     private final Map<String, Connection> connections = new LinkedHashMap<>();
 
+    /**
+     * Returns the connections, keyed by name.
+     *
+     * @return the connections
+     */
     public Map<String, Connection> getConnections() {
         return connections;
     }
 
     /**
-     * One remote Telaio application.
+     * The settings of one remote application.
      *
      * @since 1.1.0
      */
     public static class Connection {
 
         /**
-         * Base URL of the remote application ({@code scheme://host[:port][/context]}). Required:
-         * its absence fails with a descriptive message when the connection is first resolved
-         * (at startup for the primary connection).
+         * The base URL of the remote application; required.
          */
         private @Nullable String baseUrl;
 
         /**
-         * Static headers sent with every request of this connection.
+         * The headers sent with every request of the connection.
          */
         private final Map<String, List<String>> defaultHeaders = new LinkedHashMap<>();
 
+        /**
+         * Returns the base URL of the remote application.
+         *
+         * @return the base URL, or {@code null} when not configured
+         */
         public @Nullable String getBaseUrl() {
             return baseUrl;
         }
 
+        /**
+         * Sets the base URL of the remote application.
+         *
+         * @param baseUrl the base URL
+         */
         public void setBaseUrl(@Nullable String baseUrl) {
             this.baseUrl = baseUrl;
         }
 
+        /**
+         * Returns the headers sent with every request of the connection.
+         *
+         * @return the headers, keyed by name
+         */
         public Map<String, List<String>> getDefaultHeaders() {
             return defaultHeaders;
         }

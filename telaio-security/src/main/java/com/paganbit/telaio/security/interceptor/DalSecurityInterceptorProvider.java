@@ -3,6 +3,7 @@ package com.paganbit.telaio.security.interceptor;
 import com.paganbit.telaio.core.adapter.DalAdapterContext;
 import com.paganbit.telaio.core.adapter.DalAdapterInterceptorProvider;
 import com.paganbit.telaio.core.json.JsonPropertyPathResolver;
+import com.paganbit.telaio.core.registry.DalAdapterRegistry;
 import com.paganbit.telaio.security.adapter.*;
 import com.paganbit.telaio.security.annotation.DalSecurity;
 import com.paganbit.telaio.security.exception.DalAccessDeniedMessageResolver;
@@ -13,14 +14,12 @@ import org.springframework.core.annotation.AnnotationUtils;
 import java.util.function.Predicate;
 
 /**
- * Contributes the authorization and RBAC interceptor for each DAL.
+ * Contributes the {@link DalSecurityInterceptor} of each DAL, at
+ * {@link DalAdapterInterceptorProvider#SECURITY_PRECEDENCE}.
  *
- * <p>The adapters are taken from the DAL's {@link DalSecurity} when present; otherwise
- * {@link PermitAllDalAuthAdapter} and {@link NoopDalRbacAdapter} apply, so a DAL declared without
- * {@code @DalSecurity} is open to any authenticated principal. Note that a bare {@code @DalSecurity()}
- * still defaults its {@code authAdapterClass} to {@link DenyAllDalAuthAdapter}: opting in to the
- * annotation is secure-by-default, while omitting it altogether leaves the DAL open.
- * Ordered as {@link DalAdapterInterceptorProvider#SECURITY_PRECEDENCE}.</p>
+ * <p>The adapters are those the DAL's {@link DalSecurity} names. Without the annotation,
+ * {@link PermitAllDalAuthAdapter} and {@link NoopDalRbacAdapter} apply; with a bare annotation, its
+ * defaults apply, {@link DenyAllDalAuthAdapter} among them.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -29,13 +28,23 @@ public class DalSecurityInterceptorProvider implements DalAdapterInterceptorProv
 
     private final DalAccessDeniedMessageResolver messageResolver;
     private final JsonPropertyPathResolver pathResolver;
+    private final DalAdapterRegistry adapterRegistry;
 
+    /**
+     * Creates the provider.
+     *
+     * @param messageResolver the resolver of the denial messages
+     * @param pathResolver    the resolver that tells whether a property path exists on an entity
+     * @param adapterRegistry the registry resolving the adapter beans named by {@link DalSecurity}
+     */
     public DalSecurityInterceptorProvider(
         DalAccessDeniedMessageResolver messageResolver,
-        JsonPropertyPathResolver pathResolver
+        JsonPropertyPathResolver pathResolver,
+        DalAdapterRegistry adapterRegistry
     ) {
         this.messageResolver = messageResolver;
         this.pathResolver = pathResolver;
+        this.adapterRegistry = adapterRegistry;
     }
 
     @Override
@@ -49,8 +58,8 @@ public class DalSecurityInterceptorProvider implements DalAdapterInterceptorProv
         Class<? extends DalRbacAdapter> rbacClass =
             definition != null ? definition.rbacAdapterClass() : NoopDalRbacAdapter.class;
 
-        DalAuthAdapter authAdapter = context.dalManager().getAdapter(authClass);
-        DalRbacAdapter rbacAdapter = context.dalManager().getAdapter(rbacClass);
+        DalAuthAdapter authAdapter = adapterRegistry.getAdapter(authClass);
+        DalRbacAdapter rbacAdapter = adapterRegistry.getAdapter(rbacClass);
 
         return new DalSecurityInterceptor(
             context.dalName(),
@@ -62,7 +71,7 @@ public class DalSecurityInterceptorProvider implements DalAdapterInterceptorProv
     }
 
     private Predicate<String> entityFieldExists(DalAdapterContext context) {
-        Class<?> entityClass = context.dalManager().getServiceByName(context.dalName()).getEntityClass();
+        Class<?> entityClass = context.catalog().getServiceByName(context.dalName()).getEntityClass();
         return path -> pathResolver.resolveJavaPath(entityClass, path).resolved();
     }
 

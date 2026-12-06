@@ -12,6 +12,10 @@ import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalUriFactory}: the templates, their variables, and the encoding of the expanded
+ * values.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DalUriFactoryTest {
 
@@ -23,7 +27,7 @@ class DalUriFactoryTest {
     }
 
     @Test
-    void collectionTemplate() {
+    void collection_buildsTheTemplate() {
         DalRequestUri uri = factory.collection("products");
 
         assertThat(uri.template()).isEqualTo("/dal/v1/{dalName}");
@@ -32,13 +36,13 @@ class DalUriFactoryTest {
     }
 
     @Test
-    void baseUrlContextPathIsPreservedByExpansion() {
+    void collection_expansionKeepsTheContextPathOfTheBaseUrl() {
         assertThat(expand(factory.collection("products"), "http://localhost:8080/app"))
             .hasToString("http://localhost:8080/app/dal/v1/products");
     }
 
     @Test
-    void collectionTemplateWithFilterPagingAndSort() {
+    void collection_withFilterPagingAndSort_buildsTheQuery() {
         DalRequestUri uri = factory.collection("products", "name:'telaio'",
             DalPageRequest.of(2, 50).withSort(DalSort.asc("name"), DalSort.desc("price")));
 
@@ -52,7 +56,7 @@ class DalUriFactoryTest {
     }
 
     @Test
-    void unpagedRequestSendsNoPagingParameters() {
+    void collection_withUnpagedRequest_hasNoPagingParameters() {
         DalRequestUri uri = factory.collection("products", null, DalPageRequest.unpaged());
 
         assertThat(uri.template()).isEqualTo("/dal/v1/{dalName}");
@@ -60,14 +64,14 @@ class DalUriFactoryTest {
     }
 
     @Test
-    void blankFilterIsOmitted() {
+    void collection_withBlankFilter_omitsIt() {
         DalRequestUri uri = factory.collection("products", "  ", DalPageRequest.unpaged());
 
         assertThat(uri.template()).isEqualTo("/dal/v1/{dalName}");
     }
 
     @Test
-    void filterWithReservedCharactersIsStrictlyEncoded() {
+    void collection_encodesTheReservedCharactersOfTheFilter() {
         DalRequestUri uri = factory.collection("products", "name:'a b&c'", DalPageRequest.unpaged());
 
         URI expanded = expand(uri, "http://localhost:8080");
@@ -75,7 +79,7 @@ class DalUriFactoryTest {
     }
 
     @Test
-    void entityTemplate() {
+    void entity_buildsTheTemplate() {
         DalRequestUri uri = factory.entity("products", "42");
 
         assertThat(uri.template()).isEqualTo("/dal/v1/{dalName}/{id}");
@@ -84,14 +88,14 @@ class DalUriFactoryTest {
     }
 
     @Test
-    void entityTemplateEncodesUnsafeSegments() {
+    void entity_encodesUnsafeSegments() {
         URI expanded = expand(factory.entity("products", "a b/c"), "http://localhost:8080");
 
         assertThat(expanded.getRawPath()).isEqualTo("/dal/v1/products/a%20b%2Fc");
     }
 
     @Test
-    void variablesAreImmutable() {
+    void variables_areImmutable() {
         var variables = factory.collection("products").variables();
 
         Assertions.assertThatThrownBy(() -> variables.put("x", "y"))

@@ -25,7 +25,7 @@ class JsonFieldNameSortRewriterTest {
         new JsonFieldNameSortRewriter(new JsonPropertyPathResolver(JsonMapper.builder().build()));
 
     @Test
-    void translatesRenamedPropertyName() {
+    void rewrite_withRename_translatesIt() {
         Sort rewritten = rewriter.rewrite(Sort.by("cost_price"), Product.class);
 
         assertThat(rewritten.stream()).singleElement()
@@ -33,7 +33,7 @@ class JsonFieldNameSortRewriterTest {
     }
 
     @Test
-    void leavesNonRenamedAndJavaNamesUnchanged() {
+    void rewrite_withoutRenameOrWithJavaName_leavesItUnchanged() {
         assertThat(rewriter.rewrite(Sort.by("name"), Product.class).stream()).singleElement()
             .extracting(Sort.Order::getProperty).isEqualTo("name");
         // A sort already using the Java property name must keep working (e.g. a DAL's default sort).
@@ -42,7 +42,7 @@ class JsonFieldNameSortRewriterTest {
     }
 
     @Test
-    void translatesNestedPaths() {
+    void rewrite_withNestedPath_translatesIt() {
         Sort rewritten = rewriter.rewrite(Sort.by("dims.width_mm"), Product.class);
 
         assertThat(rewritten.stream()).singleElement()
@@ -50,7 +50,7 @@ class JsonFieldNameSortRewriterTest {
     }
 
     @Test
-    void preservesDirectionCaseHandlingAndNullHandlingOfEveryOrder() {
+    void rewrite_keepsDirectionCaseHandlingAndNullHandling() {
         Sort sort = Sort.by(
             Sort.Order.desc("cost_price").ignoreCase().nullsLast(),
             Sort.Order.asc("name"));
@@ -68,7 +68,7 @@ class JsonFieldNameSortRewriterTest {
     }
 
     @Test
-    void rejectsUnknownRootProperty() {
+    void rewrite_withUnknownRootProperty_rejectsIt() {
         Sort unknown = Sort.by("not_a_field");
 
         assertThatThrownBy(() -> rewriter.rewrite(unknown, Product.class))
@@ -77,7 +77,7 @@ class JsonFieldNameSortRewriterTest {
     }
 
     @Test
-    void rejectsUnknownNestedPropertyButNamesTheOffendingSegment() {
+    void rewrite_withUnknownNestedProperty_namesTheOffendingSegment() {
         Sort unknownNested = Sort.by("dims.depth");
 
         assertThatThrownBy(() -> rewriter.rewrite(unknownNested, Product.class))
@@ -87,7 +87,7 @@ class JsonFieldNameSortRewriterTest {
     }
 
     @Test
-    void passesThroughMapKeysAndDollarSegments() {
+    void rewrite_passesThroughMapKeysAndDollarSegments() {
         // Map keys are dynamic, "$id" is a backend accessor: neither is checked against the bean.
         assertThat(rewriter.rewrite(Sort.by("attributes.color"), Product.class).stream()).singleElement()
             .extracting(Sort.Order::getProperty).isEqualTo("attributes.color");

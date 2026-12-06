@@ -4,6 +4,7 @@ import com.paganbit.telaio.core.Dal;
 import com.paganbit.telaio.core.adapter.DalOperationType;
 import com.paganbit.telaio.core.interceptor.DalInterceptionContext;
 import com.paganbit.telaio.core.interceptor.DalInterceptorProvider;
+import com.paganbit.telaio.core.registry.DalDefinitionEntry;
 import com.paganbit.telaio.metrics.annotation.DalMetrics;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,10 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Unit tests for {@link DalMetricsInterceptorProvider}: the DALs intercepted, the measured operations, and
+ * the order.
+ */
 class DalMetricsInterceptorProviderTest {
 
     private final DalMetricsRecorder recorder = mock(DalMetricsRecorder.class);
@@ -20,34 +25,34 @@ class DalMetricsInterceptorProviderTest {
         new DalMetricsInterceptorProvider(List.of(recorder));
 
     @Test
-    void dalWithoutAnnotation_shouldBeMeasuredByDefault() {
+    void dalWithoutAnnotation_isMeasured() {
         assertThat(provider.getInterceptor(contextOf(PlainDal.class))).isNotNull();
     }
 
     @Test
-    void noRecorders_shouldContributeNoInterceptor() {
+    void withoutRecorders_contributesNoInterceptor() {
         DalMetricsInterceptorProvider empty = new DalMetricsInterceptorProvider(List.of());
         assertThat(empty.getInterceptor(contextOf(PlainDal.class))).isNull();
     }
 
     @Test
-    void dalWithMetricsDisabled_shouldNotBeMeasured() {
+    void dalWithMetricsDisabled_isNotMeasured() {
         assertThat(provider.getInterceptor(contextOf(DisabledDal.class))).isNull();
     }
 
     @Test
-    void dalWithMetricsEnabled_shouldBeMeasured() {
+    void dalWithMetricsEnabled_isMeasured() {
         assertThat(provider.getInterceptor(contextOf(EnabledDal.class))).isNotNull();
     }
 
     @Test
-    void noAnnotation_shouldMeasureAllOperations() {
+    void measuredOperations_withoutAnnotation_areAll() {
         assertThat(provider.measuredOperations(null))
             .isEqualTo(EnumSet.allOf(DalOperationType.class));
     }
 
     @Test
-    void emptyOperations_shouldMeasureAllOperations() {
+    void measuredOperations_withEmptyOperations_areAll() {
         DalMetrics annotation = EnabledDal.class.getAnnotation(DalMetrics.class);
 
         assertThat(provider.measuredOperations(annotation))
@@ -55,7 +60,7 @@ class DalMetricsInterceptorProviderTest {
     }
 
     @Test
-    void restrictedOperations_shouldMeasureOnlyThoseListed() {
+    void measuredOperations_withExplicitOperations_areThoseOnly() {
         DalMetrics annotation = ReadOnlyDal.class.getAnnotation(DalMetrics.class);
 
         assertThat(provider.measuredOperations(annotation))
@@ -63,12 +68,12 @@ class DalMetricsInterceptorProviderTest {
     }
 
     @Test
-    void getOrder_shouldBeMetricsPrecedence() {
+    void getOrder_isMetricsPrecedence() {
         assertThat(provider.getOrder()).isEqualTo(DalInterceptorProvider.METRICS_PRECEDENCE);
     }
 
     private static DalInterceptionContext contextOf(Class<? extends Dal<?, ?>> dalClass) {
-        return new DalInterceptionContext("testDal", dalClass);
+        return DalInterceptionContext.of(new DalDefinitionEntry("testDal", dalClass));
     }
 
     abstract static class PlainDal implements Dal<Object, Long> {

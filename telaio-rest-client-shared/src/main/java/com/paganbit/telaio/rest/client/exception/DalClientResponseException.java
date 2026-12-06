@@ -4,8 +4,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 
 /**
- * A non-2xx HTTP response from the remote DAL API. Thrown directly for statuses outside the
- * server's documented error contract; the documented statuses raise the dedicated subclasses.
+ * Thrown on a non-2xx response that no subclass covers.
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -15,6 +14,13 @@ public class DalClientResponseException extends DalClientException {
     private final int statusCode;
     private final transient @Nullable ProblemDetail problemDetail;
 
+    /**
+     * Creates the exception.
+     *
+     * @param message       the message
+     * @param statusCode    the HTTP status code
+     * @param problemDetail the problem body, or {@code null}
+     */
     public DalClientResponseException(
         String message,
         int statusCode,
@@ -25,15 +31,19 @@ public class DalClientResponseException extends DalClientException {
         this.problemDetail = problemDetail;
     }
 
-    /** The HTTP status code of the response; always present. */
+    /**
+     * Returns the HTTP status code of the response.
+     *
+     * @return the status code
+     */
     public int statusCode() {
         return statusCode;
     }
 
     /**
-     * The RFC 9457 problem body of the response, or {@code null} when the response carried no
-     * {@code application/problem+json} body (e.g. the deliberately bodyless not-exposed
-     * responses).
+     * Returns the problem body of the response.
+     *
+     * @return the problem, or {@code null} without an {@code application/problem+json} body
      */
     public @Nullable ProblemDetail problemDetail() {
         return problemDetail;

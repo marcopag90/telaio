@@ -8,9 +8,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 /**
- * {@code @JsonView}-based field-level RBAC for {@link Employee}: maps the principal's most-privileged
- * role to the corresponding {@link EmployeeView}, applied to both input and output. Returning
- * {@code null} (no recognized role) denies all fields.
+ * {@link JsonViewDalRbacAdapter} of {@link Employee}: the most privileged role of the principal selects its
+ * {@link EmployeeView}, on input and output. A principal with no recognized role sees no field.
  */
 @Component
 public class EmployeeRbacAdapter extends JsonViewDalRbacAdapter<Employee> {

@@ -14,6 +14,11 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link DefaultDalPropertyMerger}: RFC 7396 semantics, where scalars are set, nested objects
+ * merged, collections replaced, an explicit null clears, absent keys stay untouched, and an empty patch does
+ * nothing.
+ */
 class DefaultDalPropertyMergerTest {
 
     private DefaultDalPropertyMerger merger;
@@ -24,7 +29,7 @@ class DefaultDalPropertyMergerTest {
     }
 
     @Test
-    void shouldMergeSimpleAndNestedProperties() {
+    void merge_setsSimpleAndNestedProperties() {
         TestEntity entity = new TestEntity();
         entity.setName("Before");
         entity.setAge(10);
@@ -48,7 +53,7 @@ class DefaultDalPropertyMergerTest {
     }
 
     @Test
-    void shouldDeepMergeNestedObjectPreservingUntouchedFields() {
+    void merge_deepMergesNestedObjectsKeepingUntouchedFields() {
         // RFC 7396: nested object is merged, not replaced -> untouched nested fields survive.
         TestEntity entity = new TestEntity();
         Address address = new Address();
@@ -63,7 +68,7 @@ class DefaultDalPropertyMergerTest {
     }
 
     @Test
-    void shouldReplaceCollectionsWholesale() {
+    void merge_replacesCollectionsWholesale() {
         // RFC 7396: arrays are replaced, not merged/appended.
         TestEntity entity = new TestEntity();
         entity.setTags(new ArrayList<>(List.of("a", "b", "c")));
@@ -74,7 +79,7 @@ class DefaultDalPropertyMergerTest {
     }
 
     @Test
-    void shouldClearPropertyOnExplicitNull() {
+    void merge_withExplicitNull_clearsTheProperty() {
         TestEntity entity = new TestEntity();
         entity.setName("Present");
 
@@ -87,7 +92,7 @@ class DefaultDalPropertyMergerTest {
     }
 
     @Test
-    void shouldLeaveAbsentKeysUntouched() {
+    void merge_leavesAbsentKeysUntouched() {
         TestEntity entity = new TestEntity();
         entity.setName("Keep");
         entity.setAge(7);
@@ -99,7 +104,7 @@ class DefaultDalPropertyMergerTest {
     }
 
     @Test
-    void shouldIgnoreEmptyPatch() {
+    void merge_withEmptyPatch_doesNothing() {
         TestEntity entity = new TestEntity();
         entity.setName("Unchanged");
 
@@ -109,7 +114,7 @@ class DefaultDalPropertyMergerTest {
     }
 
     @Test
-    void shouldIgnoreUnknownProperties() {
+    void merge_ignoresUnknownProperties() {
         // Jackson 3 ignores unknown properties by default, consistently with the create path
         // (convertValue uses the same mapper). Unknown keys are silently dropped.
         TestEntity entity = new TestEntity();

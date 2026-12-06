@@ -17,12 +17,16 @@ import java.util.concurrent.Executors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+/**
+ * Unit tests for {@link DefaultDalMetricsAggregator}: accumulation, window rotation, draining, and thread
+ * safety.
+ */
 class DefaultDalMetricsAggregatorTest {
 
     private final LatencyHistogramScale scale = LatencyHistogramScale.of(Duration.ofMillis(1), 2.0, 4);
 
     @Test
-    void constructor_shouldRejectNonPositiveBucketDuration() {
+    void constructor_withNonPositiveBucketDuration_throwsIllegalArgumentException() {
         Clock clock = Clock.fixed(Instant.parse("2026-06-12T10:00:00Z"), ZoneOffset.UTC);
         assertThatIllegalArgumentException().isThrownBy(() ->
             new DefaultDalMetricsAggregator(scale, Duration.ZERO, clock));
@@ -66,7 +70,7 @@ class DefaultDalMetricsAggregatorTest {
     }
 
     @Test
-    void doRecord_shouldAccumulateScalarsAndHistogram() {
+    void doRecord_accumulatesScalarsAndHistogram() {
         MutableClock clock = new MutableClock(Instant.parse("2026-06-12T10:00:00Z"));
         DalMetricsAggregator aggregator = new DefaultDalMetricsAggregator(scale, Duration.ofMinutes(1), clock);
 
@@ -92,7 +96,7 @@ class DefaultDalMetricsAggregatorTest {
     }
 
     @Test
-    void drainCompleted_shouldLeaveTheCurrentWindowInPlace() {
+    void drainCompleted_leavesTheCurrentWindowInPlace() {
         MutableClock clock = new MutableClock(Instant.parse("2026-06-12T10:00:00Z"));
         DalMetricsAggregator aggregator = new DefaultDalMetricsAggregator(scale, Duration.ofMinutes(1), clock);
 
@@ -108,7 +112,7 @@ class DefaultDalMetricsAggregatorTest {
     }
 
     @Test
-    void recordingAfterRotation_shouldProduceSeparateBuckets() {
+    void doRecord_afterRotation_producesASeparateBucket() {
         MutableClock clock = new MutableClock(Instant.parse("2026-06-12T10:00:00Z"));
         DalMetricsAggregator aggregator = new DefaultDalMetricsAggregator(scale, Duration.ofMinutes(1), clock);
 
@@ -123,7 +127,7 @@ class DefaultDalMetricsAggregatorTest {
     }
 
     @Test
-    void drainAll_shouldIncludeThePartialCurrentWindow() {
+    void drainAll_includesTheCurrentWindow() {
         MutableClock clock = new MutableClock(Instant.parse("2026-06-12T10:00:00Z"));
         DalMetricsAggregator aggregator = new DefaultDalMetricsAggregator(scale, Duration.ofMinutes(1), clock);
 
@@ -135,7 +139,7 @@ class DefaultDalMetricsAggregatorTest {
     }
 
     @Test
-    void doRecord_shouldSeparateDalsAndOperations() {
+    void doRecord_separatesDalsAndOperations() {
         MutableClock clock = new MutableClock(Instant.parse("2026-06-12T10:00:00Z"));
         DalMetricsAggregator aggregator = new DefaultDalMetricsAggregator(scale, Duration.ofMinutes(1), clock);
 
@@ -147,7 +151,7 @@ class DefaultDalMetricsAggregatorTest {
     }
 
     @Test
-    void doRecord_shouldBeThreadSafe() {
+    void doRecord_isThreadSafe() {
         MutableClock clock = new MutableClock(Instant.parse("2026-06-12T10:00:00Z"));
         DalMetricsAggregator aggregator = new DefaultDalMetricsAggregator(scale, Duration.ofMinutes(1), clock);
 

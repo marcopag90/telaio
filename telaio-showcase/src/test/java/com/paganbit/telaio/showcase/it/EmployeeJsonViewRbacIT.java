@@ -12,20 +12,15 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Use case — field-level RBAC via Jackson {@code @JsonView}. {@code employees} permits all CRUD
- * (PermitAll) but {@code EmployeeRbacAdapter} maps the principal's most-privileged role to a view in the
- * hierarchy {@code Developer ⊃ Admin ⊃ User}. This verifies the per-role visible field sets on output
- * (using the {@code @JsonProperty} aliases {@code employeeName}/{@code employeeEmail}, never the raw Java
- * names) and that disallowed fields are dropped from write payloads on input.
+ * Integration tests for the {@code @JsonView} RBAC of the {@code employees} DAL: the fields each role reads,
+ * under their JSON names, and the fields dropped from a write.
  */
 class EmployeeJsonViewRbacIT extends AbstractShowcaseIT {
 
     private static final String DAL = "employees";
 
     /**
-     * An employee that has a department to inspect across roles. Picks a seeded row (Ada/Grace are
-     * linked to departments) rather than relying on ordering, since other tests create department-less
-     * employees.
+     * Returns the identifier of a seeded employee, which has a department.
      */
     private String anyEmployeeId() {
         for (JsonNode employee : tree(list(DEVELOPER, DAL, "size=100")).get("content")) {
@@ -38,7 +33,7 @@ class EmployeeJsonViewRbacIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void userViewExposesOnlyBaseFieldsUnderTheirAliases() {
+    void read_asUser_returnsBaseFieldsUnderTheirAliases() {
         JsonNode employee = tree(getOne(USER, DAL, anyEmployeeId()));
 
         // Visible to USER
@@ -52,7 +47,7 @@ class EmployeeJsonViewRbacIT extends AbstractShowcaseIT {
         assertThat(employee.has("employeeEmail")).isFalse();
         assertThat(employee.has("salary")).isFalse();
         assertThat(employee.has("performanceNotes")).isFalse();
-        // Never the raw Java property names — only the @JsonProperty aliases
+        // Never the raw Java property names, only the @JsonProperty aliases
         assertThat(employee.has("fullName")).isFalse();
         assertThat(employee.has("email")).isFalse();
         // departmentId is write-only: it is accepted on input but never serialized
@@ -60,7 +55,7 @@ class EmployeeJsonViewRbacIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void adminViewAddsEmailButNotTheSensitiveFields() {
+    void read_asAdmin_addsEmailOnly() {
         JsonNode employee = tree(getOne(ADMIN, DAL, anyEmployeeId()));
 
         assertThat(employee.has("employeeName")).isTrue();
@@ -70,7 +65,7 @@ class EmployeeJsonViewRbacIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void developerViewExposesEverything() {
+    void read_asDeveloper_returnsEveryField() {
         JsonNode employee = tree(getOne(DEVELOPER, DAL, anyEmployeeId()));
 
         assertThat(employee.has("employeeName")).isTrue();
@@ -80,7 +75,7 @@ class EmployeeJsonViewRbacIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void inputFilteringDropsADisallowedFieldOnUpdate() {
+    void update_withDisallowedField_dropsIt() {
         // Create a full employee as DEVELOPER (only DEVELOPER may write salary/email).
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("employeeName", "RBAC Target");

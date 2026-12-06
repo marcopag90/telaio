@@ -10,13 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * An internal application setting: a simple key/value pair the application reads at runtime
- * (feature flags, tuning knobs, operational toggles).
- *
- * <p>It is managed through {@code AppSettingDalService}, an <em>internal</em> DAL: settings are an
- * implementation detail of the running application, never a public REST resource — so the DAL keeps all
- * the framework conveniences (validation, transactions, metrics, audit) while staying off the web
- * boundary entirely.</p>
+ * An application setting, the entity of {@link AppSettingDalService}: a key and a value.
  */
 @Getter
 @Setter
@@ -26,7 +20,7 @@ import lombok.Setter;
 public class AppSetting {
 
     /**
-     * The setting key, assigned by the caller (e.g. {@code "feature.beta-search.enabled"}).
+     * The key of the setting, assigned by the caller.
      */
     @Id
     @Column(nullable = false, updatable = false)

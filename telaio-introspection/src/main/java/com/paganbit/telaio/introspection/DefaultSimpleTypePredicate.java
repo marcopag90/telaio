@@ -7,12 +7,10 @@ import java.util.*;
 import java.util.function.Predicate;
 
 /**
- * A predicate implementation that determines whether a given class represents a simple type.
+ * Determines whether a class is a Java simple type.
  *
- * <p>Beyond the built-in classification, additional simple types can be contributed at
- * construction time — typically aggregated from {@link SimpleTypeContributor} implementations, so
- * that modules introducing backend-specific types (e.g. a persistence backend's identifier type)
- * extend the classification without this module gaining any dependency on them.</p>
+ * <p>Arrays, primitives, and enums are simple types, with the base types, the assignable types, and the
+ * contributed types.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -20,8 +18,7 @@ import java.util.function.Predicate;
 public class DefaultSimpleTypePredicate implements Predicate<Class<?>> {
 
     /**
-     * Set of base Java types that are considered simple types.
-     * These types are checked for direct equality with the class being tested.
+     * Types matched by equality.
      */
     private static final Set<Class<?>> BASE_TYPES = Set.of(
         Boolean.class,
@@ -32,8 +29,7 @@ public class DefaultSimpleTypePredicate implements Predicate<Class<?>> {
     );
 
     /**
-     * Set of Java types that are considered simple if the class being tested
-     * is assignable from any of these types (is a subclass or implements the interface).
+     * Types matched by assignability.
      */
     private static final Set<Class<?>> ASSIGNABLE_TYPES = Set.of(
         Number.class,
@@ -45,8 +41,7 @@ public class DefaultSimpleTypePredicate implements Predicate<Class<?>> {
     );
 
     /**
-     * Set of additional types contributed at construction time, checked for direct equality with
-     * the class being tested.
+     * Contributed types, matched by equality.
      */
     private final Set<Class<?>> contributedTypes;
 
@@ -67,10 +62,10 @@ public class DefaultSimpleTypePredicate implements Predicate<Class<?>> {
     }
 
     /**
-     * Tests whether the given class represents a simple type.
+     * Returns whether the given class is a Java simple type.
      *
-     * @param clazz The class to test
-     * @return true if the class represents a simple type, false otherwise
+     * @param clazz the class to test, or {@code null}
+     * @return {@code true} for a simple type; {@code false} otherwise, and for {@code null}
      */
     @Override
     public boolean test(@Nullable Class<?> clazz) {

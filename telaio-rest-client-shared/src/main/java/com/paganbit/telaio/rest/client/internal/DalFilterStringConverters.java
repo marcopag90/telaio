@@ -5,10 +5,8 @@ import com.turkraft.springfilter.converter.FilterStringConverterImpl;
 import org.springframework.core.convert.support.DefaultConversionService;
 
 /**
- * Factory of the client's fallback {@link FilterStringConverter}, used whenever the host does
- * not provide one (plain composition, or a context without Turkraft's autoconfiguration): the
- * library's own implementation over Spring's shared default conversion service, so the rendered
- * expression never depends on host converters.
+ * Factory of the fallback {@link FilterStringConverter} of the client, over the shared default conversion
+ * service of Spring.
  *
  * @author Marco Pagan
  * @since 1.1.0
@@ -19,8 +17,9 @@ public final class DalFilterStringConverters {
     }
 
     /**
-     * Returns a new fallback converter. The client only converts node to string, so the embedded
-     * parser deliberately rejects the string-to-node direction.
+     * Returns a new fallback converter, which renders filter trees to strings only.
+     *
+     * @return the converter
      */
     public static FilterStringConverter pinned() {
         return new FilterStringConverterImpl(

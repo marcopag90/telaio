@@ -10,6 +10,10 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link MicrometerDalMetricsRecorder}: the timer, its tags, and the accumulation of repeated
+ * invocations.
+ */
 class MicrometerDalMetricsRecorderTest {
 
     private SimpleMeterRegistry registry;
@@ -22,7 +26,7 @@ class MicrometerDalMetricsRecorderTest {
     }
 
     @Test
-    void doRecord_shouldCreateTimerTaggedByDalOperationAndOutcome() {
+    void doRecord_createsATimerTaggedByDalOperationAndOutcome() {
         recorder.doRecord("customers", DalOperationType.CREATE, TimeUnit.MILLISECONDS.toNanos(5),
             DalMetricsOutcome.SUCCESS);
 
@@ -37,7 +41,7 @@ class MicrometerDalMetricsRecorderTest {
     }
 
     @Test
-    void doRecord_shouldSeparateOutcomes() {
+    void doRecord_separatesOutcomes() {
         recorder.doRecord("customers", DalOperationType.READ, 1_000, DalMetricsOutcome.SUCCESS);
         recorder.doRecord("customers", DalOperationType.READ, 1_000, DalMetricsOutcome.ERROR);
         recorder.doRecord("customers", DalOperationType.READ, 1_000, DalMetricsOutcome.CLIENT_ERROR);
@@ -57,7 +61,7 @@ class MicrometerDalMetricsRecorderTest {
     }
 
     @Test
-    void doRecord_shouldAccumulateRepeatedInvocationsIntoTheSameTimer() {
+    void doRecord_accumulatesRepeatedInvocationsIntoTheSameTimer() {
         recorder.doRecord("orders", DalOperationType.UPDATE, 2_000, DalMetricsOutcome.SUCCESS);
         recorder.doRecord("orders", DalOperationType.UPDATE, 4_000, DalMetricsOutcome.SUCCESS);
 

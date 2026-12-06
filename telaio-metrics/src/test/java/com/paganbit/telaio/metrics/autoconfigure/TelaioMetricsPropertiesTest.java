@@ -10,8 +10,8 @@ import java.time.Duration;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies the default values and binding behavior of {@link TelaioMetricsProperties}, and
- * ensures that Bean Validation rejects obviously invalid configurations at context startup.
+ * Unit tests for {@link TelaioMetricsProperties}: defaults, binding, and the validation of the configuration
+ * at context startup.
  */
 class TelaioMetricsPropertiesTest {
 
@@ -23,10 +23,9 @@ class TelaioMetricsPropertiesTest {
     static class PropertiesConfig {
     }
 
-    // ── Defaults ─────────────────────────────────────────────────────────────
-
+    // Defaults
     @Test
-    void defaults_shouldReflectDocumentedValues() {
+    void defaults_matchTheDocumentedValues() {
         contextRunner.run(context -> {
             TelaioMetricsProperties p = context.getBean(TelaioMetricsProperties.class);
 
@@ -55,10 +54,9 @@ class TelaioMetricsPropertiesTest {
         });
     }
 
-    // ── Custom binding ────────────────────────────────────────────────────────
-
+    // Custom binding
     @Test
-    void switchesAndRetentions_shouldBindCorrectly() {
+    void switchesAndRetentions_bind() {
         contextRunner
             .withPropertyValues(
                 "telaio.metrics.enabled=false",
@@ -84,7 +82,7 @@ class TelaioMetricsPropertiesTest {
     }
 
     @Test
-    void customProperties_shouldBindCorrectly() {
+    void customProperties_bind() {
         contextRunner
             .withPropertyValues(
                 "telaio.metrics.bucket-duration=30s",
@@ -117,10 +115,9 @@ class TelaioMetricsPropertiesTest {
             });
     }
 
-    // ── Validation failures ───────────────────────────────────────────────────
-
+    // Validation failures
     @Test
-    void customQuantiles_shouldBindCorrectly() {
+    void customQuantiles_bind() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.quantiles=0.5,0.99")
             .run(context -> assertThat(context.getBean(TelaioMetricsProperties.class)
@@ -128,70 +125,70 @@ class TelaioMetricsPropertiesTest {
     }
 
     @Test
-    void emptyQuantiles_shouldFailContextStartup() {
+    void emptyQuantiles_failContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.quantiles=")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void zeroQuantile_shouldFailContextStartup() {
+    void zeroQuantile_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.quantiles=0.0,0.99")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void quantileAboveOne_shouldFailContextStartup() {
+    void quantileAboveOne_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.quantiles=0.5,1.1")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void quantileEqualToOne_shouldBeValid() {
+    void quantileEqualToOne_isValid() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.quantiles=0.5,1.0")
             .run(context -> assertThat(context).hasNotFailed());
     }
 
     @Test
-    void invalidBucketCount_shouldFailContextStartup() {
+    void invalidBucketCount_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.bucket-count=1")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void invalidGrowthFactor_equalToOne_shouldFailContextStartup() {
+    void growthFactorEqualToOne_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.growth-factor=1.0")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void invalidGrowthFactor_belowOne_shouldFailContextStartup() {
+    void growthFactorBelowOne_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.histogram.growth-factor=0.5")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void blankTableName_shouldFailContextStartup() {
+    void blankTableName_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.jdbc.table-name=")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void malformedTableName_shouldFailContextStartup() {
+    void malformedTableName_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.jdbc.table-name=metrics; DROP TABLE x")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void schemaQualifiedTableName_shouldFailContextStartup() {
+    void schemaQualifiedTableName_failsContextStartup() {
         // No schema prefix: the shipped DDL creates the table unqualified, so the schema is a
         // DataSource concern, not part of the table name.
         contextRunner
@@ -200,21 +197,21 @@ class TelaioMetricsPropertiesTest {
     }
 
     @Test
-    void zeroMaxBuckets_shouldFailContextStartup() {
+    void zeroMaxBuckets_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.in-memory.max-buckets=0")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void negativeMaxBuckets_shouldFailContextStartup() {
+    void negativeMaxBuckets_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.in-memory.max-buckets=-1")
             .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
-    void zeroTopN_shouldFailContextStartup() {
+    void zeroTopN_failsContextStartup() {
         contextRunner
             .withPropertyValues("telaio.metrics.endpoint.top-n=0")
             .run(context -> assertThat(context).hasFailed());

@@ -14,10 +14,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Default {@link DalMetricsBucketMerger}: counts and sums add, min/max combine, and histograms add
- * element-wise. Buckets whose histogram length does not match the configured
- * {@link LatencyHistogramScale} — typically persisted before a scale change — still contribute
- * their scalar statistics but are skipped for percentile purposes.
+ * {@link DalMetricsBucketMerger} that adds counts and sums, combines min and max, and adds the histograms
+ * element-wise.
+ *
+ * <p>A bucket whose histogram length differs from the {@link LatencyHistogramScale} contributes its scalar
+ * statistics but not its histogram.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -27,6 +28,12 @@ public class DefaultDalMetricsBucketMerger implements DalMetricsBucketMerger {
     private final LatencyHistogramScale scale;
     private final List<Double> quantiles;
 
+    /**
+     * Creates the merger.
+     *
+     * @param scale     the scale of the histograms
+     * @param quantiles the quantiles of the computed percentiles
+     */
     public DefaultDalMetricsBucketMerger(LatencyHistogramScale scale, List<Double> quantiles) {
         this.scale = scale;
         this.quantiles = List.copyOf(quantiles);

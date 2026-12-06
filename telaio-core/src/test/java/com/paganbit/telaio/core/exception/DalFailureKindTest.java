@@ -8,10 +8,14 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalFailureKind}: each recognized failure maps to its kind, anything else is a server error,
+ * and every kind but {@code SERVER_ERROR} is a client fault.
+ */
 class DalFailureKindTest {
 
     @Test
-    void validationFailure_shouldBeValidation() {
+    void of_withValidationException_isValidation() {
         DalEntityValidationException failure = new DalEntityValidationException(List.of(
             new FieldError("product", "name", "", false, null, null, "must not be blank")));
 
@@ -19,7 +23,7 @@ class DalFailureKindTest {
     }
 
     @Test
-    void invalidFilter_shouldBeValidation() {
+    void of_withInvalidFilter_isValidation() {
         assertThat(DalFailureKind.of(DalInvalidFilterException.unknownField("nope", "nope")))
             .isEqualTo(DalFailureKind.VALIDATION);
         assertThat(DalFailureKind.of(new DalInvalidFilterException("Invalid filter expression",
@@ -28,7 +32,7 @@ class DalFailureKindTest {
     }
 
     @Test
-    void invalidSort_shouldBeValidation() {
+    void of_withInvalidSort_isValidation() {
         assertThat(DalFailureKind.of(DalInvalidSortException.unknownProperty("nope", "nope")))
             .isEqualTo(DalFailureKind.VALIDATION);
         assertThat(DalFailureKind.of(DalInvalidSortException.notSortable("tags")))
@@ -36,20 +40,20 @@ class DalFailureKindTest {
     }
 
     @Test
-    void missingEntity_shouldBeNotFound() {
+    void of_withEntityNotFound_isNotFound() {
         assertThat(DalFailureKind.of(new DalEntityNotFoundException(Object.class, 42L)))
             .isEqualTo(DalFailureKind.NOT_FOUND);
     }
 
     @Test
-    void optimisticLockFailure_shouldBeConflict() {
+    void of_withOptimisticLockingFailure_isConflict() {
         assertThat(DalFailureKind.of(
             new OptimisticLockingFailureException("Row was updated by another transaction")))
             .isEqualTo(DalFailureKind.CONFLICT);
     }
 
     @Test
-    void anyOtherFailure_shouldBeServerError() {
+    void of_withAnyOtherFailure_isServerError() {
         assertThat(DalFailureKind.of(new RuntimeException("boom")))
             .isEqualTo(DalFailureKind.SERVER_ERROR);
         assertThat(DalFailureKind.of(new IllegalStateException("broken")))
@@ -57,7 +61,7 @@ class DalFailureKindTest {
     }
 
     @Test
-    void isClientFault_shouldBeTrueForEverythingButServerError() {
+    void isClientFault_isTrueForEveryKindButServerError() {
         assertThat(DalFailureKind.VALIDATION.isClientFault()).isTrue();
         assertThat(DalFailureKind.NOT_FOUND.isClientFault()).isTrue();
         assertThat(DalFailureKind.CONFLICT.isClientFault()).isTrue();

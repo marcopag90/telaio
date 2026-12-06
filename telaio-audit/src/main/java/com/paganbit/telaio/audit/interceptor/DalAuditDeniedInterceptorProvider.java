@@ -14,13 +14,8 @@ import org.springframework.core.annotation.AnnotationUtils;
 import java.time.Clock;
 
 /**
- * Contributes the denied-attempt audit interceptor to the operation adapter of each DAL annotated
- * with {@link DalAudit}.
- *
- * <p>Ordered as {@link DalAdapterInterceptorProvider#AUDIT_PRECEDENCE} — outside the security
- * phase, so authorization rejections are observed. This provider is consulted by core's
- * {@code DalOperationAdapterAssembler} when it builds the adapter of each DAL, so the interceptor
- * applies on every remote boundary; the Dal-level audit interceptor applies regardless.</p>
+ * Contributes the {@link DalAuditDeniedInterceptor} of each DAL annotated with {@link DalAudit}, at
+ * {@link DalAdapterInterceptorProvider#AUDIT_PRECEDENCE}.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -33,6 +28,15 @@ public class DalAuditDeniedInterceptorProvider implements DalAdapterInterceptorP
     private final @Nullable FilterStringConverter filterStringConverter;
     private final Clock clock;
 
+    /**
+     * Creates the provider.
+     *
+     * @param store                 the store of the events
+     * @param principalResolver     the resolver of the principal recorded on each event
+     * @param outcomeClassifier     the classifier of the failures
+     * @param filterStringConverter the converter rendering filters, or {@code null} for none
+     * @param clock                 the clock of the event timestamps
+     */
     public DalAuditDeniedInterceptorProvider(
         DalAuditEventStore store,
         DalAuditPrincipalResolver principalResolver,

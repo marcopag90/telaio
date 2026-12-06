@@ -54,25 +54,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Executes every operator the Turkraft Spring Filter language offers to the Mongo backend through the
- * real {@link MongoDal} read path (autoconfigured {@code @Primary} converter, real {@code FilterBuilder},
- * the qualified {@code telaioMongoTransactionManager}) against a live server (Testcontainers) seeded with a
- * fixed six-document dataset, and asserts the documents each filter selects.
- *
- * <p>The vocabulary under test is the 21 shared core definitions — the upstream {@code mongo-language}
- * artifact is empty, so no extra functions exist here — plus the Mongo-specific surface: {@code Map} key
- * access, {@code @DBRef} reference keys ({@code $id}/{@code $ref}), {@code ObjectId} identifiers and
- * {@code UUID} fields. Backend-specific semantics are pinned as they are — {@code today()} is a BSON date
- * at local midnight, {@code ~} escapes everything but {@code *}, an array compared with a scalar never
- * matches ({@code 'red' in tags} is the portable form), {@code is empty} applies to arrays only, a
- * {@code @DBRef} is addressed through its {@code $id}/{@code $ref} keys and never dereferenced — so a
- * change in Turkraft's behavior fails here first. Error classification is pinned too: unknown fields and
- * unknown functions are client faults, unconvertible literals are server faults, the same way on every
- * backend.</p>
- *
- * <p>Uses a plain {@code @SpringBootTest} because {@code @DataMongoTest} excludes Turkraft's and telaio's
- * autoconfigurations. Every list and map field is initialised non-null: Spring Data omits null properties
- * and {@code $size}/{@code $objectToArray} fail server-side on a missing field.</p>
+ * Integration tests of the filter language on the Mongo backend: the documents each operator selects on a
+ * Testcontainers dataset, the Mongo-specific paths, and the classification of the failures.
  */
 @SpringBootTest(
     classes = MongoDalFilterLanguageIntegrationTest.TestApp.class,
@@ -110,7 +93,7 @@ class MongoDalFilterLanguageIntegrationTest {
     }
 
     @Test
-    void wiringUsesTheAutoconfiguredCollaborators() {
+    void wiring_usesTheAutoconfiguredCollaborators() {
         assertThat(queryConverter).isInstanceOf(JsonAwareFilterQueryConverter.class);
         // Standalone mongod: no MongoTransactionManager bean, so the qualified bean is core's no-op fallback.
         assertThat(dal.getTransactionManager()).isInstanceOf(PassThroughTransactionManager.class);
@@ -119,7 +102,7 @@ class MongoDalFilterLanguageIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("positiveCases")
-    void filterSelectsExpectedDocuments(String filter, Set<String> expectedCodes) {
+    void filter_selectsTheExpectedDocuments(String filter, Set<String> expectedCodes) {
         Page<Gizmo> page = read(filter);
 
         assertThat(page.getContent()).extracting(Gizmo::getCode)
@@ -129,17 +112,17 @@ class MongoDalFilterLanguageIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidFilters")
-    void inapplicableFilterIsRejectedAsClientFault(String filter) {
+    void inapplicableFilter_isRejectedAsClientFault(String filter) {
         assertThatThrownBy(() -> read(filter)).isInstanceOf(DalInvalidFilterException.class);
     }
 
     @Test
-    void malformedFilterIsRejectedByTheParser() {
+    void malformedFilter_isRejectedByTheParser() {
         assertThatThrownBy(() -> filterStringConverter.convert("(((")).isInstanceOf(InvalidSyntaxException.class);
     }
 
     @Test
-    void jpaOnlyFunctionIsRejectedByTheParserOnThisClasspath() {
+    void jpaOnlyFunction_isRejectedByTheParser() {
         // jpa-language is not on the Mongo backend's classpath, so its functions are unknown to the parser,
         // which rejects them with an UnsupportedOperationException before any backend is reached (the web
         // layer maps that to the same 400 as an inapplicable filter).
@@ -295,7 +278,7 @@ class MongoDalFilterLanguageIntegrationTest {
     /**
      * Literals that do not convert to the field's type. By decision these are <em>not</em> client faults:
      * the conversion failure ({@code ConversionFailedException}, or the {@code IllegalArgumentException} of
-     * a malformed {@code ObjectId}/{@code UUID}) propagates as a server fault — exactly as on the JPA backend,
+     * a malformed {@code ObjectId}/{@code UUID}) propagates as a server fault, exactly as on the JPA backend,
      * where the same literals fail inside the database.
      */
     static Stream<Arguments> unconvertibleLiterals() {
@@ -310,7 +293,7 @@ class MongoDalFilterLanguageIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("unconvertibleLiterals")
-    void unconvertibleLiteralIsAServerFaultOnThisBackend(String filter) {
+    void unconvertibleLiteral_isAServerFault(String filter) {
         assertThatThrownBy(() -> read(filter))
             .isNotInstanceOf(DalInvalidFilterException.class)
             .satisfies(failure -> assertThat(DalFailureKind.of(failure)).isEqualTo(DalFailureKind.SERVER_ERROR));
@@ -321,7 +304,8 @@ class MongoDalFilterLanguageIntegrationTest {
     }
 
     private Page<Gizmo> read(String filter) {
-        return Objects.requireNonNull(dal).read(filter.isEmpty() ? null : filterStringConverter.convert(resolve(filter)),
+        return Objects.requireNonNull(dal).read(
+            filter.isEmpty() ? null : filterStringConverter.convert(resolve(filter)),
             PageRequest.of(0, 100));
     }
 
@@ -614,7 +598,7 @@ class MongoDalFilterLanguageIntegrationTest {
 
         /**
          * {@code AbstractDal} requires a validator adapter; no Bean Validation provider is on this module's
-         * classpath (nothing is validated here — the DAL is only read).
+         * classpath (nothing is validated here: the DAL is only read).
          */
         @Bean
         SpringValidatorAdapter validatorAdapter() {

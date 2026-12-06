@@ -34,6 +34,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
+/**
+ * Unit tests for {@link TelaioRestClient} on a {@code MockRestServiceServer}: the request of each operation,
+ * the response mapping, and the failures.
+ */
 class TelaioRestClientTest {
 
     private static final String BASE = "http://remote-app";
@@ -69,7 +73,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void createPostsPayloadAndReturnsCreatedEntity() {
+    void create_postsThePayloadAndReturnsTheEntity() {
         server.expect(requestTo(BASE + "/dal/v1/products"))
             .andExpect(method(HttpMethod.POST))
             .andExpect(header("X-Test", "on"))
@@ -87,7 +91,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void dtoPayloadDropsNullsWhileMapPayloadPreservesThem() {
+    void create_withDto_dropsTheNulls_andWithMap_keepsThem() {
         server.expect(requestTo(BASE + "/dal/v1/products"))
             .andExpect(method(HttpMethod.POST))
             // DTO: null id/price must NOT be on the wire.
@@ -113,7 +117,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void readWithFilterTreeSendsTheRenderedExpression() {
+    void read_withFilterTree_sendsTheRenderedExpression() {
         server.expect(requestTo(BASE + "/dal/v1/products?q=price%20%3E%20%275%27&page=0&size=10"))
             .andExpect(method(HttpMethod.GET))
             .andRespond(withSuccess("""
@@ -129,7 +133,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void readSendsFilterAndPagingAndParsesPage() {
+    void read_sendsFilterAndPagingAndParsesThePage() {
         server.expect(requestTo(BASE + "/dal/v1/products?q=price%3E5&page=0&size=10&sort=name,asc"))
             .andExpect(method(HttpMethod.GET))
             .andRespond(withSuccess("""
@@ -145,7 +149,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void readWithNullFilterTreeReadsUnfiltered() {
+    void read_withNullFilterTree_readsUnfiltered() {
         // The FilterNode overload with a null tree sends no q parameter (mirrors read(null, ...)).
         server.expect(requestTo(BASE + "/dal/v1/products?page=0&size=5"))
             .andExpect(method(HttpMethod.GET))
@@ -160,7 +164,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void readWithoutFilterUsesThePagingOnlyDefaultOverload() {
+    void read_withoutFilter_readsUnfiltered() {
         // Exercises the default read(DalPageRequest) method: no filter, so no q parameter.
         server.expect(requestTo(BASE + "/dal/v1/products?page=0&size=10"))
             .andExpect(method(HttpMethod.GET))
@@ -175,7 +179,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void readOneReturnsEntity() {
+    void readOne_returnsTheEntity() {
         server.expect(requestTo(BASE + "/dal/v1/products/42"))
             .andExpect(method(HttpMethod.GET))
             .andRespond(withSuccess("""
@@ -185,7 +189,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void readOneMapsProblemNotFoundToEmpty() {
+    void readOne_on404WithProblem_returnsEmpty() {
         server.expect(requestTo(BASE + "/dal/v1/products/42"))
             .andRespond(withStatus(HttpStatus.NOT_FOUND)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
@@ -196,7 +200,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void readOneToleratesRbacStrippedAndUnknownFields() {
+    void readOne_toleratesStrippedAndUnknownFields() {
         server.expect(requestTo(BASE + "/dal/v1/products/42"))
             .andRespond(withSuccess("""
                 {"id": 42, "newServerField": "ignored"}""", MediaType.APPLICATION_JSON));
@@ -205,7 +209,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void compositeIdTravelsAsUrlSafeBase64Json() {
+    void readOne_withCompositeId_encodesItAsBase64Json() {
         TranslationId id = new TranslationId("it", "GREETING");
         String expectedSegment = Base64.getUrlEncoder().withoutPadding().encodeToString(
             "{\"language\":\"it\",\"code\":\"GREETING\"}".getBytes(StandardCharsets.UTF_8));
@@ -221,7 +225,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void updateReturnsEntityOn200AndEmptyOn204() {
+    void update_returnsTheEntityOn200AndEmptyOn204() {
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
             .andExpect(method(HttpMethod.PATCH))
             .andRespond(withSuccess("""
@@ -237,7 +241,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void updateOnMissingEntityThrowsNotFound() {
+    void update_onMissingEntity_throwsNotFound() {
         server.expect(requestTo(BASE + "/dal/v1/products/99"))
             .andExpect(method(HttpMethod.PATCH))
             .andRespond(withStatus(HttpStatus.NOT_FOUND)
@@ -252,7 +256,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void deleteSucceedsOn204() {
+    void delete_succeedsOn204() {
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
             .andExpect(method(HttpMethod.DELETE))
             .andRespond(withNoContent());
@@ -261,7 +265,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void createValidationFailureCarriesErrors() {
+    void create_onValidationFailure_throwsValidationWithTheErrors() {
         server.expect(requestTo(BASE + "/dal/v1/products"))
             .andExpect(method(HttpMethod.POST))
             .andRespond(withStatus(HttpStatus.BAD_REQUEST)
@@ -281,7 +285,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void deleteDrainsAndIgnoresAnInjectedSuccessBody() {
+    void delete_ignoresASuccessBody() {
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
             .andExpect(method(HttpMethod.DELETE))
             // E.g. a proxy answering 200 with a text body instead of the server's bare 204.
@@ -291,7 +295,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void nonJsonSuccessBodyRaisesMalformedResponse() {
+    void read_withNonJsonBody_throwsMalformedResponse() {
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
             .andExpect(method(HttpMethod.GET))
             .andRespond(withSuccess("<html>captive portal</html>", MediaType.TEXT_HTML));
@@ -302,7 +306,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void requestsCarryTheJsonAcceptHeader() {
+    void requests_carryTheJsonAcceptHeader() {
         server.expect(requestTo(BASE + "/dal/v1/products/42"))
             .andExpect(header("Accept",
                 org.hamcrest.Matchers.containsString("application/json")))
@@ -313,7 +317,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void restClientWithoutBaseUrlFailsOnFirstCallWithDescriptiveMessage() {
+    void request_withoutBaseUrl_throwsIllegalStateOnTheFirstCall() {
         // Spring exposes no getter on a built RestClient, so create() cannot validate eagerly:
         // the failure must surface on the first invocation, with a remediation hint.
         // NOTE: this classpath has no httpclient5, so the JDK request factory rejects the
@@ -328,7 +332,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void ioFailureIsWrappedAsTransportException() {
+    void request_onIoFailure_throwsTransportException() {
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
             .andRespond(withException(new IOException("connection reset")));
 
@@ -338,7 +342,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void createWithEmptySuccessBodyRaisesMalformedResponse() {
+    void create_withEmptyBody_throwsMalformedResponse() {
         server.expect(requestTo(BASE + "/dal/v1/products"))
             .andExpect(method(HttpMethod.POST))
             .andRespond(withStatus(HttpStatus.CREATED));
@@ -350,7 +354,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void executionTimeMissingBaseUrlSurfacesAsIllegalState() {
+    void request_withBaseUrlRejectedAtExecution_throwsIllegalState() {
         // Some request factories (e.g. Apache HttpComponents) reject a relative URI only at
         // execution time, surfacing it as an I/O failure the cause-chain heuristic recognizes.
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
@@ -362,7 +366,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void missingHostIoFailureIsAlsoRecognizedAsMissingBaseUrl() {
+    void request_onMissingHostIoFailure_throwsIllegalState() {
         // Apache HttpComponents phrasing of the same relative-URI condition.
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
             .andRespond(withException(new IOException("does not specify a valid host name")));
@@ -373,7 +377,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void transportFailureWithNullMessageIsStillWrapped() {
+    void request_onIoFailureWithoutMessage_throwsTransportException() {
         // A cause with no message must not break the base-URL heuristic's cause-chain scan.
         server.expect(requestTo(BASE + "/dal/v1/products/1"))
             .andRespond(withException(new IOException()));
@@ -384,7 +388,7 @@ class TelaioRestClientTest {
     }
 
     @Test
-    void idEncodingFailureRaisesEncodingException() {
+    void readOne_onIdEncodingFailure_throwsEncodingException() {
         // A complex id whose JSON serialization fails never reaches the wire: the encode step
         // wraps the codec failure as a caller-side DalClientEncodingException. No request is
         // issued, so the failure is independent of any mocked server expectation.

@@ -3,13 +3,12 @@ package com.paganbit.telaio.core.adapter;
 import java.lang.annotation.*;
 
 /**
- * Marks a {@link com.paganbit.telaio.core.Dal} or {@link DalOperationAdapter} method with its
- * {@link DalOperationType}.
+ * Marks a {@link com.paganbit.telaio.core.Dal} or {@link DalOperationAdapter} method with the
+ * {@link DalOperationType} it performs.
  *
- * <p>Used by interceptors to dispatch cross-cutting logic per operation without relying on
- * method names. Interceptors should resolve the annotation with
- * {@link org.springframework.core.annotation.AnnotationUtils#findAnnotation(java.lang.reflect.Method, Class)}
- * so declarations on interface methods are visible through concrete implementations.</p>
+ * <p>Resolve it with
+ * {@link org.springframework.core.annotation.AnnotationUtils#findAnnotation(java.lang.reflect.Method, Class)},
+ * which also finds a declaration on an interface method.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -19,5 +18,10 @@ import java.lang.annotation.*;
 @Documented
 public @interface DalOperation {
 
+    /**
+     * Returns the operation the annotated method performs.
+     *
+     * @return the operation type
+     */
     DalOperationType value();
 }

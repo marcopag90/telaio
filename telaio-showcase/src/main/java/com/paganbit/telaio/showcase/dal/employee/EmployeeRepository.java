@@ -9,22 +9,20 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import java.util.Optional;
 
 /**
- * Repository for {@link Employee}. Demonstrates applying a JPA {@link jakarta.persistence.NamedEntityGraph
- * entity graph} to the read methods the DAL uses, so the {@code LAZY} {@code department} association is
- * fetched on those paths (and serialized outside the session) without a global EAGER fetch.
- *
- * <p>{@code JpaDal} reads exclusively through these two methods. {@code findOne(Specification)} serves
- * {@code readOne}, the re-read at the end of {@code update} and the pre-check of {@code delete};
- * {@code findAll(Specification, Pageable)} serves the list, filtered or not. Overriding them with
- * {@code @EntityGraph("Employee.withDepartment")} is therefore enough to cover every read.
- * Writes ({@code save}, {@code delete}) and {@code findById} (unused by the DAL) need no graph.</p>
+ * Repository of {@link Employee}.
  */
 public interface EmployeeRepository extends JpaDalRepository<Employee, Long> {
 
+    /**
+     * {@inheritDoc} The department is loaded with the {@code Employee.withDepartment} entity graph.
+     */
     @EntityGraph("Employee.withDepartment")
     @Override
     Optional<Employee> findOne(Specification<Employee> spec);
 
+    /**
+     * {@inheritDoc} The department is loaded with the {@code Employee.withDepartment} entity graph.
+     */
     @EntityGraph("Employee.withDepartment")
     @Override
     Page<Employee> findAll(Specification<Employee> spec, Pageable pageable);

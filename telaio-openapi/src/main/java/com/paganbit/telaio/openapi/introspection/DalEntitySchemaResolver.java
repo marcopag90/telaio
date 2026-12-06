@@ -19,18 +19,11 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Resolves the OpenAPI {@link Schema} for an entity (or any supporting) type and registers it — together
- * with every nested schema it depends on — into an {@link OpenAPI} document's {@code components/schemas}.
+ * Resolves the OpenAPI {@link Schema} of a type and registers it, with the schemas it references, in the
+ * {@code components/schemas} of a document.
  *
- * <p>Resolution delegates to swagger-core's {@link ModelConverters}, so Jackson annotations
- * ({@code @JsonProperty}, naming strategy, {@code @JsonIgnore}, {@code @Schema}) and Jakarta Bean
- * Validation constraints on the entity are honored automatically. The returned schema is a {@code $ref}
- * pointing at the registered component, ready to be referenced from request bodies and responses.</p>
- *
- * <p>It additionally re-applies each property's {@link JsonProperty.Access} as OpenAPI
- * {@code readOnly}/{@code writeOnly} on the entity schema. Swagger-core honors {@code @JsonProperty(access)}
- * for scalar properties but <em>drops it for {@code $ref} (relation/object) properties</em>.
- * </p>
+ * <p>The Jackson annotations and the Bean Validation constraints of the type are honored. The
+ * {@link JsonProperty.Access} of each property is applied as {@code readOnly} or {@code writeOnly}.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -42,31 +35,29 @@ public class DalEntitySchemaResolver {
     private final @Nullable JsonPropertyPathResolver jsonPathResolver;
 
     /**
-     * Creates a resolver that does not post-process property access (used where Jackson-access marking is
-     * not required, e.g., unit tests).
+     * Creates a resolver that does not reapply the property access.
      */
     public DalEntitySchemaResolver() {
         this(null);
     }
 
     /**
-     * Creates a resolver that re-applies {@code @JsonProperty(access)} to resolved entity schemas.
+     * Creates the resolver.
      *
-     * @param jsonPathResolver resolves Java property names to their JSON wire names; when {@code null},
-     *                         access post-processing is skipped
+     * @param jsonPathResolver the resolver of the JSON names of the properties, or {@code null} to skip
+     *                         the property access
      */
     public DalEntitySchemaResolver(@Nullable JsonPropertyPathResolver jsonPathResolver) {
         this.jsonPathResolver = jsonPathResolver;
     }
 
     /**
-     * Resolves the schema for {@code type}, registers it and its nested schemas into {@code openApi}'s
-     * components (without overwriting any schema already present), and returns a referencing schema.
+     * Resolves the schema of a type, registers it and the schemas it references without overwriting the
+     * existing ones, and returns a reference to it.
      *
-     * @param type    the type to resolve (typically a DAL entity, or {@code ProblemDetail})
-     * @param openApi the document whose components receive the resolved schemas
-     * @return a {@code $ref} schema pointing at the registered component, or an inline object schema
-     * when the type cannot be resolved as a named model
+     * @param type    the type to resolve
+     * @param openApi the document receiving the schemas
+     * @return a {@code $ref} schema, or an inline object schema when the type resolves to no named model
      */
     public Schema<Object> resolveAndRegister(Class<?> type, OpenAPI openApi) {
         Components components = ensureComponents(openApi);
@@ -84,7 +75,7 @@ public class DalEntitySchemaResolver {
     }
 
     /**
-     * Re-applies {@code @JsonProperty(access)} to the registered entity schema's properties.
+     * Reapplies the {@link JsonProperty.Access} of each field to the registered schema.
      */
     private void applyJacksonAccess(Class<?> type, Components components, @Nullable String entityRef) {
         if (jsonPathResolver == null || entityRef == null || !entityRef.startsWith(REF_PREFIX)) {
@@ -108,9 +99,8 @@ public class DalEntitySchemaResolver {
     }
 
     /**
-     * Resolves the field's JSON wire name (serialization view for read-only, deserialization view for
-     * write-only, falling back to the other view) and sets {@code readOnly}/{@code writeOnly} on the
-     * matching schema property.
+     * Marks the property of a field as {@code readOnly} or {@code writeOnly}, under the JSON name of the
+     * matching view, falling back to the name of the other view.
      */
     private void markAccess(Class<?> type, Schema<?> entitySchema, String fieldName, boolean readOnly) {
         String jsonName = Objects.requireNonNull(jsonPathResolver).toJsonPath(type, fieldName, readOnly);
@@ -145,9 +135,7 @@ public class DalEntitySchemaResolver {
     }
 
     /**
-     * Narrows swagger-core's raw {@link ResolvedSchema#schema} to {@code Schema<Object>}. The cast is safe:
-     * swagger-core models everything as the same erased {@link Schema} type, and the returned schema is
-     * only ever read (referenced) downstream, never written through its type parameter.
+     * Narrows the raw schema of swagger-core, which is only read downstream.
      */
     @SuppressWarnings("unchecked")
     private static Schema<Object> asObjectSchema(Schema<?> schema) {
@@ -155,10 +143,10 @@ public class DalEntitySchemaResolver {
     }
 
     /**
-     * Ensures the document has a {@link Components} with a mutable schema map and returns it.
+     * Returns the components of a document, creating them and their schema map when missing.
      *
-     * @param openApi the document to prepare
-     * @return the document's components, guaranteed to hold a non-null schema map
+     * @param openApi the document
+     * @return the components, with a non-null schema map
      */
     public Components ensureComponents(OpenAPI openApi) {
         if (openApi.getComponents() == null) {

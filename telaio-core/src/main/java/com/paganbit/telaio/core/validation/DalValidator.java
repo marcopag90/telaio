@@ -3,7 +3,7 @@ package com.paganbit.telaio.core.validation;
 import com.paganbit.telaio.core.exception.DalEntityValidationException;
 
 /**
- * Validates entities in the Telaio Data Access Layer.
+ * Validates entities.
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -11,11 +11,11 @@ import com.paganbit.telaio.core.exception.DalEntityValidationException;
 public interface DalValidator {
 
     /**
-     * Validates the provided target object.
+     * Validates the target as an instance of the given type.
      *
-     * @param target the object to validate
-     * @param type   the entity type the object is validated as
-     * @throws DalEntityValidationException if validation fails, containing the validation errors
+     * @param target the entity to validate
+     * @param type   the entity type whose constraints apply
+     * @throws DalEntityValidationException if the entity violates a constraint
      */
     void validate(Object target, Class<?> type) throws DalEntityValidationException;
 }

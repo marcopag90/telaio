@@ -30,6 +30,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link DalAuditInterceptor}: the event of each outcome, the argument snapshot of each
+ * operation, and the resilience to a failing store.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalAuditInterceptorTest {
 
@@ -54,7 +58,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void create_whenSuccessful_shouldStoreSuccessEvent() throws Throwable {
+    void create_whenSuccessful_storesASuccessEvent() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of("name", "Widget")});
         when(invocation.proceed()).thenReturn("entity");
@@ -77,7 +81,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void create_whenFailing_shouldStoreClassifiedEventAndRethrow() throws Throwable {
+    void create_whenFailing_storesTheClassifiedEventAndRethrows() throws Throwable {
         RuntimeException failure = new RuntimeException("boom");
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of("name", "Widget")});
@@ -93,7 +97,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void create_whenClassifiedAsDenied_shouldStoreDeniedEvent() throws Throwable {
+    void create_whenClassifiedAsDenied_storesADeniedEvent() throws Throwable {
         RuntimeException failure = new RuntimeException("denied");
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of()});
@@ -106,7 +110,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void create_whenClassifiedAsClientFault_shouldStoreGranularOutcome() throws Throwable {
+    void create_whenClassifiedAsClientFault_storesTheGranularOutcome() throws Throwable {
         RuntimeException failure = new RuntimeException("missing");
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of()});
@@ -120,7 +124,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void operationOutsideAuditedSet_shouldPassThroughWithoutStoring() throws Throwable {
+    void operationOutsideAuditedSet_passesThroughWithoutStoring() throws Throwable {
         interceptor = new DalAuditInterceptor(
             "testDal", EnumSet.of(DalOperationType.CREATE), store, principalResolver, outcomeClassifier,
             null, Clock.fixed(NOW, ZoneOffset.UTC));
@@ -134,7 +138,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void methodWithoutDalOperation_shouldPassThroughWithoutStoring() throws Throwable {
+    void methodWithoutDalOperation_passesThroughWithoutStoring() throws Throwable {
         when(invocation.getMethod()).thenReturn(Object.class.getMethod("toString"));
         when(invocation.proceed()).thenReturn("stub");
 
@@ -145,9 +149,9 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void annotationDeclaredOnInterface_shouldBeFoundThroughConcreteMethod() throws Throwable {
+    void annotationDeclaredOnInterface_isFoundThroughTheConcreteMethod() throws Throwable {
         // CGLIB proxies dispatch on the concrete class method, which does not itself carry
-        // @DalOperation — the interceptor must resolve it from the Dal interface
+        // @DalOperation: the interceptor must resolve it from the Dal interface
         when(invocation.getMethod()).thenReturn(StubDal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of("a", 1)});
         when(invocation.proceed()).thenReturn("entity");
@@ -158,7 +162,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void storeFailure_shouldNeverBreakTheBusinessResult() throws Throwable {
+    void storeFailure_doesNotBreakTheBusinessResult() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of()});
         when(invocation.proceed()).thenReturn("entity");
@@ -170,7 +174,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void storeFailure_shouldNotMaskTheBusinessException() throws Throwable {
+    void storeFailure_doesNotMaskTheBusinessException() throws Throwable {
         RuntimeException failure = new RuntimeException("boom");
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{Map.of()});
@@ -182,7 +186,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void argumentSnapshot_shouldNotReflectLaterMutations() throws Throwable {
+    void argumentSnapshot_doesNotReflectLaterMutations() throws Throwable {
         Map<String, Object> input = new HashMap<>(Map.of("name", "Widget"));
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("create", Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{input});
@@ -198,7 +202,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void readArguments_shouldBeRecordedAsStringifiedFilterAndPageable() throws Throwable {
+    void readArguments_areRecordedAsStringifiedFilterAndPageable() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("read", FilterNode.class, Pageable.class));
         when(invocation.getArguments()).thenReturn(new Object[]{null, PageRequest.of(0, 10)});
         when(invocation.proceed()).thenReturn(new PageImpl<>(List.of()));
@@ -213,7 +217,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void readFilter_shouldBeRenderedAsQueryString() throws Throwable {
+    void readFilter_isRenderedAsAQueryString() throws Throwable {
         FilterStringConverter converter = mock(FilterStringConverter.class);
         FilterNode filter = mock(FilterNode.class);
         when(converter.convert(filter)).thenReturn("name:'John'");
@@ -230,7 +234,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void readFilter_withoutConverter_shouldFallBackToToString() throws Throwable {
+    void readFilter_withoutConverter_fallsBackToToString() throws Throwable {
         FilterNode filter = mock(FilterNode.class);
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("read", FilterNode.class, Pageable.class));
         when(invocation.getArguments()).thenReturn(new Object[]{filter, PageRequest.of(0, 10)});
@@ -242,7 +246,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void readFilter_whenRenderingFails_shouldFallBackWithoutBreakingTheOperation() throws Throwable {
+    void readFilter_whenRenderingFails_fallsBackWithoutBreakingTheOperation() throws Throwable {
         FilterStringConverter converter = mock(FilterStringConverter.class);
         FilterNode filter = mock(FilterNode.class);
         when(converter.convert(filter)).thenThrow(new IllegalStateException("render failure"));
@@ -261,7 +265,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void readOneArguments_shouldBeRecordedAsId() throws Throwable {
+    void readOneArguments_areRecordedAsId() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("readOne", Object.class));
         when(invocation.getArguments()).thenReturn(new Object[]{42L});
         when(invocation.proceed()).thenReturn(Optional.empty());
@@ -274,7 +278,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void updateArguments_shouldBeRecordedAsIdAndPatch() throws Throwable {
+    void updateArguments_areRecordedAsIdAndPatch() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("update", Object.class, Map.class));
         when(invocation.getArguments()).thenReturn(new Object[]{42L, Map.of("name", "Updated")});
         when(invocation.proceed()).thenReturn(Optional.of("entity"));
@@ -287,7 +291,7 @@ class DalAuditInterceptorTest {
     }
 
     @Test
-    void deleteArguments_shouldBeRecordedAsId() throws Throwable {
+    void deleteArguments_areRecordedAsId() throws Throwable {
         when(invocation.getMethod()).thenReturn(Dal.class.getMethod("delete", Object.class));
         when(invocation.getArguments()).thenReturn(new Object[]{42L});
         when(invocation.proceed()).thenReturn(null);

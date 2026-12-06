@@ -11,13 +11,17 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Unit tests for {@link DalFilterStringConverters}: the rendering of filter trees, and the rejection of
+ * parsing.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DalFilterStringConvertersTest {
 
     private final FilterStringConverter converter = DalFilterStringConverters.pinned();
 
     @Test
-    void rendersComparisonWithNumericInput() {
+    void pinned_rendersAComparisonWithANumericInput() {
         FilterNode filter = new FieldNode("price")
             .infix(new GreaterThanOperator(), new InputNode(5));
 
@@ -26,7 +30,7 @@ class DalFilterStringConvertersTest {
     }
 
     @Test
-    void rendersStringInputQuoted() {
+    void pinned_rendersAStringInputQuoted() {
         FilterNode filter = new FieldNode("name")
             .infix(new EqualOperator(), new InputNode("alpha"));
 
@@ -34,7 +38,7 @@ class DalFilterStringConvertersTest {
     }
 
     @Test
-    void rendersLogicalComposition() {
+    void pinned_rendersALogicalComposition() {
         FilterNode filter = new FieldNode("price")
             .infix(new GreaterThanOperator(), new InputNode(5))
             .infix(new AndOperator(), new FieldNode("name").postfix(new IsNotNullOperator()));
@@ -43,7 +47,7 @@ class DalFilterStringConvertersTest {
     }
 
     @Test
-    void rendersNegationCollectionAndPriority() {
+    void pinned_rendersNegationCollectionAndPriority() {
         FilterNode filter = new PriorityNode(
             new FieldNode("status").infix(new InOperator(),
                 new CollectionNode(List.of(new InputNode("OPEN"), new InputNode("CLOSED")))))
@@ -55,7 +59,7 @@ class DalFilterStringConvertersTest {
     }
 
     @Test
-    void rejectsTheStringToNodeDirection() {
+    void pinned_rejectsTheStringToNodeDirection() {
         assertThatThrownBy(() -> converter.convert("price > 5"))
             .isInstanceOf(UnsupportedOperationException.class);
     }

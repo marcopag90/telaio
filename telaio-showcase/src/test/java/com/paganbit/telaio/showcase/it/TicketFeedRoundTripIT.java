@@ -29,15 +29,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * End-to-end proof of the DAL-to-DAL round-trip powered by the compile-scope
- * {@code telaio-rest-client}: writing a {@code tickets} row makes {@code SupportTicketDalService}
- * call this same application's {@code POST /dal/v1/feed} through the configured {@code self}
- * connection (basic auth via {@code TelaioRestClientConfig}), and an activity entry appears.
+ * Integration tests for the round trip of {@code SupportTicketDalService}: a ticket create or update
+ * publishes an activity to the {@code feed} DAL.
  *
- * <p>Unlike {@link TelaioClientRoundTripIT} this test runs on a <b>fixed, pre-allocated port</b>:
- * the app's own {@code TelaioClient} binds its base URL at startup, so the self-call target must be
- * known before the context refreshes — a random port cannot be injected in time. The same port
- * backs both {@code server.port} and {@code telaio.rest-client.connections.self.base-url}.
+ * <p>The application runs on a fixed port, known before the context starts, since the client binds its base
+ * URL at startup.</p>
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
@@ -70,7 +66,7 @@ class TicketFeedRoundTripIT {
     }
 
     @Test
-    void creatingATicketPublishesAnOpenedActivityToTheFeed() {
+    void create_publishesAnOpenedActivity() {
         String subject = "vpn-access-" + UUID.randomUUID();
 
         Ticket created = tickets.create(new Ticket(null, subject, "OPEN"));
@@ -87,7 +83,7 @@ class TicketFeedRoundTripIT {
     }
 
     @Test
-    void updatingATicketPublishesAnUpdatedActivityToTheFeed() {
+    void update_publishesAnUpdatedActivity() {
         String subject = "laptop-swap-" + UUID.randomUUID();
         Ticket created = tickets.create(new Ticket(null, subject, "OPEN"));
         assertNotNull(created.id());

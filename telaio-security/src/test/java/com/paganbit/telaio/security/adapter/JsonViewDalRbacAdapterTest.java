@@ -26,6 +26,10 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
 
+/**
+ * Unit tests for {@link JsonViewDalRbacAdapter}: the views applied to inputs and outputs, and the properties
+ * that can be filtered on.
+ */
 @ExtendWith(MockitoExtension.class)
 class JsonViewDalRbacAdapterTest {
 
@@ -217,7 +221,7 @@ class JsonViewDalRbacAdapterTest {
         // A getter-only property has no mutator and no field: viewsOf must skip the null members and
         // read @JsonView off the getter. Introspection reads annotations only, so the getter never runs.
         // Keeping the key in the payload is harmless: with no mutator the value can never bind to the
-        // bean — this pins the introspection fallback (mutator -> field -> primary -> getter), not a write.
+        // bean, this pins the introspection fallback (mutator -> field -> primary -> getter), not a write.
         ExplodingAdapter explodingAdapter = new ExplodingAdapter();
         explodingAdapter.setObjectMapper(JsonMapper.builder().build());
 
@@ -251,7 +255,7 @@ class JsonViewDalRbacAdapterTest {
         assertNotEquals(info, otherType);
         assertNotEquals(info, otherViews);
         // info must be the FIRST argument: JUnit invokes equals on it, and the point is exercising
-        // PropertyInfo.equals' non-PropertyInfo rejection — swapped, String.equals runs instead.
+        // PropertyInfo.equals' non-PropertyInfo rejection, swapped, String.equals runs instead.
         assertNotEquals(info, notAPropertyInfo);
     }
 
@@ -298,7 +302,7 @@ class JsonViewDalRbacAdapterTest {
     }
 
     @Test
-    void shouldThrowWhenExposedTypeCannotBeResolved() {
+    void constructor_withUnresolvableEntityType_throwsIllegalStateException() {
         // A raw subclass carries no resolvable type argument; the type is resolved in the constructor.
         assertThrows(IllegalStateException.class, RawJsonViewAdapter::new);
     }
@@ -351,7 +355,7 @@ class JsonViewDalRbacAdapterTest {
     @Test
     void filter_renamedProperty_acceptsWireAndJavaNameAlike() {
         // A filter may spell a property by its @JsonProperty wire name or by its Java name (the backends
-        // accept both), so the view must be enforced under both spellings — or the Java name would bypass it.
+        // accept both), so the view must be enforced under both spellings, or the Java name would bypass it.
         AliasedAdapter aliased = new AliasedAdapter();
         aliased.setObjectMapper(JsonMapper.builder().build());
         doReturn(List.of(Roles.PUBLIC)).when(auth).getAuthorities();
@@ -389,9 +393,9 @@ class JsonViewDalRbacAdapterTest {
 
     @Test
     void filter_perAccessorViews_followTheGetterLikeSerialization() {
-        // ssn: writable by Public (setter), visible to Internal only (getter) — the filter must follow the
+        // ssn: writable by Public (setter), visible to Internal only (getter), the filter must follow the
         // getter, exactly like the response does, or Public could bisect ssn through `ssn ~ '123*'`.
-        // note: the reverse split — readable by Public (getter), writable by Internal (setter).
+        // note: the reverse split, readable by Public (getter), writable by Internal (setter).
         AccessorAdapter accessor = new AccessorAdapter();
         accessor.setObjectMapper(JsonMapper.builder().build());
         doReturn(List.of(Roles.PUBLIC)).when(auth).getAuthorities();

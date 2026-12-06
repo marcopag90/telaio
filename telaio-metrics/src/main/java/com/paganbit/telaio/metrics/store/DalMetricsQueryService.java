@@ -10,11 +10,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Read side of the metrics storage SPI: answers usage and latency queries over persisted buckets.
+ * Reads the usage and latency statistics over the persisted buckets.
  *
- * <p>Consumed by the {@code telaiometrics} actuator endpoint and available for programmatic use.
- * Results reflect flushed buckets only, so very recent activity may lag by up to one bucket
- * duration plus one flush interval.</p>
+ * <p>Results reflect the flushed buckets only.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -22,55 +20,52 @@ import java.util.Map;
 public interface DalMetricsQueryService {
 
     /**
-     * Returns the names of the DALs with recorded activity in the given range.
+     * Returns the names of the DALs with activity in a range.
      *
-     * @param from start of the range (inclusive)
-     * @param to   end of the range (exclusive)
-     * @return distinct DAL names, sorted
+     * @param from the start of the range, inclusive
+     * @param to   the end of the range, exclusive
+     * @return the distinct names, sorted
      */
     List<String> dalNames(Instant from, Instant to);
 
     /**
-     * Returns merged statistics for a DAL — or one of its operations — over the given range.
+     * Returns the statistics of a DAL, or of one of its operations, over a range.
      *
-     * @param dalName   registration name of the DAL
+     * @param dalName   the name of the DAL
      * @param operation the operation, or {@code null} to merge across all operations
-     * @param from      start of the range (inclusive)
-     * @param to        end of the range (exclusive)
-     * @return the statistics; all zero when no activity was recorded
+     * @param from      the start of the range, inclusive
+     * @param to        the end of the range, exclusive
+     * @return the statistics, all zero without activity
      */
     DalMetricsStats stats(String dalName, @Nullable DalOperationType operation, Instant from, Instant to);
 
     /**
-     * Returns per-operation statistics for a DAL over the given range. Operations with no
-     * recorded activity are omitted.
+     * Returns the statistics of each operation of a DAL with activity in a range.
      *
-     * @param dalName registration name of the DAL
-     * @param from    start of the range (inclusive)
-     * @param to      end of the range (exclusive)
-     * @return statistics keyed by operation
+     * @param dalName the name of the DAL
+     * @param from    the start of the range, inclusive
+     * @param to      the end of the range, exclusive
+     * @return the statistics keyed by operation
      */
     Map<DalOperationType, DalMetricsStats> statsByOperation(String dalName, Instant from, Instant to);
 
     /**
-     * Returns the (DAL, operation) pairs with recorded activity in the given range, ranked by
-     * mean duration descending — the primary tool for spotting slow methods.
+     * Returns the DAL operations with activity in a range, by descending mean duration.
      *
-     * @param limit maximum number of entries to return
-     * @param from  start of the range (inclusive)
-     * @param to    end of the range (exclusive)
-     * @return up to {@code limit} statistics entries, slowest first
+     * @param limit the maximum number of entries
+     * @param from  the start of the range, inclusive
+     * @param to    the end of the range, exclusive
+     * @return up to {@code limit} entries, slowest first
      */
     List<DalMetricsStats> topSlowest(int limit, Instant from, Instant to);
 
     /**
-     * Returns the raw buckets matching the given criteria, ordered by bucket start. Intended for
-     * trend views and exports; most callers want the merged statistics methods instead.
+     * Returns the buckets matching the criteria, by bucket start.
      *
-     * @param dalName   registration name of the DAL, or {@code null} for all DALs
+     * @param dalName   the name of the DAL, or {@code null} for all DALs
      * @param operation the operation, or {@code null} for all operations
-     * @param from      start of the range (inclusive)
-     * @param to        end of the range (exclusive)
+     * @param from      the start of the range, inclusive
+     * @param to        the end of the range, exclusive
      * @return the matching buckets
      */
     List<DalMetricsBucket> findBuckets(

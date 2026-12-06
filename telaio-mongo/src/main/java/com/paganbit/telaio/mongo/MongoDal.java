@@ -25,35 +25,14 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * MongoDB-based implementation of {@link com.paganbit.telaio.core.Dal Dal}.
- * <p>
- * Writes go through {@link MongoDalRepository}; every read runs as a {@link Query} on
- * {@link MongoOperations}. Mongo-specific metadata is exposed through {@link MongoDalMetadata}.
- * <p>
- * Like {@link AbstractDal}, this class relies on setter-based injection so that concrete
- * subclasses stay free of boilerplate. In a Spring context a subclass typically needs no
- * constructor at all:
- * <pre>{@code
- * @DalService(name = "products")
- * public class ProductDalService extends MongoDal<Product, String> { }
- * }</pre>
- * The {@link MongoDalRepository} and {@link MongoOperations} are resolved by Spring through the
- * {@link #setRepository(MongoDalRepository) repository} and
- * {@link #setMongoOperations(MongoOperations) mongoOperations} setters. Spring's generic-aware
- * autowiring selects the {@code MongoDalRepository<E, I>} bean matching the concrete type
- * arguments, so multiple repositories for <em>different</em> entity types coexist without
- * ambiguity. The rare case of two beans sharing the exact same {@code <E, I>} is resolved by
- * overriding the relevant setter with a {@link org.springframework.beans.factory.annotation.Qualifier}
- * or by marking one bean {@link org.springframework.context.annotation.Primary @Primary}.
- * <p>
- * The {@link #MongoDal(MongoDalRepository, MongoOperations) two-argument constructor} is retained
- * for non-Spring (unit-test) instantiation and for fully explicit programmatic wiring; when used,
- * the supplied collaborators are kept unless Spring's autowiring later replaces them.
- * <p>
- * The transaction manager is injected by the {@link #TRANSACTION_MANAGER_BEAN_NAME} qualifier,
- * never by plain type, so multiple persistence backends can coexist in one context. {@code String}
- * ids are the recommended identifier type; {@code org.bson.types.ObjectId} ids are supported as
- * well.
+ * {@link com.paganbit.telaio.core.Dal Dal} over MongoDB: writes through a {@link MongoDalRepository}, reads
+ * through {@link Query}s on {@link MongoOperations}.
+ *
+ * <p>The repository and the {@link MongoOperations} are injected through the setters or given to the
+ * two-argument constructor; the {@link FilterQueryConverter} is injected through its setter. The transaction
+ * manager is the bean
+ * named {@link #TRANSACTION_MANAGER_BEAN_NAME}. The default sort follows the id property. Ids are
+ * {@code String} or {@code ObjectId}.</p>
  *
  * @param <E> the entity type
  * @param <I> the entity identifier type
@@ -63,58 +42,48 @@ import java.util.Optional;
 public class MongoDal<E, I> extends AbstractDal<E, I> implements MongoDalMetadata<E, I> {
 
     /**
-     * Name (and qualifier) of the {@link PlatformTransactionManager} bean routed to Mongo-backed
-     * DALs. Declare a bean under this name to take over transaction management for every
-     * {@code MongoDal} in the context.
+     * The name of the {@link PlatformTransactionManager} bean of the Mongo DALs.
      */
     public static final String TRANSACTION_MANAGER_BEAN_NAME = "telaioMongoTransactionManager";
 
     private static final String RAW_ID_FIELD = "_id";
 
     /**
-     * The repository used for writes ({@code save}, {@code delete}) on the entity.
-     * This repository is expected to be a Mongo repository that extends {@link MongoDalRepository}.
-     * {@code null} only between construction and setter injection; non-null once the bean is fully
-     * initialized (see {@link #afterPropertiesSet()}). Access internally via {@link #getRepository()}.
+     * The repository of the writes; {@code null} only before injection.
      */
     protected @Nullable MongoDalRepository<E, I> repository;
 
     /**
-     * The template-level Mongo access used for every read: lists and by-id lookups.
-     * This is typically injected by Spring and provides access to the MongoDB context.
-     * {@code null} only between construction and setter injection.
+     * The template of the reads; {@code null} only before injection.
      */
     protected @Nullable MongoOperations mongoOperations;
 
     /**
-     * The Spring Data mapping metadata for the entity, used to access metadata about the entity.
-     * This is obtained from the {@link MongoOperations} mapping context in
-     * {@link #afterPropertiesSet()}. Access internally via {@link #getPersistentEntity()}.
+     * The mapping metadata of the entity, resolved in {@link #afterPropertiesSet()}.
      */
     protected @Nullable MongoPersistentEntity<E> persistentEntity;
 
     /**
-     * The query converter used to convert filter nodes into Mongo {@link Query} objects.
-     * Allows dynamic filtering of entities based on various criteria.
-     * {@code null} only between construction and setter injection.
+     * The converter of the filters into queries; {@code null} only before injection.
      */
     protected @Nullable FilterQueryConverter queryConverter;
 
     /**
-     * Validates caller-supplied sort properties against the Spring Data mapping context.
-     * Built from the {@link MongoOperations} mapping context in {@link #afterPropertiesSet()}.
+     * The validator of the sort properties, built in {@link #afterPropertiesSet()}.
      */
     protected @Nullable MongoSortPropertyValidator sortPropertyValidator;
 
+    /**
+     * Creates a DAL whose collaborators are set through the setters.
+     */
     protected MongoDal() {
     }
 
     /**
-     * Constructor for explicit wiring (unit tests or programmatic {@code @Bean} declarations
-     * that prefer to pass collaborators directly).
+     * Creates a DAL with its repository and template.
      *
-     * @param repository      the Mongo repository backing this DAL
-     * @param mongoOperations the Mongo operations template
+     * @param repository      the repository of the writes
+     * @param mongoOperations the template of the reads
      */
     public MongoDal(MongoDalRepository<E, I> repository, MongoOperations mongoOperations) {
         this.repository = repository;
@@ -141,18 +110,33 @@ public class MongoDal<E, I> extends AbstractDal<E, I> implements MongoDalMetadat
             .getRequiredPersistentEntity(getEntityClass());
     }
 
+    /**
+     * Sets the repository of the writes.
+     *
+     * @param repository the repository
+     */
     @Autowired
     public void setRepository(MongoDalRepository<E, I> repository) {
         Objects.requireNonNull(repository, "MongoDalRepository must not be null");
         this.repository = repository;
     }
 
+    /**
+     * Sets the template of the reads.
+     *
+     * @param mongoOperations the template
+     */
     @Autowired
     public void setMongoOperations(MongoOperations mongoOperations) {
         Objects.requireNonNull(mongoOperations, "MongoOperations must not be null");
         this.mongoOperations = mongoOperations;
     }
 
+    /**
+     * Sets the converter of the filters into queries.
+     *
+     * @param queryConverter the converter
+     */
     @Autowired
     public void setQueryConverter(FilterQueryConverter queryConverter) {
         Objects.requireNonNull(queryConverter, "FilterQueryConverter must not be null");
@@ -160,9 +144,9 @@ public class MongoDal<E, I> extends AbstractDal<E, I> implements MongoDalMetadat
     }
 
     /**
-     * Qualified injection point: Mongo-backed DALs always receive the
-     * {@link #TRANSACTION_MANAGER_BEAN_NAME} bean, keeping by-type autowiring unambiguous in
-     * multi-backend contexts.
+     * Sets the transaction manager: the bean named {@link #TRANSACTION_MANAGER_BEAN_NAME}.
+     *
+     * @param transactionManager the transaction manager
      */
     @Override
     @Autowired
@@ -235,13 +219,11 @@ public class MongoDal<E, I> extends AbstractDal<E, I> implements MongoDalMetadat
     }
 
     /**
-     * Combines the provided query with the default {@link #defaultFilter()}.
-     * This method ensures that the default filter is applied to by-id lookups. Only the criteria
-     * documents are composed — projection, collation and sort of the inputs are not carried over.
+     * Returns a query combined with the default filter in a top-level {@code $and}, or the same one without
+     * a default filter. Only the criteria are combined.
      *
-     * @param query the query to combine with the default filter
-     * @return a combined query that includes the default filter, or the same instance when no
-     * default filter applies
+     * @param query the query to combine
+     * @return the combined query
      */
     protected Query combineWithDefaultQuery(Query query) {
         final var defaultFilter = defaultFilter();
@@ -249,7 +231,7 @@ public class MongoDal<E, I> extends AbstractDal<E, I> implements MongoDalMetadat
             return query;
         }
         Query defaultQuery = queryConverter().convert(defaultFilter, getEntityClass());
-        // $expr sub-documents are only legal at top level or inside a top-level $and.;
+        // $expr sub-documents are only legal at top level or inside a top-level $and.
         final var andObject = List.of(query.getQueryObject(), defaultQuery.getQueryObject());
         Document combined = new Document("$and", andObject);
         return new BasicQuery(combined);

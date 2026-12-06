@@ -8,17 +8,15 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Identity-aware CRUD authorization. {@code bulletins} is wired with {@link
- * com.paganbit.telaio.showcase.dal.bulletin.AdminWritesDalAuthAdapter}: everyone may read, only
- * {@code ADMIN} may write. Unlike per-operation exposure, the write endpoints exist and are documented —
- * a non-admin write is denied with {@code 403} (authorization), not {@code 405} (not exposed).
+ * Integration tests for the {@code bulletins} DAL: every role reads, and only {@code ADMIN} writes; the
+ * other writes answer {@code 403}.
  */
 class BulletinAuthorizationIT extends AbstractShowcaseIT {
 
     private static final String DAL = "bulletins";
 
     @Test
-    void readsAreAllowedForEveryRole() {
+    void reads_areAllowedForEveryRole() {
         for (String user : new String[]{DEVELOPER, ADMIN, USER}) {
             assertThat(list(user, DAL, "size=100").getStatusCode())
                 .as("read allowed for %s", user)
@@ -27,7 +25,7 @@ class BulletinAuthorizationIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void adminCanCreate() {
+    void create_asAdmin_succeeds() {
         String createBody = body(Map.of(
             "title", "Maintenance tonight",
             "message", "Expect a short outage around 02:00 UTC."
@@ -38,7 +36,7 @@ class BulletinAuthorizationIT extends AbstractShowcaseIT {
     }
 
     @Test
-    void writesAreDeniedForNonAdminsWith403() {
+    void writes_asNonAdmin_return403() {
         String createBody = body(Map.of(
             "title", "Should never persist",
             "message", "Only ADMIN may post bulletins."

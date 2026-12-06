@@ -15,6 +15,10 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Unit tests for {@link DefaultDalMetricsFlushScheduler}: draining, the fan-out to the stores, the
+ * lifecycle, and the isolation of a failing store.
+ */
 class DefaultDalMetricsFlushSchedulerTest {
 
     /**
@@ -36,7 +40,7 @@ class DefaultDalMetricsFlushSchedulerTest {
     }
 
     @Test
-    void flushNow_shouldDrainCompletedAndFanOutToAllStores() {
+    void flushNow_drainsTheCompletedBucketsIntoEveryStore() {
         StubAggregator aggregator = new StubAggregator();
         aggregator.completed.add(sampleBucket());
         RecordingStore first = new RecordingStore();
@@ -51,7 +55,7 @@ class DefaultDalMetricsFlushSchedulerTest {
     }
 
     @Test
-    void constructor_shouldRejectNonPositiveFlushInterval() {
+    void constructor_withNonPositiveFlushInterval_throwsIllegalArgumentException() {
         StubAggregator aggregator = new StubAggregator();
         assertThatIllegalArgumentException().isThrownBy(() ->
             new DefaultDalMetricsFlushScheduler(aggregator, List.of(), Duration.ZERO));
@@ -60,7 +64,7 @@ class DefaultDalMetricsFlushSchedulerTest {
     }
 
     @Test
-    void flushNow_whenDrainingFails_shouldLogAndNotPropagate() {
+    void flushNow_whenDrainingFails_logsAndDoesNotPropagate() {
         DalMetricsAggregator failing = mock(DalMetricsAggregator.class);
         doThrow(new IllegalStateException("boom")).when(failing).drainCompleted();
         RecordingStore store = new RecordingStore();
@@ -72,7 +76,7 @@ class DefaultDalMetricsFlushSchedulerTest {
     }
 
     @Test
-    void flushNow_withNothingToDrain_shouldNotCallStores() {
+    void flushNow_withNothingToDrain_doesNotCallTheStores() {
         StubAggregator aggregator = new StubAggregator();
         RecordingStore store = new RecordingStore();
         DalMetricsFlushScheduler scheduler = new DefaultDalMetricsFlushScheduler(
@@ -84,7 +88,7 @@ class DefaultDalMetricsFlushSchedulerTest {
     }
 
     @Test
-    void stop_shouldDrainAllIncludingPartialBucket() {
+    void stop_drainsEveryBucketIncludingTheCurrentWindow() {
         StubAggregator aggregator = new StubAggregator();
         aggregator.all.add(sampleBucket());
         RecordingStore store = new RecordingStore();
@@ -98,7 +102,7 @@ class DefaultDalMetricsFlushSchedulerTest {
     }
 
     @Test
-    void storeFailure_shouldBeIsolatedFromOtherStores() {
+    void storeFailure_doesNotAffectTheOtherStores() {
         StubAggregator aggregator = new StubAggregator();
         aggregator.completed.add(sampleBucket());
         DalMetricsStore failing = mock(DalMetricsStore.class);
@@ -112,7 +116,7 @@ class DefaultDalMetricsFlushSchedulerTest {
     }
 
     @Test
-    void startThenStop_shouldToggleRunningState() {
+    void startThenStop_togglesIsRunning() {
         StubAggregator aggregator = new StubAggregator();
         DalMetricsFlushScheduler scheduler = new DefaultDalMetricsFlushScheduler(
             aggregator, List.of(new RecordingStore()), Duration.ofMinutes(1));
@@ -132,7 +136,9 @@ class DefaultDalMetricsFlushSchedulerTest {
         final List<DalMetricsBucket> all = new ArrayList<>();
 
         @Override
-        public void doRecord(String dalName, DalOperationType operation, long durationNanos, DalMetricsOutcome outcome) {
+        public void doRecord(
+            String dalName, DalOperationType operation, long durationNanos, DalMetricsOutcome outcome
+        ) {
             // not exercised by these tests
         }
 

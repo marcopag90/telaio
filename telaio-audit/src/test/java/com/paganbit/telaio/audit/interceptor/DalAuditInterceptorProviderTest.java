@@ -8,6 +8,7 @@ import com.paganbit.telaio.core.Dal;
 import com.paganbit.telaio.core.adapter.DalOperationType;
 import com.paganbit.telaio.core.interceptor.DalInterceptionContext;
 import com.paganbit.telaio.core.interceptor.DalInterceptorProvider;
+import com.paganbit.telaio.core.registry.DalDefinitionEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +21,10 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalAuditInterceptorProvider}: the DALs intercepted, the audited operations, and the
+ * order.
+ */
 @ExtendWith(MockitoExtension.class)
 class DalAuditInterceptorProviderTest {
 
@@ -41,18 +46,18 @@ class DalAuditInterceptorProviderTest {
     }
 
     @Test
-    void dalWithoutDalAudit_shouldNotBeIntercepted() {
+    void dalWithoutDalAudit_isNotIntercepted() {
         assertThat(provider.getInterceptor(context(NotAuditedDal.class))).isNull();
     }
 
     @Test
-    void dalWithDalAudit_shouldBeIntercepted() {
+    void dalWithDalAudit_isIntercepted() {
         assertThat(provider.getInterceptor(context(AuditedDal.class)))
             .isInstanceOf(DalAuditInterceptor.class);
     }
 
     @Test
-    void emptyOperations_shouldMeanAllOperations() {
+    void emptyOperations_meansAllOperations() {
         DalAudit definition = AuditedDal.class.getAnnotation(DalAudit.class);
 
         assertThat(DalAuditInterceptorProvider.auditedOperations(definition))
@@ -60,7 +65,7 @@ class DalAuditInterceptorProviderTest {
     }
 
     @Test
-    void explicitOperations_shouldBeAuditedExclusively() {
+    void explicitOperations_areAuditedExclusively() {
         DalAudit definition = PartiallyAuditedDal.class.getAnnotation(DalAudit.class);
 
         assertThat(DalAuditInterceptorProvider.auditedOperations(definition))
@@ -68,12 +73,12 @@ class DalAuditInterceptorProviderTest {
     }
 
     @Test
-    void order_shouldBeAuditPrecedence() {
+    void order_isAuditPrecedence() {
         assertThat(provider.getOrder()).isEqualTo(DalInterceptorProvider.AUDIT_PRECEDENCE);
     }
 
     private static DalInterceptionContext context(Class<? extends Dal<?, ?>> dalBeanClass) {
-        return new DalInterceptionContext("testDal", dalBeanClass);
+        return DalInterceptionContext.of(new DalDefinitionEntry("testDal", dalBeanClass));
     }
 
     @DalAudit

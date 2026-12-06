@@ -22,6 +22,7 @@
         <gpg.skip>true</gpg.skip>
         <skipPublishing>true</skipPublishing>
         <jacoco.skip>true</jacoco.skip>
+        <sonar.skip>true</sonar.skip>
     </properties>
 
     <dependencies>
@@ -172,6 +173,13 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <workingDirectory>${project.basedir}/..</workingDirectory>
+                </configuration>
             </plugin>
         </plugins>
     </build>

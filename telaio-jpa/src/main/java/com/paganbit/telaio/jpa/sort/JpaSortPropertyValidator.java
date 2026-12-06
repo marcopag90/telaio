@@ -7,14 +7,11 @@ import java.util.Arrays;
 import java.util.Iterator;
 
 /**
- * Checks that a sort property path addresses a <em>persistent, orderable</em> attribute of the JPA
- * metamodel. A property that is not mapped ({@code @Transient}, computed getter), or that cannot be
- * ordered by, is rejected with a {@link DalInvalidSortException} — a client fault, instead of a
- * failure while the query is built.
+ * Checks that a sort property path addresses a persistent, orderable attribute of the JPA metamodel.
  *
- * <p>Paths are walked segment by segment through managed types; intermediate collections are
- * unwrapped to their element type. Ordering through a to-many path multiplies rows and can distort
- * pagination — the same caveat filtered reads carry.</p>
+ * <p>Paths are walked through managed types; collections are unwrapped to their element type. A
+ * {@code Map} attribute, a collection itself, and anything following a basic attribute cannot be ordered
+ * by.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -25,12 +22,12 @@ public final class JpaSortPropertyValidator {
     }
 
     /**
-     * Validates one sort property path against {@code root}.
+     * Validates one sort property path.
      *
-     * @param path the dot-notation property path, already translated to Java property names
+     * @param path the dot-notation property path, in Java property names
      * @param root the metamodel type the path is rooted at
-     * @throws DalInvalidSortException if a segment does not address a persistent attribute or the
-     *                                 resolved attribute cannot be ordered by
+     * @throws DalInvalidSortException when a segment does not address a persistent attribute, or the
+     *                                 attribute cannot be ordered by
      */
     public static void validate(String path, ManagedType<?> root) {
         Iterator<String> segments = Arrays.asList(path.split("\\.")).iterator();
@@ -54,7 +51,7 @@ public final class JpaSortPropertyValidator {
                     type = plural.getElementType();
                 }
                 case SingularAttribute<?, ?> singular -> type = singular.getType();
-                // Neither singular nor plural: fail closed — nothing Spring Data could order by.
+                // Neither singular nor plural: fail closed, nothing Spring Data could order by.
                 default -> throw DalInvalidSortException.notSortable(path);
             }
             current = type instanceof ManagedType<?> managed ? managed : null;

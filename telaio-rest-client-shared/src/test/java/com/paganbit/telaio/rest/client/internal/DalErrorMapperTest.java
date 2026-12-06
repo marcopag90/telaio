@@ -11,6 +11,10 @@ import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalErrorMapper}: the exception of each status, and the tolerance to malformed
+ * problem bodies.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DalErrorMapperTest {
 
@@ -43,7 +47,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void badRequestWithErrorsPropertyIsValidationFailure() {
+    void map_400WithErrors_isValidation() {
         DalClientException ex = map(HttpStatus.BAD_REQUEST, VALIDATION_PROBLEM);
 
         assertThat(ex).isInstanceOf(DalClientValidationException.class);
@@ -57,7 +61,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void badRequestWithoutErrorsPropertyIsBadRequest() {
+    void map_400WithoutErrors_isBadRequest() {
         DalClientException ex = map(HttpStatus.BAD_REQUEST, """
             {"status": 400, "detail": "Malformed filter expression"}""");
 
@@ -66,7 +70,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void forbiddenIsMappedWithBareProblem() {
+    void map_403_isForbiddenWithABareProblem() {
         DalClientException ex = map(HttpStatus.FORBIDDEN, """
             {"type": "about:blank", "title": "Forbidden", "status": 403}""");
 
@@ -78,7 +82,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void notFoundWithProblemBodyIsNotFound() {
+    void map_404WithProblemBody_isNotFound() {
         DalClientException ex = map(HttpStatus.NOT_FOUND, """
             {"status": 404, "detail": "Product was not found for id: [5]"}""");
 
@@ -87,7 +91,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void bodylessNotFoundIsOperationNotExposed() {
+    void map_bodyless404_isOperationNotExposed() {
         DalClientException ex = map(HttpStatus.NOT_FOUND, null);
 
         assertThat(ex).isInstanceOf(DalClientOperationNotExposedException.class);
@@ -95,7 +99,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void methodNotAllowedCarriesAllowHeader() {
+    void map_405_isOperationNotExposedWithTheAllowHeader() {
         HttpHeaders headers = new HttpHeaders();
         headers.setAllow(java.util.Set.of(HttpMethod.GET, HttpMethod.DELETE));
 
@@ -107,7 +111,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void conflictIsMapped() {
+    void map_409_isConflict() {
         DalClientException ex = map(HttpStatus.CONFLICT, """
             {"status": 409, "detail": "The resource was modified concurrently; re-read and retry"}""");
 
@@ -115,7 +119,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void serverErrorIsMapped() {
+    void map_5xx_isServerException() {
         DalClientException ex = map(HttpStatus.INTERNAL_SERVER_ERROR, """
             {"status": 500, "detail": "An unexpected error occurred"}""");
 
@@ -124,7 +128,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void nonProblem404BodyIsAnInfrastructureConditionNotNotExposed() {
+    void map_404WithNonProblemBody_isAResponseException() {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.TEXT_HTML);
 
@@ -138,7 +142,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void unexpectedStatusFallsBackToResponseException() {
+    void map_unexpectedStatus_isAResponseException() {
         DalClientException ex = map(HttpStatus.PAYMENT_REQUIRED, null);
 
         assertThat(ex).isExactlyInstanceOf(DalClientResponseException.class);
@@ -146,7 +150,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void malformedProblemJsonIsToleratedAsBodiless() {
+    void map_withMalformedProblemJson_treatsItAsBodyless() {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
 
@@ -158,7 +162,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void bodyWithoutContentTypeIsNotParsedAsProblem() {
+    void map_withoutContentType_doesNotParseTheProblem() {
         HttpHeaders headers = new HttpHeaders();
 
         DalClientException ex = mapper.map(HttpStatus.BAD_REQUEST, headers,
@@ -171,7 +175,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void nonObjectProblemBodyIsIgnored() {
+    void map_withNonObjectProblemBody_ignoresIt() {
         // A problem+json body that is a JSON array (not an object) carries no members to map.
         DalClientException ex = map(HttpStatus.BAD_REQUEST, "[1, 2, 3]");
 
@@ -180,8 +184,8 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void malformedTypeUriIsSkippedButOtherMembersSurvive() {
-        // URI.create on ":::" throws — the type member is dropped, the rest of the problem stays.
+    void map_withMalformedTypeUri_skipsItAndKeepsTheRest() {
+        // URI.create on ":::" throws: the type member is dropped, the rest of the problem stays.
         DalClientException ex = map(HttpStatus.BAD_REQUEST, """
             {"type": ":::", "title": "Bad Request", "detail": "Malformed filter", "instance": "/dal/v1/products"}""");
 
@@ -196,7 +200,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void customProblemExtensionMemberIsCarriedThrough() {
+    void map_carriesACustomProblemExtension() {
         DalClientException ex = map(HttpStatus.CONFLICT, """
             {"status": 409, "detail": "conflict", "traceId": "abc-123"}""");
 
@@ -206,7 +210,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void unparseableValidationEntryIsSkippedAndOthersSurvive() {
+    void map_skipsAnUnparseableValidationEntryAndKeepsTheOthers() {
         DalClientException ex = map(HttpStatus.BAD_REQUEST, """
             {
               "status": 400,
@@ -224,7 +228,7 @@ class DalErrorMapperTest {
     }
 
     @Test
-    void notFoundProblemWithoutDetailFallsBackToDefaultMessage() {
+    void map_404WithoutDetail_usesTheDefaultMessage() {
         DalClientException ex = map(HttpStatus.NOT_FOUND, """
             {"status": 404, "title": "Not Found"}""");
 

@@ -20,12 +20,11 @@ import java.time.Duration;
 import java.util.Set;
 
 /**
- * Records denied DAL attempts as {@link DalAuditEvent}s at the operation-adapter boundary.
+ * Records the denied attempts of a DAL as {@link DalAuditEvent}s, on its operation adapter.
  *
- * <p>A denied attempt never reaches the {@link com.paganbit.telaio.core.Dal} bean, so the DAL-level
- * {@link DalAuditInterceptor} cannot observe it. This interceptor runs outside the security phase
- * and records only failures classified as {@link DalAuditOutcome#DENIED}; every other outcome
- * passes through unrecorded because the DAL-level interceptor already covers it.</p>
+ * <p>Only the failures classified as {@link DalAuditOutcome#DENIED} are recorded, then rethrown. Every
+ * other invocation passes through unrecorded. A failing {@link DalAuditEventStore} never breaks the
+ * operation.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -42,6 +41,17 @@ public class DalAuditDeniedInterceptor implements MethodInterceptor {
     private final DalAuditArgumentSnapshotter argumentSnapshotter;
     private final Clock clock;
 
+    /**
+     * Creates the interceptor.
+     *
+     * @param dalName               the name of the DAL
+     * @param auditedOperations     the operations to record
+     * @param store                 the store of the events
+     * @param principalResolver     the resolver of the principal recorded on each event
+     * @param outcomeClassifier     the classifier of the failures
+     * @param filterStringConverter the converter rendering filters, or {@code null} for none
+     * @param clock                 the clock of the event timestamps
+     */
     public DalAuditDeniedInterceptor(
         String dalName,
         Set<DalOperationType> auditedOperations,

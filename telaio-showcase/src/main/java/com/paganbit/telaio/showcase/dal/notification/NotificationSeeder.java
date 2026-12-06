@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 
 /**
- * Demo notifications, one per {@link NotificationChannel}, stored in MongoDB.
+ * Seeds the demo notifications, one per {@link NotificationChannel}.
  */
 @Component
 class NotificationSeeder extends AbstractDemoSeeder {

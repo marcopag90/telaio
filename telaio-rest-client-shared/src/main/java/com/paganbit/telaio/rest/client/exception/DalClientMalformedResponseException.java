@@ -1,19 +1,28 @@
 package com.paganbit.telaio.rest.client.exception;
 
 /**
- * A 2xx response whose body does not match the DAL API v1 wire shape (e.g. a page response
- * without the {@code content}/{@code page} members, or a create response with no entity body) —
- * typically a misrouted base URL or a non-Telaio endpoint answering in the server's place.
+ * Thrown on a {@code 2xx} response whose body is not in the shape of the DAL API v1.
  *
  * @author Marco Pagan
  * @since 1.1.0
  */
 public class DalClientMalformedResponseException extends DalClientException {
 
+    /**
+     * Creates the exception.
+     *
+     * @param message the message
+     */
     public DalClientMalformedResponseException(String message) {
         super(message);
     }
 
+    /**
+     * Creates the exception.
+     *
+     * @param message the message
+     * @param cause   the cause
+     */
     public DalClientMalformedResponseException(String message, Throwable cause) {
         super(message, cause);
     }

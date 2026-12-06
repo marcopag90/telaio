@@ -1,9 +1,10 @@
 package com.paganbit.telaio.core.registry;
 
 import com.paganbit.telaio.core.Dal;
+import com.paganbit.telaio.core.exception.DalNotFoundException;
 
 /**
- * Registry interface used to resolve DAL services dynamically by name.
+ * Resolves DAL instances by name.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -12,10 +13,11 @@ import com.paganbit.telaio.core.Dal;
 public interface DalRegistry {
 
     /**
-     * Retrieves a DAL service by its registered name.
+     * Returns the DAL registered under the given name.
      *
-     * @param name the DAL name defined in the application context
-     * @return the associated DalService
+     * @param name the name of the DAL
+     * @return the DAL
+     * @throws DalNotFoundException if no DAL is registered under that name
      */
     Dal<?, ?> getServiceByName(String name);
 

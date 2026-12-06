@@ -3,14 +3,10 @@ package com.paganbit.telaio.audit.event.format;
 import com.paganbit.telaio.audit.event.DalAuditEvent;
 
 /**
- * Renders a {@link DalAuditEvent} into the single-line string written to the application log by the
- * default logging store.
+ * Renders a {@link DalAuditEvent} as one log line.
  *
- * <p>Implementations decide the wire format (for example, logfmt or JSON Lines). The produced string
- * must be a single line — the store writes it through one SLF4J call — and must never throw for
- * ordinary event content, so a malformed value can never break the audited operation. Implementations
- * must be thread-safe: the same formatter instance may be invoked concurrently from multiple request
- * threads.</p>
+ * <p>Implementations must return a single line, must not throw for any event content, and must be
+ * thread-safe.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -19,10 +15,10 @@ import com.paganbit.telaio.audit.event.DalAuditEvent;
 public interface DalAuditEventFormatter {
 
     /**
-     * Formats the given event as a single log line.
+     * Formats an event.
      *
-     * @param event the audit event to render
-     * @return the single-line representation to log
+     * @param event the event to render
+     * @return the line to log
      */
     String format(DalAuditEvent event);
 }

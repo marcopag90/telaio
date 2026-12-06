@@ -1,7 +1,7 @@
 package com.paganbit.telaio.showcase.dal;
 
 /**
- * Marker interface anchoring the scoped repository scans to this package subtree. Never implemented.
+ * Marker of the package the repository scans start from; never implemented.
  */
 public interface DalPackage {
 }

@@ -8,13 +8,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Price-history record for a {@link Product}. This is the <em>related</em> entity that
- * {@link ProductDalService} writes from inside its create/update lifecycle hooks to demonstrate that such
- * a side effect participates in the <b>same transaction</b> as the primary product write: if either write
- * fails, both roll back atomically.
- *
- * <p>It is intentionally not exposed as its own {@code @DalService} — it is an internal companion table,
- * showing that DAL hooks can drive ordinary JPA repositories.
+ * A price snapshot of a {@link Product}, written by {@link ProductDalService} in the transaction of each
+ * create and update. Not exposed by any DAL.
  */
 @Getter
 @Setter
@@ -39,7 +34,7 @@ public class ProductPriceHistory {
     private BigDecimal price;
 
     /**
-     * Why this snapshot was taken, e.g. {@code "INITIAL"} on create or {@code "UPDATE"} on update.
+     * Why the snapshot was taken: {@code INITIAL} on create, {@code UPDATE} on update.
      */
     @NonNull
     @NotNull

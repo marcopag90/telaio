@@ -7,12 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * Configuration properties for Telaio Audit, bound to the {@code telaio.audit} prefix.
- *
- * <p>The {@code @Validated} constraints below are enforced only when a Bean Validation provider (e.g.
- * Hibernate Validator) is on the classpath; {@code jakarta.validation-api} is an optional dependency,
- * so without a provider the constraints are silently skipped and the consumer decides whether to add
- * one.</p>
+ * Configuration properties of telaio-audit, bound to the {@code telaio.audit} prefix.
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -24,78 +19,104 @@ public class TelaioAuditProperties {
     @Valid
     private final Logging logging = new Logging();
 
+    /**
+     * Returns the settings of the logging event store.
+     *
+     * @return the logging settings
+     */
     public Logging getLogging() {
         return logging;
     }
 
     /**
-     * Settings for the default {@code LoggingDalAuditEventStore}, which writes each audit event to
-     * the application log.
+     * Settings of the {@link com.paganbit.telaio.audit.event.LoggingDalAuditEventStore}.
      */
     public static class Logging {
 
         /**
-         * How each audit event is serialized to the log. {@code TEXT} emits a human-readable
-         * {@code key=value} (logfmt) line for development; {@code JSON} emits one JSON object per
-         * line (JSON Lines) for ingestion by log aggregators.
+         * The serialization format of each event.
          */
         @NotNull
         private Format format = Format.TEXT;
 
         /**
-         * Logger category under which audit events are emitted. A dedicated, stable category lets the
-         * host application route auditing to its own appender (a separate file, index, or sourcetype)
-         * with a {@code <logger>} element, keeping the audit trail isolated from other application
-         * logs regardless of how they are configured.
+         * The logger category the events are emitted under.
          */
         @NotBlank
         private String category = "com.paganbit.telaio.audit.AUDIT";
 
         /**
-         * Whether the current {@code MDC} (Mapped Diagnostic Context) is copied onto each audit
-         * event. When enabled, correlation keys populated upstream — for example {@code traceId} and
-         * {@code spanId} from Micrometer Tracing — are emitted with the event so it can be tied back
-         * to the originating request in the aggregator.
+         * Whether the current MDC is copied onto each event.
          */
         private boolean includeMdc = true;
 
+        /**
+         * Returns the serialization format of each event.
+         *
+         * @return the format, {@link Format#TEXT} by default
+         */
         public Format getFormat() {
             return format;
         }
 
+        /**
+         * Sets the serialization format of each event.
+         *
+         * @param format the format
+         */
         public void setFormat(Format format) {
             this.format = format;
         }
 
+        /**
+         * Returns the logger category the events are emitted under.
+         *
+         * @return the category, {@code com.paganbit.telaio.audit.AUDIT} by default
+         */
         public String getCategory() {
             return category;
         }
 
+        /**
+         * Sets the logger category the events are emitted under.
+         *
+         * @param category the category
+         */
         public void setCategory(String category) {
             this.category = category;
         }
 
+        /**
+         * Returns whether the current MDC is copied onto each event.
+         *
+         * @return {@code true} to copy the MDC, the default
+         */
         public boolean isIncludeMdc() {
             return includeMdc;
         }
 
+        /**
+         * Sets whether the current MDC is copied onto each event.
+         *
+         * @param includeMdc {@code true} to copy the MDC
+         */
         public void setIncludeMdc(boolean includeMdc) {
             this.includeMdc = includeMdc;
         }
     }
 
     /**
-     * Serialization format of the logging audit store.
+     * The serialization format of the logging event store.
      */
     public enum Format {
 
         /**
-         * Human-readable {@code key=value} (logfmt) single line.
+         * One logfmt ({@code key=value}) line per event.
          */
         TEXT,
 
         /**
-         * One JSON object per line (JSON Lines), parsed natively by most log aggregators.
+         * One JSON object per event (JSON Lines).
          */
         JSON
     }

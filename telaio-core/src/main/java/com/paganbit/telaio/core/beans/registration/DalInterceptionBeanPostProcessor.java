@@ -19,15 +19,11 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Wraps {@link Dal} beans in a proxy carrying the interceptors contributed by the registered
+ * Wraps every {@link DalService}-annotated {@link Dal} bean in a proxy carrying the interceptors of the
  * {@link DalInterceptorProvider} beans.
  *
- * <p>Because the proxy is applied to the {@link Dal} bean itself, the contributed interceptors
- * apply to every invocation channel — remote-boundary adapters, messaging consumers, or plain programmatic
- * calls. Beans for which no provider contributes an interceptor are returned unchanged.</p>
- *
- * <p>The proxy is class-based (CGLIB), so injection points typed to the concrete service class keep
- * working. As with any Spring proxy, self-invocations inside the DAL bypass the interceptors.</p>
+ * <p>When no provider contributes an interceptor, the bean is returned unchanged.
+ * The proxy is class-based, and self-invocations inside the DAL bypass the interceptors.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
@@ -40,6 +36,11 @@ public class DalInterceptionBeanPostProcessor implements BeanPostProcessor {
 
     private @Nullable List<DalInterceptorProvider> resolvedProviders;
 
+    /**
+     * Creates the post-processor.
+     *
+     * @param interceptorProviders the providers whose interceptors are woven around each DAL bean
+     */
     public DalInterceptionBeanPostProcessor(ObjectProvider<DalInterceptorProvider> interceptorProviders) {
         this.interceptorProviders = interceptorProviders;
     }
@@ -56,7 +57,7 @@ public class DalInterceptionBeanPostProcessor implements BeanPostProcessor {
             return bean;
         }
 
-        final var context = new DalInterceptionContext(definition.name(), dalBeanClass);
+        final var context = DalInterceptionContext.of(DalServiceDefinitions.entryOf(definition, dalBeanClass));
         final var interceptors = providers().stream()
             .map(provider -> provider.getInterceptor(context))
             .filter(Objects::nonNull)

@@ -13,6 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for {@link SingleConnectionCondition}: the connection sets that match.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SingleConnectionConditionTest {
 
@@ -28,14 +31,14 @@ class SingleConnectionConditionTest {
     }
 
     @Test
-    void matchesWhenExactlyOneConnectionIsConfigured() {
+    void getMatchOutcome_withOneConnection_matches() {
         assertThat(matches(Map.of(
             "telaio.rest-client.connections.billing.base-url", "https://billing.example.com")))
             .isTrue();
     }
 
     @Test
-    void matchesWhenOneConnectionIsNamedDefaultAmongSeveral() {
+    void getMatchOutcome_withADefaultConnectionAmongSeveral_matches() {
         assertThat(matches(Map.of(
             "telaio.rest-client.connections.default.base-url", "https://a.example.com",
             "telaio.rest-client.connections.billing.base-url", "https://b.example.com")))
@@ -43,7 +46,7 @@ class SingleConnectionConditionTest {
     }
 
     @Test
-    void doesNotMatchWithSeveralConnectionsAndNoneNamedDefault() {
+    void getMatchOutcome_withSeveralConnectionsAndNoDefault_doesNotMatch() {
         assertThat(matches(Map.of(
             "telaio.rest-client.connections.billing.base-url", "https://a.example.com",
             "telaio.rest-client.connections.inventory.base-url", "https://b.example.com")))
@@ -51,7 +54,7 @@ class SingleConnectionConditionTest {
     }
 
     @Test
-    void doesNotMatchWhenNoConnectionIsConfigured() {
+    void getMatchOutcome_withoutConnections_doesNotMatch() {
         assertThat(matches(Map.of())).isFalse();
     }
 }

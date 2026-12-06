@@ -45,10 +45,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * Pure unit tests for {@link JpaDal}'s setter-based wiring and {@link JpaDal#afterPropertiesSet()}
- * lifecycle. The Spring-managed end-to-end path (component scanning, generic-aware repository
- * autowiring, CGLIB interception) is exercised by the showcase {@code @SpringBootTest}, which boots
- * five empty-body {@code JpaDal} subclasses over distinct entity repositories.
+ * Unit tests for {@link JpaDal}: the wiring, the lifecycle, the delegation of each operation, and the
+ * default filter.
  */
 @ExtendWith(MockitoExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

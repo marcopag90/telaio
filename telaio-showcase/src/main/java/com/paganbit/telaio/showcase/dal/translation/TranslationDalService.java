@@ -5,10 +5,12 @@ import com.paganbit.telaio.jpa.JpaDal;
 import com.paganbit.telaio.metrics.annotation.DalMetrics;
 
 /**
- * Use case — a DAL with a <em>composite</em> id. Exposes {@link Translation} (keyed by
- * {@link TranslationId}) as a full CRUD REST resource, demonstrating that {@code @DalService} works
- * unchanged when the id type is a complex object: the framework resolves the {@code {id}} path segment as a
- * Base64 URL-safe encoded JSON of {@link TranslationId} and the JPA layer builds a multi-column WHERE clause.
+ * DAL of {@link Translation}, keyed by a composite identifier.
+ *
+ * <p>The identifier travels as a JSON object in the bodies, and as URL-safe Base64 of its JSON form in the
+ * path.</p>
+ *
+ * <p>Without {@code @DalSecurity}, every operation is allowed. Metrics are disabled.</p>
  */
 @DalService(name = "translations")
 @DalMetrics(enabled = false)

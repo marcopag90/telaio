@@ -2,19 +2,22 @@ package com.paganbit.telaio.rest.contract.v1;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link ValidationError}: the wire shape serializes and deserializes, and the optional members
+ * may be absent.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ValidationErrorTest {
 
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
-    void serializesToWireShape() {
+    void serialize_writesTheWireShape() {
         ValidationError error = new ValidationError("product", "name", null, "must not be blank");
 
         String json = objectMapper.writeValueAsString(error);
@@ -26,7 +29,7 @@ class ValidationErrorTest {
     }
 
     @Test
-    void deserializesFromWireShape() {
+    void deserialize_readsTheWireShape() {
         String json = """
             {"object":"product","field":"price","rejectValue":-1,"message":"must be positive"}""";
 
@@ -39,7 +42,7 @@ class ValidationErrorTest {
     }
 
     @Test
-    void toleratesAbsentOptionalMembers() {
+    void deserialize_withoutOptionalMembers_tolerates() {
         // object and field are always present on the wire; rejectValue and message are optional.
         String json = """
             {"object":"product","field":"name"}""";

@@ -9,13 +9,16 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Unit tests for {@link DalMetricsStats}: the accessors, the nullable operation, and equality.
+ */
 class DalMetricsStatsTest {
 
     private static final Instant FROM = Instant.parse("2026-06-12T10:00:00Z");
     private static final Instant TO = Instant.parse("2026-06-12T11:00:00Z");
 
     @Test
-    void fields_shouldBeAccessibleViaAccessors() {
+    void accessors_returnTheComponents() {
         Map<Double, Duration> percentiles = Map.of(0.5, Duration.ofMillis(2), 0.99, Duration.ofMillis(8));
         DalMetricsStats stats = new DalMetricsStats(
             "products", DalOperationType.READ, FROM, TO,
@@ -40,7 +43,7 @@ class DalMetricsStatsTest {
     }
 
     @Test
-    void operation_shouldAllowNull() {
+    void operation_allowsNull() {
         DalMetricsStats stats = new DalMetricsStats(
             "products", null, FROM, TO,
             0, 0, 0,
@@ -52,7 +55,7 @@ class DalMetricsStatsTest {
     }
 
     @Test
-    void equals_shouldConsiderAllFields() {
+    void equals_considersEveryComponent() {
         Map<Double, Duration> p = Map.of(0.5, Duration.ofMillis(2));
         DalMetricsStats a = new DalMetricsStats("products", DalOperationType.READ, FROM, TO,
             10, 1, 2, Duration.ofSeconds(1), Duration.ofMillis(1), Duration.ofMillis(5), Duration.ofMillis(3), p);

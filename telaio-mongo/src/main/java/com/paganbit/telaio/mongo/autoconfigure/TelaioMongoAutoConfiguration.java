@@ -29,22 +29,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import java.util.Set;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for Telaio Mongo.
+ * {@link EnableAutoConfiguration Autoconfiguration} of telaio-mongo.
  *
- * <p>Most Mongo DAL setup is performed by user-declared {@code @DalService}-annotated classes; their
- * registration and proxy wiring are driven by the post-processors contributed by
- * {@link TelaioCoreAutoConfiguration}. This autoconfiguration enforces the ordering and classpath guard
- * ({@code @ConditionalOnClass(MongoOperations.class)}) that must be satisfied before any Mongo DAL is
- * processed, and contributes the Mongo-specific beans below.</p>
- *
- * <p>It decorates Turkraft's {@link FilterQueryConverter} with a {@link JsonAwareFilterQueryConverter},
- * marked primary so it is the converter injected into {@code MongoDal}. This lets filter queries
- * reference {@code @JsonProperty} wire names. It also registers the {@link PlatformTransactionManager}
- * routed to every {@link MongoDal} under the {@link MongoDal#TRANSACTION_MANAGER_BEAN_NAME} qualifier.
- * All beans are purely additive and overridable — declare your own {@link FilterQueryConverter} bean (marked
- * {@code @Primary}, since the framework's own converter stays in the context), or your own
- * {@link PlatformTransactionManager} named {@link MongoDal#TRANSACTION_MANAGER_BEAN_NAME}, and the
- * corresponding autoconfigured bean backs off.</p>
+ * <p>Active with Spring Data MongoDB and Spring Filter on the classpath. Registers the
+ * {@link JsonAwareFilterQueryConverter} as the primary {@link FilterQueryConverter}, the transaction
+ * manager named {@link MongoDal#TRANSACTION_MANAGER_BEAN_NAME}, the {@link ObjectIdJacksonModule}, and the
+ * {@link ObjectId} simple-type contribution.</p>
  *
  * @author Marco Pagan
  * @since 2.0.0
@@ -62,7 +52,7 @@ public class TelaioMongoAutoConfiguration {
     private static final Logger log = LoggerFactory.getLogger(TelaioMongoAutoConfiguration.class);
 
     /**
-     * Jackson 3 module mapping {@link ObjectId} to its hexadecimal string form.
+     * The Jackson module mapping {@link ObjectId} to its hexadecimal string form.
      */
     @Bean
     @ConditionalOnMissingBean
@@ -71,8 +61,7 @@ public class TelaioMongoAutoConfiguration {
     }
 
     /**
-     * Contributes {@link ObjectId} to the framework's simple-type classification, so ObjectId
-     * identifiers travel raw (not Base64-JSON) in the {@code {id}} path segment.
+     * The contribution of {@link ObjectId} to the simple types, whose identifiers travel as their string form.
      */
     @Bean
     SimpleTypeContributor telaioMongoSimpleTypeContributor() {
@@ -80,20 +69,14 @@ public class TelaioMongoAutoConfiguration {
     }
 
     /**
-     * Decorates Turkraft's converter so JSON wire names resolve to their underlying Java properties and
-     * filters on fields the document does not expose or store are rejected as client faults.
-     * Conditional on Turkraft's converter being present and on no other {@link FilterQueryConverter}
-     * bean being declared (Turkraft's own is ignored), and marked {@link Primary @Primary} so it is the
-     * converter injected into {@code MongoDal}. An application declaring its own converter takes over
-     * both concerns: the framework's field checks are not applied around a replacement.
+     * The primary converter, registered when the converter of Spring Filter is present and no other
+     * converter bean is declared.
      *
-     * @param delegate              Turkraft's autoconfigured converter to delegate the actual conversion to
-     * @param filterStringConverter Turkraft's parser, used for the string form of a filter
-     * @param pathResolver          the path resolver, used to translate {@code @JsonProperty} renames
-     * @param mongoOperations       the template every {@code MongoDal} persists through; its converter's
-     *                              mapping context is the authority on which properties a document stores,
-     *                              so filters on non-persistent properties are rejected
-     * @return the JSON-aware primary converter
+     * @param delegate              the converter of Spring Filter
+     * @param filterStringConverter the parser of the string filters
+     * @param pathResolver          the resolver of the JSON names of the properties
+     * @param mongoOperations       the template, whose mapping context tells which properties are stored
+     * @return the converter
      */
     @Bean
     @Primary
@@ -114,11 +97,8 @@ public class TelaioMongoAutoConfiguration {
     }
 
     /**
-     * Transaction manager routed to every {@link MongoDal} via its qualified setter.
-     * {@code defaultCandidate = false} keeps it out of plain by-type autowiring, so multi-backend
-     * contexts stay ambiguity-free. A user-declared {@link MongoTransactionManager} takes
-     * precedence over the no-op fallback; a bean declared under this name replaces the arrangement
-     * entirely.
+     * The transaction manager of the Mongo DALs: the single {@link MongoTransactionManager} bean, or a
+     * {@link PassThroughTransactionManager}. Not a default candidate for by-type injection.
      */
     @Bean(name = MongoDal.TRANSACTION_MANAGER_BEAN_NAME, defaultCandidate = false)
     @ConditionalOnMissingBean(name = MongoDal.TRANSACTION_MANAGER_BEAN_NAME)

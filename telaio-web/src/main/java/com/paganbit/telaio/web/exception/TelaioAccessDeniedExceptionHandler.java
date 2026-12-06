@@ -1,5 +1,6 @@
 package com.paganbit.telaio.web.exception;
 
+import com.paganbit.telaio.web.DalRestApiV1Controller;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,24 +12,15 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Maps Spring Security's {@link AccessDeniedException} (including Telaio's own {@code DalAccessDeniedException})
- * to a <strong>generic</strong> {@code 403} RFC 9457 {@link ProblemDetail}, so authorization failures share
- * the same {@code application/problem+json} standard as every other Telaio error.
+ * Maps {@link AccessDeniedException} to a {@code 403} {@link ProblemDetail} without detail, on
+ * {@link DalRestApiV1Controller} only.
  *
- * <p>The body is deliberately minimal — {@code status} and {@code title} only, no {@code detail} — per OWASP
- * (A01 Broken Access Control, CWE-209): an authorization failure must not reveal <em>why</em> access was
- * denied, which permission is required, or whether the resource exists. The specific reason (from
- * {@code DalAccessDeniedMessageResolver}) stays on the exception for server-side logging and auditing, and is
- * never written to the response.</p>
- *
- * <p>Registered only when Spring Security is on the classpath (the web module depends on it
- * {@code optional}); see {@code TelaioWebAutoConfiguration}. It is separate advice from
- * {@link TelaioWebExceptionHandler} precisely so the core web handler stays free of any Spring Security type.</p>
+ * <p>The reason of the denial is never written to the response.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0
  */
-@RestControllerAdvice
+@RestControllerAdvice(assignableTypes = DalRestApiV1Controller.class)
 @Order(1000)
 @Hidden
 public class TelaioAccessDeniedExceptionHandler {
@@ -37,8 +29,7 @@ public class TelaioAccessDeniedExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail handleAccessDenied(AccessDeniedException ex) {
-        // Keep the specific reason server-side only (the client gets a generic 403). telaio-audit is the
-        // durable security trail for denials; this debug line aids local investigation.
+        // The reason stays server-side; telaio-audit is the durable trail of the denials.
         log.debug("Access denied: {}", ex.getMessage());
         return ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
     }

@@ -3,7 +3,7 @@ package com.paganbit.telaio.security.adapter;
 import org.springframework.security.core.Authentication;
 
 /**
- * Authorization adapter that permits all operations unconditionally.
+ * {@link DalAuthAdapter} that allows every operation.
  *
  * @param <I> the entity identifier type
  * @author Marco Pagan

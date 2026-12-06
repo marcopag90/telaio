@@ -16,11 +16,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 /**
- * A JPA {@link Specification} that filters entities by their primary key.
- *
- * <p> This specification supports both simple (single column) and composite (multiple columns) primary keys.
- * It builds a {@link Predicate} that can be passed to a JPA query based on the provided {@link EntityType}
- * and the actual identifier instance.
+ * A {@link Specification} matching an entity by its primary key, simple or composite.
  *
  * @param <E> the entity type
  * @author Marco Pagan
@@ -31,6 +27,12 @@ public class ByIdSpecification<E> implements Specification<E> {
     private final transient EntityType<E> entityType;
     private final transient Object id;
 
+    /**
+     * Creates the specification.
+     *
+     * @param entityType the metamodel type of the entity
+     * @param id         the id to match
+     */
     public ByIdSpecification(EntityType<E> entityType, Object id) {
         this.entityType = entityType;
         this.id = id;
@@ -63,6 +65,13 @@ public class ByIdSpecification<E> implements Specification<E> {
         return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
     }
 
+    /**
+     * Returns the value of a field of the composite id.
+     *
+     * @param field the field, made accessible
+     * @return the value
+     * @throws ByIdSpecificationException when the field cannot be read
+     */
     protected Object valueFromField(Field field) {
         try {
             return field.get(id);
@@ -71,7 +80,17 @@ public class ByIdSpecification<E> implements Specification<E> {
         }
     }
 
+    /**
+     * Thrown when a field of the composite id cannot be read.
+     */
     static class ByIdSpecificationException extends RuntimeException {
+
+        /**
+         * Creates the exception.
+         *
+         * @param message the message
+         * @param cause   the cause
+         */
         public ByIdSpecificationException(String message, Throwable cause) {
             super(message, cause);
         }

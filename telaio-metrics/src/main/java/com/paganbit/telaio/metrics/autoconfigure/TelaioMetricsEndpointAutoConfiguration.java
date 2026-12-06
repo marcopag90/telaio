@@ -16,15 +16,10 @@ import org.springframework.context.annotation.Conditional;
 import java.time.Clock;
 
 /**
- * {@link EnableAutoConfiguration Auto-configuration} for the {@code telaiometrics} actuator
- * endpoint.
+ * {@link EnableAutoConfiguration Autoconfiguration} of the {@code telaiometrics} actuator endpoint.
  *
- * <p>Registered as a separate class — guarded by {@link ConditionalOnClass} — so it never loads
- * when Spring Boot Actuator is absent. The endpoint is created only when it is exposed and a
- * {@link DalMetricsQueryService} (provided by the metrics autoconfiguration) is available. It reads
- * the in-house store, so it is bound to the in-house path via {@link OnInHouseMetricsCondition}:
- * when the Micrometer recorder takes over, metrics are exposed through Micrometer instead and this
- * endpoint stands aside.</p>
+ * <p>Active with Spring Boot Actuator on the classpath and the in-house metrics pipeline on. The endpoint
+ * is registered when it is exposed and a {@link DalMetricsQueryService} bean exists.</p>
  *
  * @author Marco Pagan
  * @since 1.0.0

@@ -8,6 +8,10 @@ import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * springdoc configuration of the showcase: HTTP basic security on every operation, and an {@code ACTUATOR}
+ * group.
+ */
 @Configuration
 public class SwaggerConfiguration {
 
@@ -22,10 +26,8 @@ public class SwaggerConfiguration {
     }
 
     /**
-     * Telaio-web registers a {@link GroupedOpenApi} for the DAL API, which switches springdoc into
-     * grouped mode: the definition dropdown then lists only explicitly declared groups. This second
-     * group surfaces the actuator endpoints (health, {@code telaiometrics}) — enabled via
-     * {@code springdoc.show-actuator} — under their own definition.
+     * The {@code ACTUATOR} {@link GroupedOpenApi} group. With {@code telaio.web.openapi.enabled}, springdoc
+     * lists only the declared groups, so the actuator endpoints need their own.
      */
     @Bean
     GroupedOpenApi actuatorApi() {
