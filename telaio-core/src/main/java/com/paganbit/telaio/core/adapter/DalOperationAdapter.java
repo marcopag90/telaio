@@ -29,7 +29,7 @@ public interface DalOperationAdapter<I> {
     /**
      * Creates and persists a new entity from the given property values.
      *
-     * @param input the entity's properties, keyed by property name
+     * @param input the properties of the entity, keyed by JSON field name, before binding
      * @return the persisted entity, or its projection
      * @throws DalEntityValidationException if the resulting entity fails validation
      */
@@ -43,7 +43,7 @@ public interface DalOperationAdapter<I> {
      * @param pageable the page to read and the sort to apply
      * @return the matching entities, or their projections; empty when nothing matches
      * @throws DalInvalidFilterException if the filter cannot be applied to the entity
-     * @throws DalInvalidSortException if a sort property is not a property of the entity
+     * @throws DalInvalidSortException   if a sort property is not a property of the entity
      */
     @DalOperation(DalOperationType.READ)
     Page<Object> read(@Nullable FilterNode filter, Pageable pageable);
@@ -62,7 +62,7 @@ public interface DalOperationAdapter<I> {
      * Applies the given property values to the entity with the given identifier, then persists it.
      *
      * @param id    the entity identifier
-     * @param patch the properties to change, keyed by property name
+     * @param patch the properties to change, keyed by JSON field name, before binding
      * @return the entity as it is after the update, or its projection; empty if it cannot be read back
      * afterward
      * @throws DalEntityNotFoundException   if no entity has that identifier

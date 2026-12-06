@@ -23,7 +23,7 @@ public interface DalRbacAdapter<T> {
      * <p>Called for {@link DalOperationType#CREATE} and {@link DalOperationType#UPDATE}.</p>
      *
      * @param operation      the operation being performed
-     * @param input          the payload, keyed by property name
+     * @param input          the payload, keyed by JSON field name, before binding
      * @param authentication the current authentication
      * @return the payload to persist
      */

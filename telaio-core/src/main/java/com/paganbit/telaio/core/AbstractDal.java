@@ -33,11 +33,11 @@ import java.util.stream.Stream;
 /**
  * Backend-independent implementation of the {@link Dal} contract, built as a template method.
  *
- * <p>Each public operation runs the same pipeline: convert or merge the property map, validate the
- * entity, open the transaction the {@link DalTransactionPolicy} prescribes for that operation, call
- * the backend's {@code execute*} method, and surround it with the {@code finalize*} hooks. A backend
- * implements the five abstract {@code execute*} methods and {@link #defaultSort()}; a concrete DAL
- * may override the hooks, {@link #defaultFilter()}, and {@link #finalizeTransaction}.</p>
+ * <p>Each public operation runs the same pipeline: convert or merge the property map with the application's
+ * {@link ObjectMapper}, validate the entity, open the transaction the {@link DalTransactionPolicy} prescribes for
+ * that operation, call the backend's {@code execute*} method, and surround it with the {@code finalize*} hooks.
+ * A backend implements the five abstract {@code execute*} methods and {@link #defaultSort()}; a concrete DAL may
+ * override the hooks, {@link #defaultFilter()}, and {@link #finalizeTransaction}.</p>
  *
  * <p>A concrete DAL binds both type arguments. Collaborators are injected through setters and checked
  * in {@link #afterPropertiesSet()}.</p>

@@ -17,6 +17,10 @@ import java.util.Optional;
 /**
  * The CRUD contract of a DAL (Data Access Layer) over one entity type.
  *
+ * <p>The property maps of {@link #create} and {@link #update} are the payload before binding, keyed by JSON
+ * field name. The DAL converts each value to the declared type of its property, once, when it binds the map to
+ * the entity.</p>
+ *
  * @param <E> the entity type
  * @param <I> the entity identifier type
  * @author Marco Pagan
@@ -27,7 +31,7 @@ public interface Dal<E, I> extends DalMetadata<E, I> {
     /**
      * Creates and persists a new entity from the given property values.
      *
-     * @param properties the entity's properties, keyed by property name
+     * @param properties the properties of the entity, keyed by JSON field name
      * @return the persisted entity, including any value assigned on insert
      * @throws DalEntityValidationException if the resulting entity fails validation
      */
@@ -64,7 +68,7 @@ public interface Dal<E, I> extends DalMetadata<E, I> {
      * properties sent.</p>
      *
      * @param id         the entity identifier
-     * @param properties the properties to change, keyed by property name
+     * @param properties the properties to change, keyed by JSON field name
      * @return the entity as it is after the update, or empty if it cannot be read back afterward
      * @throws DalEntityNotFoundException   if no entity has that identifier
      * @throws DalEntityValidationException if the resulting entity fails validation
