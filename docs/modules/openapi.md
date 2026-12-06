@@ -6,8 +6,8 @@ that springdoc would otherwise derive from the generic `DalRestApiV1Controller`.
 ## Purpose
 
 - **Per-DAL documentation:** Each registered DAL gets its own concrete endpoint descriptions
-- **Operation control:** Respects `@DalService(internal)` and `@DalWeb(operations)` — read through the REST channel definition — to omit non-exposed endpoints
-- **Schema generation:** Introspects entity types to document request/response schemas
+- **Operation control:** Respects `@DalService(internal)` and `@DalWeb(operations)`, read through the REST channel definition, to omit non-exposed endpoints
+- **Schema generation:** Introspects entity types to document request and response schemas
 - **Filter documentation:** Documents the `q` parameter with Turkraft filter syntax
 - **Field visibility:** Derives `readOnly`/`writeOnly` from Jackson `@JsonProperty` access annotations
 
@@ -17,14 +17,14 @@ that springdoc would otherwise derive from the generic `DalRestApiV1Controller`.
 
 | Type                   | Purpose                                                                                                                                                                           |
 |------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `DalOpenApiCustomizer` | Implements `TelaioOpenApiGroupCustomizer` (the SPI from telaio-web). Enriches only the branded `TELAIO` group with concrete per-DAL paths (never the consuming app's own groups). |
+| `DalOpenApiCustomizer` | Implements `TelaioOpenApiGroupCustomizer` (the SPI from telaio-web). Adds the concrete per-DAL paths to the default `/v3/api-docs` document. When `telaio.web.openapi.enabled` is `true`, it also adds them to the branded `TELAIO` group. It never adds them to the consuming app's own groups. |
 
 ### Generation
 
 | Type                       | Purpose                                                                                                                  |
 |----------------------------|--------------------------------------------------------------------------------------------------------------------------|
 | `DalPathsGenerator`        | Synthesizes the OpenAPI path set for all exposed DALs: generates one path item per DAL with only the exposed operations. |
-| `DalEntitySchemaResolver`  | Introspects entity types to generate JSON schemas, honoring `@JsonView` and Jackson access rules.                        |
+| `DalEntitySchemaResolver`  | Introspects entity types to generate JSON schemas, honoring the Jackson access rules.                                    |
 | `FilterParameterDescriber` | Documents the `q` filter parameter with Turkraft syntax and examples.                                                    |
 
 ### Configuration
@@ -38,7 +38,8 @@ that springdoc would otherwise derive from the generic `DalRestApiV1Controller`.
 
 ### OpenAPI Documentation Is Generated Automatically
 
-Once you declare DAL services with the web module, OpenAPI documentation is generated in the `TELAIO` group:
+Once you declare DAL services with the web module, their OpenAPI documentation is generated in the default
+`/v3/api-docs` document, or in the `TELAIO` group when `telaio.web.openapi.enabled` is `true`:
 
 ```java
 @DalService(name = "announcements")
@@ -46,7 +47,7 @@ public class AnnouncementDalService extends JpaDal<Announcement, Long> {
 }
 ```
 
-→ Swagger UI shows all five CRUD operations with concrete schemas.
+Swagger UI shows all five CRUD operations with concrete schemas.
 
 ### Internal DALs and Operation Exposure Are Respected
 
@@ -56,7 +57,7 @@ public class AppSettingDalService extends JpaDal<AppSetting, String> {
 }
 ```
 
-→ `app-settings` is **not** documented in OpenAPI (it is internal).
+`app-settings` is **not** documented in OpenAPI because it is internal.
 
 ```java
 @DalService(name = "articles")
@@ -65,8 +66,8 @@ public class ArticleDalService extends JpaDal<Article, Long> {
 }
 ```
 
-→ OpenAPI shows **only** the two read operations; create/update/delete are omitted. The document reads `@DalWeb`
-through the REST channel definition of `telaio-web`, so it always matches what the endpoints enforce; a DAL with
+OpenAPI shows **only** the two read operations. Create, update, and delete are omitted. The document reads `@DalWeb`
+through the REST channel definition of `telaio-web`, so it always matches what the endpoints enforce. A DAL with
 `@DalWeb(operations = {})` is not documented at all, like an internal one.
 
 ### Field Visibility
@@ -102,7 +103,7 @@ POST /dal/v1/announcements
 
 GET /dal/v1/announcements
   Query parameters: q (filter), page, size, sort
-  Response (200): { content: [...], totalElements, ... }
+  Response (200): { content: [...], page: { size, number, totalElements, totalPages } }
 
 GET /dal/v1/announcements/{id}
   Response (200): { id, type, title, message, ... }
@@ -121,8 +122,8 @@ DELETE /dal/v1/announcements/{id}
 
 | Property           | Type    | Default                                 | Purpose                                                            |
 |--------------------|---------|-----------------------------------------|--------------------------------------------------------------------|
-| `enabled`          | Boolean | `true` (when telaio-openapi is present) | Whether the per-DAL OpenAPI customizer is registered (it also needs telaio-web's REST channel definition) |
-| `include-examples` | Boolean | `false`                                 | Whether to include example values in operation descriptions        |
+| `enabled`          | Boolean | `true` (when telaio-openapi is present) | Whether the per-DAL OpenAPI customizer is registered. It also needs telaio-web's REST channel definition. |
+| `include-examples` | Boolean | `false`                                 | Whether to add an example filter expression to the `q` parameter   |
 | `tag-per-dal`      | Boolean | `true`                                  | Whether each DAL gets its own OpenAPI tag (grouping in Swagger UI) |
 
 ### Example application.yaml
@@ -137,7 +138,7 @@ telaio:
 
 ## See Also
 
-- [REST API Guide](../rest-api.md) — The HTTP endpoint contract
-- [Web Module](./web.md) — Generates the REST endpoints
-- [Configuration Reference](../configuration.md) — All OpenAPI properties
-- [Architecture](../architecture.md) — Relationship to the REST layer
+- [REST API Guide](../rest-api.md): The HTTP endpoint contract
+- [Web Module](./web.md): Generates the REST endpoints
+- [Configuration Reference](../configuration.md): All OpenAPI properties
+- [Architecture](../architecture.md): Relationship to the REST layer

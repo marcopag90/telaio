@@ -1,15 +1,15 @@
 # Telaio: Audit Module
 
 The audit module records a durable trail of DAL operations: who performed what, when, with what arguments, and what the
-outcome was. Auditing is **opt-in** via `@DalAudit`.
+outcome was. Auditing is **opt-in** through `@DalAudit`.
 
 ## Purpose
 
-- **Operation logging:** Records create/read/update/delete events
-- **Success/error tracking:** Distinguishes successful, failed, and denied attempts
+- **Operation logging:** records create, read, update, and delete events
+- **Success and error tracking:** distinguishes successful, failed, and denied attempts
 - **Flexible output:** TEXT (logfmt) or JSON Lines for log aggregation
-- **Correlation:** Optional MDC (trace ID, span ID) embedding
-- **Extensible:** Pluggable event store and formatter SPIs
+- **Correlation:** optional MDC (trace ID and span ID) embedding
+- **Extensible:** pluggable event store and formatter SPIs
 
 ## Key Public Types
 
@@ -17,21 +17,21 @@ outcome was. Auditing is **opt-in** via `@DalAudit`.
 
 | Annotation  | Target | Purpose                                                                                                                                   |
 |-------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| `@DalAudit` | Class  | Enables auditing for a DAL. Attribute: `operations()` (default empty = audit all operations). Omitting this annotation disables auditing. |
+| `@DalAudit` | Class  | Enables auditing for a DAL. Attribute: `operations()` (default empty, which audits all operations). Omitting this annotation disables auditing. |
 
-### Events & Storage
+### Events and Storage
 
 | Type                        | Purpose                                                                                                     |
 |-----------------------------|-------------------------------------------------------------------------------------------------------------|
-| `DalAuditEvent`             | Immutable snapshot: timestamp, DAL name, operation, outcome, principal, arguments, duration, optional error |
-| `DalAuditEventStore`        | SPI: `store(DalAuditEvent)` → void                                                                          |
+| `DalAuditEvent`             | Immutable snapshot: timestamp, DAL name, operation, outcome, principal, arguments, duration, and an optional error |
+| `DalAuditEventStore`        | SPI: `store(DalAuditEvent)`, which returns void                                                             |
 | `LoggingDalAuditEventStore` | Built-in: writes events to the configured logger category                                                   |
 
 ### Formatting
 
 | Type                           | Purpose                                                            |
 |--------------------------------|--------------------------------------------------------------------|
-| `DalAuditEventFormatter`       | SPI: `format(DalAuditEvent)` → `String` (single-line, thread-safe) |
+| `DalAuditEventFormatter`       | SPI: `format(DalAuditEvent)`, which returns `String` (single-line, thread-safe) |
 | `LogfmtDalAuditEventFormatter` | Built-in: `key=value` format for human reading (TEXT)              |
 | `JsonDalAuditEventFormatter`   | Built-in: JSON Lines format for machine ingestion (JSON)           |
 
@@ -39,10 +39,9 @@ outcome was. Auditing is **opt-in** via `@DalAudit`.
 
 | Type                          | Purpose                                                                                                                                                                                                                                    |
 |-------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `DalAuditOutcome`             | Enum: `SUCCESS`, `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `ERROR`, `DENIED`                                                                                                                                                                                                         |
-| `DalAuditOutcomeClassifier`   | SPI: maps exceptions to outcomes. With Spring Security on the classpath, `SecurityDalAuditOutcomeClassifier` maps `AccessDeniedException` and the RBAC field rejections (`DalFilterFieldNotReadableException` / `DalSortFieldNotReadableException` — thrown only for fields that exist and are hidden; a nonexistent field is a plain VALIDATION) → DENIED and everything else via the shared `DalFailureKind` taxonomy (VALIDATION / NOT_FOUND / CONFLICT / ERROR); without it, `DefaultDalAuditOutcomeClassifier` applies the same taxonomy minus DENIED |
-| `DalAuditPrincipalResolver`   | SPI: `resolvePrincipal()` — resolves the current principal name from context (no arguments)                                                                                                                                                |
-| `DalAuditArgumentSnapshotter` | Internal: safely copies operation arguments without triggering lazy loading                                                                                                                                                                |
+| `DalAuditOutcome`             | Enum: `SUCCESS`, `VALIDATION`, `NOT_FOUND`, `CONFLICT`, `ERROR`, `DENIED`                                                                                                                                                                  |
+| `DalAuditOutcomeClassifier`   | SPI: maps exceptions to outcomes. With Spring Security on the classpath, `SecurityDalAuditOutcomeClassifier` maps `AccessDeniedException` and the RBAC field rejections to `DENIED`. Those rejections are `DalFilterFieldNotReadableException` and `DalSortFieldNotReadableException`, and they are thrown only for fields that exist and are hidden. A nonexistent field is a plain VALIDATION. Everything else follows the shared `DalFailureKind` taxonomy (VALIDATION, NOT_FOUND, CONFLICT, and ERROR). Without Spring Security, `DefaultDalAuditOutcomeClassifier` applies the same taxonomy minus DENIED. |
+| `DalAuditPrincipalResolver`   | SPI: `resolvePrincipal()` resolves the current principal name from context (no arguments)                                                                                                                                                 |
 
 ## How Developers Use It
 
@@ -55,7 +54,7 @@ public class ArticleDalService extends JpaDal<Article, Long> {
 }
 ```
 
-Every operation (create, read, readOne, update, delete) is now audited.
+Every operation (create, read, readOne, update, and delete) is now audited.
 
 ### Audit Only Specific Operations
 
@@ -66,7 +65,7 @@ public class ArticleDalService extends JpaDal<Article, Long> {
 }
 ```
 
-Only read operations are recorded; writes are not.
+Only read operations are recorded. Writes are not.
 
 ### Example Audit Event
 
@@ -106,8 +105,8 @@ timestamp=2026-07-02T10:15:30.123Z dal=articles operation=CREATE outcome=SUCCESS
 | Property              | Type       | Default                          | Purpose                                                                                                                       |
 |-----------------------|------------|----------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | `logging.format`      | TEXT, JSON | TEXT                             | Serialization format: `TEXT` (logfmt, human) or `JSON` (JSON Lines, machine)                                                  |
-| `logging.category`    | String     | `com.paganbit.telaio.audit.AUDIT` | Logger category for events. Configure a dedicated appender in `logback-spring.xml` to route auditing to a separate file/index |
-| `logging.include-mdc` | Boolean    | `true`                           | Whether to copy the current MDC (trace ID, span ID) onto each event                                                           |
+| `logging.category`    | String     | `com.paganbit.telaio.audit.AUDIT` | Logger category for events. Configure a dedicated appender in `logback-spring.xml` to route auditing to a separate file or index |
+| `logging.include-mdc` | Boolean    | `true`                           | Whether to copy the current MDC (trace ID and span ID) onto each event                                                        |
 
 ### Example logback-spring.xml
 
@@ -131,11 +130,11 @@ Route audit events to a separate file:
 </logger>
 ```
 
-With `format=JSON`, use a plain `%msg%n` encoder (the event is already JSON).
+With `format=JSON`, use a plain `%msg%n` encoder, because the event is already JSON.
 
 ## See Also
 
-- [Observability Guide](../observability.md) — Audit + Metrics together
-- [Configuration Reference](../configuration.md) — All audit properties
-- [Architecture](../architecture.md) — Audit's place in interception
-- [Core Module](./core.md) — The DAL contract
+- [Observability Guide](../observability.md): audit and metrics together
+- [Configuration Reference](../configuration.md): all audit properties
+- [Architecture](../architecture.md): audit's place in interception
+- [Core Module](./core.md): the DAL contract
