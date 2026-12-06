@@ -144,7 +144,7 @@ public abstract class PropertyBasedDalRbacAdapter<T> implements DalRbacAdapter<T
     @SuppressWarnings("unchecked")
     private Class<T> resolveExposedType() {
         Class<?>[] args = GenericTypeResolver.resolveTypeArguments(getClass(), PropertyBasedDalRbacAdapter.class);
-        if (args == null || args.length < 1 || args[0] == null) {
+        if (args == null) {
             throw new IllegalStateException(
                 "Unable to resolve the exposed entity type for " + getClass().getName());
         }
