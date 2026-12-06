@@ -10,6 +10,7 @@ import com.paganbit.telaio.core.autoconfigure.TelaioCoreAutoConfiguration;
 import com.paganbit.telaio.core.exception.DalNotFoundException;
 import com.paganbit.telaio.core.exception.DalOperationNotExposedException;
 import com.paganbit.telaio.web.annotation.DalIdArgumentResolver;
+import com.paganbit.telaio.web.annotation.DalPayloadArgumentResolver;
 import com.paganbit.telaio.web.annotation.DalWeb;
 import com.paganbit.telaio.web.channel.DalChannels;
 import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
@@ -58,6 +59,7 @@ class TelaioWebAutoConfigurationTest {
     void byDefault_registersTheWebBeans() {
         contextRunner.run(context -> {
             assertThat(context).hasSingleBean(DalIdArgumentResolver.class);
+            assertThat(context).hasSingleBean(DalPayloadArgumentResolver.class);
             assertThat(context).hasSingleBean(DalRestChannelDefinition.class);
             assertThat(context).hasSingleBean(DalOperationAdapterRegistry.class);
             assertThat(context).doesNotHaveBean(DalAdapterInterceptorProvider.class);

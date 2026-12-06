@@ -18,6 +18,7 @@ import com.turkraft.springfilter.parser.InvalidSyntaxException;
 import com.turkraft.springfilter.parser.node.FieldNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -27,6 +28,10 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.*;
@@ -70,6 +75,33 @@ class DalRestApiV1ControllerTest {
         );
         doReturn(adapter).when(adapterRegistry).get(DalChannels.REST, "company");
         doThrow(new DalNotFoundException("unknown")).when(adapterRegistry).get(DalChannels.REST, "unknown");
+    }
+
+    @Test
+    void create_withDecimalNumber_passesItAsBigDecimal() throws Exception {
+        DalOperationAdapter<Object> adapter = mock();
+        doReturn(adapter).when(adapterRegistry).get(DalChannels.REST, "precise");
+        doReturn(Map.of()).when(adapter).create(anyMap());
+
+        mockMvc.perform(post("/dal/v1/precise")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"price\": 12345678901234567.89, \"stock\": 3}"))
+            .andExpect(status().isCreated());
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> input = ArgumentCaptor.forClass(Map.class);
+        verify(adapter).create(input.capture());
+        assertThat(input.getValue())
+            .containsEntry("price", new BigDecimal("12345678901234567.89"))
+            .containsEntry("stock", 3);
+    }
+
+    @Test
+    void create_withMalformedBody_returnsBadRequest() throws Exception {
+        mockMvc.perform(post("/dal/v1/company")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": "))
+            .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -1,11 +1,13 @@
 package com.paganbit.telaio.web;
 
 import com.paganbit.telaio.web.annotation.DalId;
+import com.paganbit.telaio.web.annotation.DalPayload;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
@@ -56,7 +58,7 @@ public interface DalRestApiV1 {
      * Creates an entity in a DAL.
      *
      * @param dalName the name of the DAL
-     * @param input   the payload, keyed by property name
+     * @param input   the JSON object of the body, with its decimal numbers as {@link java.math.BigDecimal}
      * @return the created entity
      */
     @PostMapping(
@@ -65,7 +67,11 @@ public interface DalRestApiV1 {
         produces = MediaType.APPLICATION_JSON_VALUE
     )
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create a new object in the specified DAL")
+    @Operation(
+        summary = "Create a new object in the specified DAL",
+        requestBody = @RequestBody(
+            required = true,
+            content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(type = "object"))))
     @ApiResponse(responseCode = "201", description = "Entity created")
     @ApiResponse(
         responseCode = "400",
@@ -76,7 +82,10 @@ public interface DalRestApiV1 {
         description = "Access denied",
         content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "DAL service not found", content = @Content)
-    Object create(@PathVariable String dalName, @RequestBody Map<String, Object> input);
+    Object create(
+        @PathVariable String dalName,
+        @DalPayload Map<String, Object> input
+    );
 
     /**
      * Reads a page of the entities of a DAL.
@@ -138,7 +147,7 @@ public interface DalRestApiV1 {
      *
      * @param dalName the name of the DAL
      * @param id      the entity identifier, decoded to the identifier type of the DAL
-     * @param patch   the properties to update, keyed by property name
+     * @param patch   the JSON object of the body, with its decimal numbers as {@link java.math.BigDecimal}
      * @return {@code 200} with the updated entity, or {@code 204} when it cannot be read back
      */
     @PatchMapping(
@@ -146,7 +155,11 @@ public interface DalRestApiV1 {
         consumes = MediaType.APPLICATION_JSON_VALUE,
         produces = MediaType.APPLICATION_JSON_VALUE
     )
-    @Operation(summary = "Update an object in the specified DAL by ID")
+    @Operation(
+        summary = "Update an object in the specified DAL by ID",
+        requestBody = @RequestBody(
+            required = true,
+            content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(type = "object"))))
     @ApiResponse(responseCode = "200", description = "Entity updated")
     @ApiResponse(responseCode = "204", description = "Update applied, no content returned")
     @ApiResponse(
@@ -166,7 +179,7 @@ public interface DalRestApiV1 {
         @PathVariable String dalName,
         @Parameter(name = PATH_VARIABLE_ID, schema = @Schema(type = "string"), in = ParameterIn.PATH)
         @DalId Object id,
-        @RequestBody Map<String, Object> patch
+        @DalPayload Map<String, Object> patch
     );
 
     /**

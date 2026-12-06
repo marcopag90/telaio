@@ -8,6 +8,7 @@ import com.paganbit.telaio.web.DalRestApiV1;
 import com.paganbit.telaio.web.DalRestApiV1Controller;
 import com.paganbit.telaio.web.TelaioOpenApiGroupCustomizer;
 import com.paganbit.telaio.web.annotation.DalIdArgumentResolver;
+import com.paganbit.telaio.web.annotation.DalPayloadArgumentResolver;
 import com.paganbit.telaio.web.channel.DalRestChannelDefinition;
 import com.paganbit.telaio.web.exception.TelaioAccessDeniedExceptionHandler;
 import com.paganbit.telaio.web.exception.TelaioWebExceptionHandler;
@@ -70,6 +71,11 @@ public class TelaioWebAutoConfiguration {
         return new DalIdArgumentResolver(dalManager, restChannel, objectMapper, providedTypePredicate);
     }
 
+    @Bean
+    DalPayloadArgumentResolver dalPayloadArgumentResolver(ObjectMapper objectMapper) {
+        return new DalPayloadArgumentResolver(objectMapper);
+    }
+
     /**
      * The access-denied advice, registered when Spring Security is on the classpath.
      */
@@ -81,25 +87,32 @@ public class TelaioWebAutoConfiguration {
     }
 
     /**
-     * Registers the {@link DalIdArgumentResolver}.
+     * Registers the {@link DalIdArgumentResolver} and the {@link DalPayloadArgumentResolver}.
      */
     @Configuration(proxyBeanMethods = false)
     static class TelaioWebMvcConfiguration implements WebMvcConfigurer {
 
         private final DalIdArgumentResolver dalIdArgumentResolver;
+        private final DalPayloadArgumentResolver dalPayloadArgumentResolver;
 
         /**
          * Creates the configuration.
          *
-         * @param dalIdArgumentResolver the resolver of the {@code DalId} parameters
+         * @param dalIdArgumentResolver      the resolver of the {@code DalId} parameters
+         * @param dalPayloadArgumentResolver the resolver of the {@code DalPayload} parameters
          */
-        public TelaioWebMvcConfiguration(DalIdArgumentResolver dalIdArgumentResolver) {
+        public TelaioWebMvcConfiguration(
+            DalIdArgumentResolver dalIdArgumentResolver,
+            DalPayloadArgumentResolver dalPayloadArgumentResolver
+        ) {
             this.dalIdArgumentResolver = dalIdArgumentResolver;
+            this.dalPayloadArgumentResolver = dalPayloadArgumentResolver;
         }
 
         @Override
         public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
             resolvers.add(dalIdArgumentResolver);
+            resolvers.add(dalPayloadArgumentResolver);
         }
     }
 
