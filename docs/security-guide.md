@@ -25,7 +25,7 @@ A request reaches each layer only if the earlier layers pass.
 
 ## The Running Example: `Product`
 
-Every `products` example in this guide builds on one entity — the showcase's `Product`, trimmed to what matters here.
+Every `products` example in this guide builds on one entity: the showcase's `Product`, trimmed to what matters here.
 Given the entity:
 
 ```java
@@ -48,8 +48,7 @@ public class Product {
     @JsonProperty("cost_price")
     private BigDecimal costPrice;
 
-    /** Derived from price and costPrice by the DAL hooks — never accepted from the client. */
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    /** Derived from price and costPrice by the DAL hooks; absent from every writable RBAC map. */
     private BigDecimal marginPercentage;
 
     /** Not persisted, computed after every read/write, still serialized. */
@@ -70,18 +69,18 @@ public class Product {
 
 Three traits of this entity drive the examples that follow:
 
-- **Sensitive fields with wire renames.** `costPrice` and `internalSku` must stay hidden from most roles, and both
-  carry a `@JsonProperty` rename (`cost_price`, `internal_sku`) — so the wire name and the Java name differ, which the
-  RBAC examples have to handle.
+- **Sensitive fields with wire renames.** `costPrice` and `internalSku` must stay hidden from most roles. Both carry a
+  `@JsonProperty` rename (`cost_price`, `internal_sku`), so the wire name and the Java name differ. The RBAC examples
+  have to handle that difference.
 - **Computed fields.** `marginPercentage` and `profit` are produced by the DAL, readable but never writable.
-- **Roles.** The principals are the showcase's `UserRole.DEVELOPER`, `ADMIN` and `USER` (set up in Layer 2).
+- **Roles.** The principals are the showcase's `UserRole.DEVELOPER`, `ADMIN`, and `USER` (set up in Layer 2).
 
 ## Layer 1: Exposure (Structural Boundaries)
 
 **Purpose**: Hide operations from the API surface entirely.
 
-**Mechanism**: `@DalWeb(operations = {…})` — the REST channel's own annotation, stacked on the `@DalService` class.
-Exposure answers *from where* an operation may be called; it is declared per channel and enforced by core, once,
+**Mechanism**: `@DalWeb(operations = {…})`, the REST channel's own annotation, stacked on the `@DalService` class.
+Exposure answers *from where* an operation may be called. It is declared per channel and enforced by core, once,
 for every chain of that channel.
 
 ```java
@@ -91,23 +90,23 @@ public class ArticleDalService extends JpaDal<Article, Long> {
 }
 ```
 
-This DAL exposes **only** READ and READ_ONE (list and read-one) on REST. CREATE, UPDATE, DELETE are not exposed.
+This DAL exposes **only** READ and READ_ONE (list and read-one) on REST. CREATE, UPDATE, and DELETE are not exposed.
 
 **Behavior**:
 
 - Calling `POST /dal/v1/articles` or `PATCH /dal/v1/articles/1` returns **405 Method Not Allowed** with an
-  `Allow: GET` header (empty body) — each URI still exposes a GET sibling (`READ` on the collection,
-  `READ_ONE` on the item).
-- **404 Not Found** (empty body) is returned when the URI exposes no operation at all (e.g. the item URI of an
-  append-only DAL declared with `@DalWeb(operations = {CREATE, READ})`). An `internal = true` DAL, or one declared
-  `@DalWeb(operations = {})`, also answers 404, but via a different path: it has no chain on the REST channel, so the
-  response is the same "DAL service not found" `ProblemDetail` a nonexistent name gets — its existence is not
-  revealed either way.
+  `Allow: GET` header and an empty body. Each URI still exposes a GET sibling: `READ` on the collection, and
+  `READ_ONE` on the item.
+- **404 Not Found** (empty body) is returned when the URI exposes no operation at all. One example is the item URI of an
+  append-only DAL declared with `@DalWeb(operations = {CREATE, READ})`. An `internal = true` DAL, or one declared
+  `@DalWeb(operations = {})`, also answers 404. It takes a different path, though. It has no chain on the REST channel,
+  so the response is the same "DAL service not found" `ProblemDetail` that a nonexistent name gets. Its existence is
+  not revealed either way.
 - The hidden operations are **omitted from OpenAPI documentation**.
 - The underlying `Dal` bean retains all methods, so trusted in-process code can still call them.
 
-**When to use**: When the resource is **structurally read-only** for everyone (or for a specific
-deployment/environment).
+**When to use**: When the resource is **structurally read-only** for everyone, or for a specific deployment or
+environment.
 
 ## Layer 2: Authentication
 
@@ -150,10 +149,10 @@ If no valid credentials are provided, Spring Security returns **401 Unauthorized
 
 ### Defaults
 
-- **With bare `@DalSecurity`**: Defaults to `DenyAllDalAuthAdapter` — **deny by default** (secure). You must explicitly
-  grant access.
-- **Without `@DalSecurity` annotation**: Defaults to `PermitAllDalAuthAdapter` — **permit by default** (open). No
-  authorization checks.
+- **With bare `@DalSecurity`**: Defaults to `DenyAllDalAuthAdapter`, which **denies by default** (secure). You must
+  explicitly grant access.
+- **Without `@DalSecurity` annotation**: Defaults to `PermitAllDalAuthAdapter`, which **permits by default** (open). No
+  authorization checks run.
 
 **This is the critical rule**: The absence of the annotation changes the default from DenyAll to PermitAll.
 
@@ -175,12 +174,12 @@ public interface DalAuthAdapter<I> {
 }
 ```
 
-Each method returns `true` if the principal is authorized, `false` otherwise.
+Each method returns `true` if the principal is authorized, and `false` otherwise.
 
 ### Example: Admin-Only Writes
 
-Illustrative — the showcase's actual `ProductAuthAdapter` is more permissive (it also grants
-`DEVELOPER` write access via a has-any-role check):
+Illustrative only. The showcase's actual `ProductAuthAdapter` is more permissive, and it also grants `DEVELOPER` write
+access through a has-any-role check:
 
 ```java
 @Component
@@ -230,19 +229,18 @@ public class ProductDalService extends JpaDal<Product, Long> {
 
 ### Response
 
-If authorization fails, you get **403 Forbidden** with a generic `ProblemDetail` body (no detail is leaked per OWASP):
+If authorization fails, you get **403 Forbidden** with a generic `ProblemDetail` body. No detail is leaked, per OWASP:
 
 ```json
 {
-  "type": "about:blank",
   "title": "Forbidden",
   "status": 403,
   "instance": "/dal/v1/products"
 }
 ```
 
-The actual denial reason is **logged to telaio-audit** (DENIED event) and application logs (DEBUG level), never exposed
-to the client.
+The actual denial reason goes to the application logs (DEBUG level) and, for a DAL annotated `@DalAudit` with
+telaio-audit present, to a DENIED audit event. It is never exposed to the client.
 
 ## Layer 4: RBAC (Field Level)
 
@@ -267,39 +265,39 @@ public interface DalRbacAdapter<T> {
 
 ### Filters and sorting
 
-Hiding a field from the response is not enough: a principal who cannot see `costPrice` could still send
-`q=cost_price>100` and work out its value from the rows that come back — or `sort=cost_price,desc&size=1` and learn
-which row holds the highest hidden value. `canFilterOn` closes both gaps — the `DalSecurityInterceptor` asks it for
-every field the caller's filter references *and for every `sort=` key*, before the read runs, and rejects the request
-with the same generic client fault as an unknown field (`400 "Invalid filter expression"` for a filter field,
-`400 "Invalid sort parameter"` for a sort key), so neither parameter can be used to probe which hidden properties
-exist.
+Hiding a field from the response is not enough. A principal who cannot see `costPrice` could still send
+`q=cost_price>100` and work out its value from the rows that come back. The same principal could send
+`sort=cost_price,desc&size=1` and learn which row holds the highest hidden value. `canFilterOn` closes both gaps.
+Before the read runs, the `DalSecurityInterceptor` asks it about every field the caller's filter references, and about
+every `sort=` key. If a field is not readable, the request is rejected with the same generic client fault as an unknown
+field. A filter field gets `400 "Invalid filter expression"`, and a sort key gets `400 "Invalid sort parameter"`.
+Neither parameter can therefore be used to probe which hidden properties exist.
 
-Both built-in adapters implement the same rule: **a field is filterable — and sortable — exactly when it appears in
-the read response**. `PropertyBasedDalRbacAdapter` checks the read readable map, `JsonViewDalRbacAdapter` the active
-read view; the fine print for nested paths and `Map` properties is in each adapter's Javadoc. The field path is
-checked as written — wire name or Java name — so a rename offers no bypass. Server-side default filters
-(`defaultFilter()`) and the DAL's `defaultSort()` are applied inside the DAL, after this check, and are never subject
-to it. With `telaio-audit` enabled, a rejected filter field or sort key that exists on the entity is recorded as a
-**DENIED** event (like an
-authorization failure), so repeated probing of hidden fields is visible in the audit trail even though the client only
-sees a generic 400.
+Both built-in adapters implement the same rule: **a field is filterable and sortable exactly when it appears in the read
+response**. `PropertyBasedDalRbacAdapter` checks the read readable map, and `JsonViewDalRbacAdapter` checks the active
+read view. The fine print for nested paths and `Map` properties is in each adapter's Javadoc. The field path is checked
+as written, by wire name or Java name, so a rename offers no bypass. Server-side default filters (`defaultFilter()`) and
+the DAL's `defaultSort()` are applied inside the DAL, after this check. They are never subject to it. With `telaio-audit`
+enabled, a rejected filter field or sort key that exists on the entity is recorded as a **DENIED** event, which is like
+an authorization failure. Repeated probing of hidden fields is therefore visible in the audit trail, even though the
+client sees only a generic 400.
 
 The DENIED outcome is reserved for fields that **exist and are hidden**. A referenced field that does not exist on the
-entity at all falls through the security check and is rejected by the read's own strict validation — the same generic
-400 on the wire, but a **VALIDATION** audit event. Server-side, the two cases stay distinguishable: a typo (or a blind
-probe of a name that resolves to nothing) is a validation failure, while a probe of a real hidden property — including
-one that exists in Java but is never serialized, such as a `@JsonIgnore` field — is a denied attempt. The audit
-event's `errorType` carries the exact exception (`DalFilterFieldNotReadableException` /
-`DalSortFieldNotReadableException` for denied fields, `DalInvalidFilterException` / `DalInvalidSortException` for
-validation). The existence check uses the same path resolver as the read itself (one application-wide
-`JsonPropertyPathResolver` bean, built on the application's `ObjectMapper`), so the two can never disagree; custom
-`Dal` backends must keep rejecting unknown fields in their strict filter/sort validation, since an unknown field now
-reaches them even on an RBAC-guarded DAL.
+entity at all falls through the security check. The read's own strict validation then rejects it. The client gets the
+same generic 400, but the audit records a **VALIDATION** event. On the server, the two cases stay distinguishable. A typo,
+or a blind probe of a name that resolves to nothing, is a validation failure. A probe of a real hidden property is a
+denied attempt. That includes a property that exists in Java but is never serialized, such as a `@JsonIgnore` field. The
+audit event's `errorType` carries the fully qualified name of the exact exception (package
+`com.paganbit.telaio.core.exception`): `DalFilterFieldNotReadableException` or
+`DalSortFieldNotReadableException` for denied fields, and `DalInvalidFilterException` or `DalInvalidSortException` for
+validation. The existence check uses the same path resolver as the read itself. That is one application-wide
+`JsonPropertyPathResolver` bean, built on the application's `ObjectMapper`, so the two can never disagree. Custom `Dal`
+backends must keep rejecting unknown fields in their strict filter and sort validation. An unknown field now reaches them
+even on an RBAC-guarded DAL.
 
 ### Strategy 1: Property-Based RBAC
 
-Use `PropertyBasedDalRbacAdapter` for a simple role → field set mapping.
+Use `PropertyBasedDalRbacAdapter` for a simple mapping from role to field set.
 
 **From the showcase** (`ProductRbacAdapter.java`, for the `Product` entity defined at the top of this guide):
 
@@ -374,19 +372,19 @@ public class ProductRbacAdapter extends PropertyBasedDalRbacAdapter<Product> {
 
 1. **On input (CREATE/UPDATE)**: The request body is filtered to include only writable fields. Unknown fields are
    dropped.
-    - `DEVELOPER` can set `costPrice`; `ADMIN` cannot.
+    - `DEVELOPER` can set `costPrice`. `ADMIN` cannot.
     - `USER` cannot write any field (empty set).
 
 2. **On output (READ/READ_ONE)**: The response entity is filtered to show only readable fields.
     - `DEVELOPER` sees cost data and internal SKU.
     - `ADMIN` sees public and admin-only fields.
-    - `USER` sees only public fields (name, price, availability).
+    - `USER` sees only public fields (for example, name, price, and availability).
 
 **Derived fields**: Fields like `marginPercentage` are computed and only readable (not in the writable map). They appear
-in responses but a client cannot set them.
+in responses, but a client cannot set them.
 
-**JSON property names**: The adapter references Java property names (`Product::getCostPrice`) even though the entity
-declares `@JsonProperty("cost_price")` — the framework translates to the JSON wire name automatically, so the rename is
+**JSON property names**: The adapter references Java property names (`Product::getCostPrice`), even though the entity
+declares `@JsonProperty("cost_price")`. The framework translates to the JSON wire name automatically, so the rename is
 transparent to the adapter.
 
 ### Strategy 2: JsonView-Based RBAC
@@ -434,7 +432,7 @@ public interface EmployeeView {
 }
 ```
 
-Then on the entity, each field is annotated:
+Then each field of the entity is annotated (the showcase's `Employee`, trimmed):
 
 ```java
 @Entity
@@ -445,13 +443,15 @@ public class Employee {
     private Long id;
 
     @JsonView(EmployeeView.User.class)
-    private String name;
+    @JsonProperty("employeeName")
+    private String fullName;
 
-    @JsonView(EmployeeView.Admin.class)  // Only admin+ can see
+    @JsonView(EmployeeView.Admin.class)  // Only admin and developer can see
+    @JsonProperty("employeeEmail")
     private String email;
 
     @JsonView(EmployeeView.Developer.class)  // Only developer can see
-    private String internalNotes;
+    private BigDecimal salary;
 }
 ```
 
@@ -459,18 +459,18 @@ public class Employee {
 
 ### Choosing a Strategy
 
-- **PropertyBased**: Simple role → field set mapping. Easy to understand. Good for straightforward RBAC.
-- **JsonView**: More expressive via Jackson annotations. Supports inheritance (User ⊂ Admin ⊂ Developer). Good for role
-  hierarchies.
+- **PropertyBased**: A simple mapping from role to field set. Easy to understand. Good for straightforward RBAC.
+- **JsonView**: More expressive through Jackson annotations. Supports inheritance (User ⊂ Admin ⊂ Developer). Good for
+  role hierarchies.
 
 ## Authorization vs. Exposure
 
 **Important distinction**:
 
-- **Authorization** (`DalAuthAdapter`): Identity-conditional. "Does this principal have permission?" → 403 if denied.
-  The operation is still documented in OpenAPI.
-- **Exposure** (`@DalWeb(operations = …)`): Structural. "Is this operation published on this channel?" → 404/405 if
-  not. The operation is omitted from OpenAPI.
+- **Authorization** (`DalAuthAdapter`): Identity-conditional. It asks, "Does this principal have permission?" The
+  response is 403 if the answer is no. The operation is still documented in OpenAPI.
+- **Exposure** (`@DalWeb(operations = …)`): Structural. It asks, "Is this operation published on this channel?" The
+  response is 404 or 405 if it is not. The operation is omitted from OpenAPI.
 
 **Use exposure** for:
 
@@ -486,11 +486,11 @@ public class Employee {
 
 ## Security Configuration in Spring
 
-Telaio integrates with Spring Security but doesn't replace it. You must still:
+Telaio integrates with Spring Security but does not replace it. You must still:
 
 1. **Configure Spring Security** (HTTP Basic, OAuth2, LDAP, etc.).
-2. **Enable authentication** (the showcase uses HTTP Basic + in-memory users).
-3. **Define roles/authorities** (the showcase uses `UserRole.DEVELOPER`, `ADMIN`, `USER`).
+2. **Enable authentication** (the showcase uses HTTP Basic and in-memory users).
+3. **Define roles/authorities** (the showcase uses `UserRole.DEVELOPER`, `ADMIN`, and `USER`).
 
 Example from the showcase's `SecurityConfiguration`:
 
@@ -505,7 +505,9 @@ public class SecurityConfiguration {
             .csrf(AbstractHttpConfigurer::disable)
             .httpBasic(Customizer.withDefaults())  // HTTP Basic Auth
             .authorizeHttpRequests(auth -> {
-                auth.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll();
+                auth.requestMatchers("/").permitAll();
+                auth.requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll();
+                auth.requestMatchers("/actuator/**").permitAll();
                 auth.anyRequest().authenticated();  // All others require auth
             });
         return http.build();
@@ -519,8 +521,8 @@ public class SecurityConfiguration {
 }
 ```
 
-Your application can use any Spring Security authentication mechanism; Telaio just receives the `Authentication` object
-and passes it to your adapters.
+Your application can use any Spring Security authentication mechanism. Telaio receives the `Authentication` object and
+passes it to your adapters.
 
 ## Best Practices
 
@@ -534,19 +536,16 @@ and passes it to your adapters.
    filtering.
 
 4. **Test your adapters**: Write unit tests for your `DalAuthAdapter` and `DalRbacAdapter` to ensure the filtering is
-   correct. If you write a `DalRbacAdapter` from scratch, implement `canFilterOn` too — the default accepts every
-   field, which leaves hidden values open to inference through `q=` and `sort=`.
+   correct. If you write a `DalRbacAdapter` from scratch, implement `canFilterOn` too. The default accepts every field,
+   which leaves hidden values open to inference through `q=` and `sort=`.
 
-5. **Log authorization denials**: Telaio automatically logs them to `telaio-audit`, so configure your log aggregator to
-   flag denials.
-
-6. **Document security in OpenAPI**: If using `telaio-openapi`, the generated spec will include a note that
-   authorization is required if `@DalSecurity` is present.
+5. **Audit authorization denials**: with telaio-audit present, annotate the DAL with `@DalAudit` so that every denial is
+   recorded as a DENIED event, and configure your log aggregator to flag them.
 
 ## Example: Full Security Setup
 
-Putting the layers together for the `Product` entity defined at the top of this guide (the RBAC maps below use a
-reduced field set to keep the example readable).
+Putting the layers together for the `Product` entity defined at the top of this guide. The RBAC maps below use a reduced
+field set to keep the example readable.
 
 **Authorization adapter** (the showcase's actual `ProductAuthAdapter`: admins and developers can write;
 everyone can read):
@@ -634,4 +633,4 @@ public class ProductDalService extends JpaDal<Product, Long> {
 - **ADMIN**: Can read and write public fields, can't see cost.
 - **USER**: Can only read public fields, can't create/update.
 
-All denials are logged to telaio-audit for compliance.
+With telaio-audit present and the DAL annotated `@DalAudit`, every denial is recorded as a DENIED audit event.

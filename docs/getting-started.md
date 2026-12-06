@@ -5,7 +5,7 @@ minutes.
 
 ## Prerequisites
 
-- **Java 21+** — Telaio is compiled to and distributed as Java 21 bytecode. (Only the optional `telaio-showcase` demo
+- **Java 21+**: Telaio is compiled to and distributed as Java 21 bytecode. (Only the optional `telaio-showcase` demo
   targets Java 25; that is not a requirement of the framework.)
 - **Spring Boot 4.1.2+**
 - **Maven 3.9+**
@@ -13,7 +13,7 @@ minutes.
 ## Step 1: Add Dependencies
 
 In your Spring Boot project's `pom.xml`, import the `telaio-bom` Bill of Materials in
-`dependencyManagement`, then add the feature modules you need — without repeating the version on
+`dependencyManagement`. Then add the feature modules you need, without repeating the version on
 each one. For a minimal setup:
 
 ```xml
@@ -54,15 +54,14 @@ each one. For a minimal setup:
 ```
 
 > **Note:** the BOM manages the Telaio modules and the third-party libraries Telaio integrates
-> (Turkraft Spring Filter, SpringDoc); it does **not** override Spring Boot's own dependency
-> management.
+> (Turkraft Spring Filter, SpringDoc). It does **not** override Spring Boot's own dependency management.
 
 > **Using a single Telaio module only?** You can skip the BOM import and declare the version
 > directly on that dependency (e.g. `telaio-core` with `<version>${telaio.version}</version>`).
 
 ### Optional Modules
 
-Add these if you need the features (versions still come from the BOM):
+Add these if you need the features. Versions still come from the BOM:
 
 ```xml
 <!-- Field-level access control -->
@@ -170,7 +169,7 @@ public interface ProductRepository extends JpaDalRepository<Product, Long> {
 }
 ```
 
-That's it — no custom methods needed.
+That's it. No custom methods are needed.
 
 ## Step 5: Register the DAL Service
 
@@ -182,7 +181,7 @@ import com.paganbit.telaio.jpa.JpaDal;
 
 @DalService(name = "products")
 public class ProductDalService extends JpaDal<Product, Long> {
-    // No methods needed — CRUD is inherited
+    // No methods needed: CRUD is inherited
 }
 ```
 
@@ -230,10 +229,10 @@ curl "http://localhost:8080/dal/v1/products?q=category:%27electronics%27&size=5"
 
 The filter syntax is **Turkraft Spring Filter**. More examples:
 
-- `name:'Laptop'` — exact match on name
-- `price>500` — price greater than 500
-- `category:'electronics' and price<1000` — combined conditions
-- `available:true` — boolean field
+- `name:'Laptop'`: exact match on name
+- `price>500`: price greater than 500
+- `category:'electronics' and price<1000`: combined conditions
+- `available:true`: boolean field
 
 **Read one product:**
 
@@ -270,12 +269,12 @@ interactively.
 
 Now that you have a working API, explore:
 
-1. **[Architecture Guide](architecture.md)** — Understand how Telaio processes requests
-2. **[Security Guide](security-guide.md)** — Add authentication and role-based field filtering
-3. **[Configuration Reference](configuration.md)** — Tune metrics, audit, and OpenAPI
-4. **[REST API Reference](rest-api.md)** — Full endpoint and filter documentation
-5. **[Observability Guide](observability.md)** — Enable audit logs and metrics collection
-6. **[Module Docs](README.md#module-documentation)** — Deep-dive into any module
+1. **[Architecture Guide](architecture.md)**: Understand how Telaio processes requests
+2. **[Security Guide](security-guide.md)**: Add authentication and role-based field filtering
+3. **[Configuration Reference](configuration.md)**: Tune metrics, audit, and OpenAPI
+4. **[REST API Reference](rest-api.md)**: Full endpoint and filter documentation
+5. **[Observability Guide](observability.md)**: Enable audit logs and metrics collection
+6. **[Module Docs](README.md#module-documentation)**: Deep-dive into any module
 
 ## Running the Showcase App
 
@@ -285,7 +284,7 @@ To see Telaio in action with multiple DALs, audit, security, metrics, and more, 
 mvn -pl telaio-showcase spring-boot:run
 ```
 
-The showcase starts PostgreSQL and MongoDB in Docker containers automatically (via`spring-boot-docker-compose`),
+The showcase starts PostgreSQL and MongoDB in Docker containers automatically (via `spring-boot-docker-compose`),
 so it needs a running Docker daemon. Visit:
 
 - **API base**: http://localhost:8080/dal/v1
@@ -295,9 +294,9 @@ so it needs a running Docker daemon. Visit:
 
 Test users (password equals username):
 
-- `developer` — full access to all fields and operations
-- `admin` — restricted field access (no cost data)
-- `user` — read-only access to public fields
+- `developer`: full access to all fields and operations
+- `admin`: restricted field access (no cost data)
+- `user`: read-only access to public fields
 
 Use HTTP Basic Auth: `curl -u developer:developer http://localhost:8080/dal/v1/products`
 
@@ -314,7 +313,7 @@ Check Bean Validation annotations (`@NotBlank`, `@NotNull`, etc.) on your entity
 
 **"Hibernate: unknown entity"**
 
-Register your entity with Hibernate. If using `@EnableJpaRepositories`, ensure your entity package is scanned, or add
+Register your entity with Hibernate. If you use `@EnableJpaRepositories`, ensure your entity package is scanned, or add
 `@EntityScan("com.example.entities")` to your `@SpringBootApplication`.
 
 **"Cannot autowire JpaDalRepository"**
