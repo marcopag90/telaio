@@ -116,6 +116,17 @@ class DalRestApiV1ControllerTest {
     }
 
     @Test
+    void read_withInvalidPagingParameters_usesTheDefaults() throws Exception {
+        mockMvc.perform(get("/dal/v1/company")
+                .param("page", "-1")
+                .param("size", "abc")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.page.number").value(0))
+            .andExpect(jsonPath("$.page.size").value(20));
+    }
+
+    @Test
     void read_returnsAPage() throws Exception {
         // Explicit paging params, so the resolved Pageable (and thus page.size) is deterministic
         // and independent of the default page size.

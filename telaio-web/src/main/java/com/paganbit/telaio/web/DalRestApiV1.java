@@ -76,12 +76,21 @@ public interface DalRestApiV1 {
     @ApiResponse(
         responseCode = "400",
         description = "Validation failed",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
         responseCode = "403",
         description = "Access denied",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "DAL service not found", content = @Content)
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+        responseCode = "404",
+        description = "DAL service not found",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     Object create(
         @PathVariable String dalName,
         @DalPayload Map<String, Object> input
@@ -104,13 +113,22 @@ public interface DalRestApiV1 {
     @ApiResponse(responseCode = "200", description = "Page of entities")
     @ApiResponse(
         responseCode = "400",
-        description = "Malformed or inapplicable filter, or invalid pagination parameters",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+        description = "Malformed or inapplicable filter or sort",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
         responseCode = "403",
         description = "Access denied",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "DAL service not found", content = @Content)
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+        responseCode = "404",
+        description = "DAL service not found",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     PagedModel<Object> read(
         @PathVariable String dalName,
         @RequestParam(value = REQUEST_PARAM_FILTER, required = false) String filter,
@@ -132,10 +150,23 @@ public interface DalRestApiV1 {
     @Operation(summary = "Read a single object from the specified DAL by ID")
     @ApiResponse(responseCode = "200", description = "Entity found")
     @ApiResponse(
+        responseCode = "400",
+        description = "Malformed resource identifier",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
         responseCode = "403",
         description = "Access denied",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "DAL service or entity not found", content = @Content)
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+        responseCode = "404",
+        description = "DAL service or entity not found",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     Object readOne(
         @PathVariable String dalName,
         @Parameter(name = PATH_VARIABLE_ID, schema = @Schema(type = "string"), in = ParameterIn.PATH)
@@ -161,20 +192,31 @@ public interface DalRestApiV1 {
             required = true,
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(type = "object"))))
     @ApiResponse(responseCode = "200", description = "Entity updated")
-    @ApiResponse(responseCode = "204", description = "Update applied, no content returned")
+    @ApiResponse(responseCode = "204", description = "Update applied, no content returned", content = @Content)
     @ApiResponse(
         responseCode = "400",
-        description = "Validation failed",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+        description = "Validation failed or malformed resource identifier",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
         responseCode = "403",
         description = "Access denied",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "DAL service or entity not found", content = @Content)
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+        responseCode = "404",
+        description = "DAL service or entity not found",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
         responseCode = "409",
         description = "Concurrent modification of a versioned entity: re-read and retry",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<Object> update(
         @PathVariable String dalName,
         @Parameter(name = PATH_VARIABLE_ID, schema = @Schema(type = "string"), in = ParameterIn.PATH)
@@ -193,14 +235,29 @@ public interface DalRestApiV1 {
     @Operation(summary = "Delete an object in the specified DAL by ID")
     @ApiResponse(responseCode = "204", description = "Entity deleted")
     @ApiResponse(
+        responseCode = "400",
+        description = "Malformed resource identifier",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
         responseCode = "403",
         description = "Access denied",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "DAL service or entity not found", content = @Content)
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+        responseCode = "404",
+        description = "DAL service or entity not found",
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
         responseCode = "409",
         description = "Concurrent modification of a versioned entity: re-read and retry",
-        content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+        content = @Content(
+            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
     void delete(
         @PathVariable String dalName,
         @Parameter(name = PATH_VARIABLE_ID, schema = @Schema(type = "string"), in = ParameterIn.PATH)
